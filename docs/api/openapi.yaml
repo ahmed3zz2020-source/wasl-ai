@@ -1,0 +1,3773 @@
+# ============================================================
+# WASL AI — the documented HTTP API (OpenAPI 3.1)
+# ------------------------------------------------------------
+# ⭐ THIS FILE IS DERIVED FROM THE CODE, NEVER FROM A PLAN.
+#   Every operation below quotes the line of the server that
+#   registers it (`server/api/server.ts:<line>`) — the line is in
+#   the comment above the path and in `x-wasl-source` inside the
+#   operation ⇒ ⭐⭐ so a reader can check every claim.
+#
+# ⭐⭐ THE GUARD THAT KEEPS IT TRUE
+#   node --experimental-strip-types tools/api-spec-drift.ts
+#   ⭐⭐ It compares this file with the routes the server really
+#   registers and it exits 1 with a precise diff when the two
+#   disagree (a route missing here · a route that no longer exists
+#   · a method that does not match · an auth that does not match).
+#
+# ⭐ THE AUTH MODEL (read from the code)
+#   ⭐ The session is a BEARER token: the header `authorization`
+#     with the value `Bearer <token>` (`server/api/server.ts:514`).
+#   ⭐⭐ THE TENANT IS NEVER A HEADER: the tenant comes from the
+#     session row in the database (`server/api/server.ts:521`) ⇒ ⭐
+#     so a client can never ask for another company.
+#   ⭐ The role comes from the membership row, not from the client.
+#   ⭐ Twenty routes need no session at all: the root `/` · the two
+#     probes under their two spellings (`/health` · `/api/health` ·
+#     `/ready` · `/api/ready`) · the login `POST /api/session` ·
+#     the console files under `/ui` · and the receipt of a deletion
+#     `POST /api/privacy/deletion/status` (`server/api/server.ts:696`).
+#   ⭐ Thirty-one routes take a session · one route takes a session OR
+#     the request id alone: the execution of a deletion
+#     (`server/api/server.ts:713`).
+#
+# ⭐ THE ERROR FORMAT (every route, `server/api/server.ts:616`)
+#   { "ok": false, "error": { "code": "<declared code>", "message": "<declared message>" } }
+#   ⭐⭐ The code is always a DECLARED token of ours — never the raw
+#   text of the engine (`server/api/server.ts:324`).
+# ============================================================
+
+openapi: 3.1.0
+
+info:
+  title: WASL AI — the local HTTP API
+  version: "0.1.0"
+  summary: the API of the local server of WASL AI.
+  description: |
+    ⭐ This document describes EVERY route the local server registers.
+
+    ⭐ THE SERVER
+      ⭐ It binds 127.0.0.1 only — there is no public route (`server/api/server.ts:13`).
+      ⭐ It has no outbound call except the local PostgreSQL connection.
+
+    ⭐ THE AUTHENTICATION
+      ⭐ Every route except the ones marked otherwise takes the header `authorization` with the value `Bearer <token>`.
+      ⭐ The token is the one that `POST /api/session` returns.
+      ⭐ The tenant of the request comes from the session row in the database — NEVER from a header and NEVER from the body.
+      ⭐ The role of the request comes from the membership row of that tenant.
+
+    ⭐ THE TENANT SCOPE
+      ⭐ Every read and every write is scoped to the tenant of the session.
+      ⭐ A route that names an identifier of another company answers `404` and never the data.
+
+    ⭐ THE ERRORS (the same envelope on every route)
+      ⭐ `400` the request was refused (`json_invalid` · `body_too_large` is `413` · `version_required` · `body_required` · …).
+      ⭐ `401` the session is missing or not valid (`token_missing` · `token_invalid` · `session_unknown` · `session_revoked` · `session_expired`).
+      ⭐ `403` the role does not carry the capability (`capability_missing` · `identity_unknown` · `identity_revoked` · `identity_expired` · `tenant_mismatch` · `membership_owner_missing` · `user_disabled` · `membership_revoked` · `identity_status_invalid`).
+      ⭐ `404` the object does not exist inside this company (`conversation_not_found` · `ticket_not_found` · `customer_not_found` · `route_not_found`).
+      ⭐ `409` the write conflicts with another one (`conversation_exists` · `state_conflict` · `ticket_conflict` · `customer_version_conflict` · `message_duplicate` · `conversation_customer_mismatch`).
+      ⭐ `413` the body is bigger than 65536 bytes (`body_too_large`).
+      ⭐ `429` the login was refused by the guard of the guesses (`login_rate_limited` · `login_platform_saturated`).
+      ⭐ `500` the write did not happen (`internal_error` · `database_error`).
+      ⭐⭐ The list of the codes of EVERY route is in `x-wasl-error-codes`.
+
+    ⭐ THE EXAMPLES
+      ⭐⭐ Every example uses an obvious placeholder — there is no real token and no real password in this file.
+  contact:
+    name: WASL AI
+    url: https://github.com/wasl-ai
+  license:
+    name: UNLICENSED
+    identifier: LicenseRef-Proprietary
+
+servers:
+  - url: http://127.0.0.1:8787
+    description: the local server — the bind address is 127.0.0.1 only.
+
+tags:
+  - name: probes
+    description: the health and the readiness — they need no session.
+  - name: session
+    description: the login, the session and the logout.
+  - name: conversations
+    description: the conversations, their messages, their changes, their state and their assignment.
+  - name: inbox
+    description: the work surface of the service — the list, the detail, the reply, the state and the assignment.
+  - name: crm
+    description: the customers of the company.
+  - name: tickets
+    description: the support tickets.
+  - name: privacy
+    description: the export, the retention, the preview of a deletion and the receipt of a deletion.
+  - name: audit
+    description: the audit trail of the company.
+  - name: console
+    description: the files of the local console that the same process serves.
+
+security: []
+
+paths:
+  "/":
+    # source: server/api/server.ts:661
+    get:
+      operationId: getRoot
+      summary: the health of the process — the same answer as `/health`.
+      description: |
+        ⭐ The root of the server answers the health check.
+        ⭐ It needs no session and it exposes no data of a company.
+        ⭐ The ceiling of the guard of the logins is published in full
+        only in the local profiles — in the profile that faces the
+        outside the server publishes the mode only.
+      tags: [probes]
+      security: []
+      x-wasl-source: "server/api/server.ts:661"
+      x-wasl-error-codes: []
+      responses:
+        "200":
+          description: the process is alive and the database answers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        "503":
+          description: the process is alive but the database does not answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+
+  "/health":
+    # source: server/api/server.ts:661
+    get:
+      operationId: getHealth
+      summary: the health of the process — the liveness probe.
+      description: |
+        ⭐ The liveness probe answers one question: is the process alive?
+        ⭐ It needs no session (a probe has none).
+        ⭐ It publishes no host, no credential and no data.
+        ⭐ The readiness probe (`/ready`) is a different question.
+      tags: [probes]
+      security: []
+      x-wasl-source: "server/api/server.ts:661"
+      x-wasl-error-codes: []
+      responses:
+        "200":
+          description: the process is alive and the database answers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        "503":
+          description: the process is alive but the database does not answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+
+  "/api/health":
+    # source: server/api/server.ts:661
+    get:
+      operationId: getApiHealth
+      summary: the health of the process — the same answer under `/api`.
+      description: |
+        ⭐ The same handler as `/health` and `/` — the prefix `/api`
+        is only another spelling of the same route.
+      tags: [probes]
+      security: []
+      x-wasl-source: "server/api/server.ts:661"
+      x-wasl-error-codes: []
+      responses:
+        "200":
+          description: the process is alive and the database answers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        "503":
+          description: the process is alive but the database does not answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+
+  "/ready":
+    # source: server/api/server.ts:670
+    get:
+      operationId: getReady
+      summary: the readiness — can the service serve a request?
+      description: |
+        ⭐ The readiness probe answers a different question than the
+        liveness: the service is ready when the database answers AND
+        the schema is applied (at least one migration is in place).
+        ⭐ The two probes are separate on purpose: a database that is
+        down must not restart the process in a loop.
+      tags: [probes]
+      security: []
+      x-wasl-source: "server/api/server.ts:670"
+      x-wasl-error-codes: []
+      responses:
+        "200":
+          description: the service can serve a request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ready'
+        "503":
+          description: the database does not answer or the schema is not applied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ready'
+
+  "/api/ready":
+    # source: server/api/server.ts:670
+    get:
+      operationId: getApiReady
+      summary: the readiness — the same answer under `/api`.
+      description: |
+        ⭐ The same handler as `/ready` — the prefix `/api` is only
+        another spelling of the same route.
+      tags: [probes]
+      security: []
+      x-wasl-source: "server/api/server.ts:670"
+      x-wasl-error-codes: []
+      responses:
+        "200":
+          description: the service can serve a request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ready'
+        "503":
+          description: the database does not answer or the schema is not applied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ready'
+
+  "/ui":
+    # source: server/api/server.ts:673
+    get:
+      operationId: getConsoleIndex
+      summary: the entry of the local console.
+      description: |
+        ⭐ The console is served by the same process that serves the API
+        ⇒ the page is connected to the real backend.
+        ⭐ The answer names the file of the entry — the page itself is
+        at `/ui/index.html`.
+      tags: [console]
+      security: []
+      x-wasl-source: "server/api/server.ts:673"
+      x-wasl-error-codes: []
+      responses:
+        "200":
+          description: the entry of the console.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsoleIndex'
+
+  "/ui/index.html":
+    # source: server/api/server.ts:676
+    get:
+      operationId: getConsoleIndexHtml
+      summary: the page of the local console.
+      description: |
+        ⭐ The file list is an allow list — there is no path traversal.
+        ⭐ In the profile that faces the outside the page carries no
+        passcode of the fixture.
+      tags: [console]
+      security: []
+      x-wasl-source: "server/api/server.ts:676"
+      x-wasl-error-codes: []
+      responses:
+        "200":
+          description: the file of the console.
+          content:
+            text/html:
+              schema:
+                type: string
+
+  "/ui/app.js":
+    # source: server/api/server.ts:676
+    get:
+      operationId: getConsoleAppJs
+      summary: the script of the local console.
+      tags: [console]
+      security: []
+      x-wasl-source: "server/api/server.ts:676"
+      x-wasl-error-codes: []
+      responses:
+        "200":
+          description: the file of the console.
+          content:
+            text/javascript:
+              schema:
+                type: string
+
+  "/ui/style.css":
+    # source: server/api/server.ts:676
+    get:
+      operationId: getConsoleStyleCss
+      summary: the style of the local console.
+      tags: [console]
+      security: []
+      x-wasl-source: "server/api/server.ts:676"
+      x-wasl-error-codes: []
+      responses:
+        "200":
+          description: the file of the console.
+          content:
+            text/css:
+              schema:
+                type: string
+
+  "/ui/inbox.html":
+    # source: server/api/server.ts:676
+    get:
+      operationId: getConsoleInboxHtml
+      summary: the page of the inbox of the console.
+      tags: [console]
+      security: []
+      x-wasl-source: "server/api/server.ts:676"
+      x-wasl-error-codes: []
+      responses:
+        "200":
+          description: the file of the console.
+          content:
+            text/html:
+              schema:
+                type: string
+
+  "/ui/inbox.js":
+    # source: server/api/server.ts:676
+    get:
+      operationId: getConsoleInboxJs
+      summary: the script of the inbox of the console.
+      tags: [console]
+      security: []
+      x-wasl-source: "server/api/server.ts:676"
+      x-wasl-error-codes: []
+      responses:
+        "200":
+          description: the file of the console.
+          content:
+            text/javascript:
+              schema:
+                type: string
+
+  "/ui/inbox.css":
+    # source: server/api/server.ts:676
+    get:
+      operationId: getConsoleInboxCss
+      summary: the style of the inbox of the console.
+      tags: [console]
+      security: []
+      x-wasl-source: "server/api/server.ts:676"
+      x-wasl-error-codes: []
+      responses:
+        "200":
+          description: the file of the console.
+          content:
+            text/css:
+              schema:
+                type: string
+
+  "/ui/crm.html":
+    # source: server/api/server.ts:676
+    get:
+      operationId: getConsoleCrmHtml
+      summary: the page of the customers of the console.
+      tags: [console]
+      security: []
+      x-wasl-source: "server/api/server.ts:676"
+      x-wasl-error-codes: []
+      responses:
+        "200":
+          description: the file of the console.
+          content:
+            text/html:
+              schema:
+                type: string
+
+  "/ui/crm.js":
+    # source: server/api/server.ts:676
+    get:
+      operationId: getConsoleCrmJs
+      summary: the script of the customers of the console.
+      tags: [console]
+      security: []
+      x-wasl-source: "server/api/server.ts:676"
+      x-wasl-error-codes: []
+      responses:
+        "200":
+          description: the file of the console.
+          content:
+            text/javascript:
+              schema:
+                type: string
+
+  "/ui/crm.css":
+    # source: server/api/server.ts:676
+    get:
+      operationId: getConsoleCrmCss
+      summary: the style of the customers of the console.
+      tags: [console]
+      security: []
+      x-wasl-source: "server/api/server.ts:676"
+      x-wasl-error-codes: []
+      responses:
+        "200":
+          description: the file of the console.
+          content:
+            text/css:
+              schema:
+                type: string
+
+  "/ui/tickets.html":
+    # source: server/api/server.ts:676
+    get:
+      operationId: getConsoleTicketsHtml
+      summary: the page of the tickets of the console.
+      tags: [console]
+      security: []
+      x-wasl-source: "server/api/server.ts:676"
+      x-wasl-error-codes: []
+      responses:
+        "200":
+          description: the file of the console.
+          content:
+            text/html:
+              schema:
+                type: string
+
+  "/ui/tickets.js":
+    # source: server/api/server.ts:676
+    get:
+      operationId: getConsoleTicketsJs
+      summary: the script of the tickets of the console.
+      tags: [console]
+      security: []
+      x-wasl-source: "server/api/server.ts:676"
+      x-wasl-error-codes: []
+      responses:
+        "200":
+          description: the file of the console.
+          content:
+            text/javascript:
+              schema:
+                type: string
+
+  "/ui/tickets.css":
+    # source: server/api/server.ts:676
+    get:
+      operationId: getConsoleTicketsCss
+      summary: the style of the tickets of the console.
+      tags: [console]
+      security: []
+      x-wasl-source: "server/api/server.ts:676"
+      x-wasl-error-codes: []
+      responses:
+        "200":
+          description: the file of the console.
+          content:
+            text/css:
+              schema:
+                type: string
+
+  "/api/session":
+    # source: server/api/server.ts:736
+    get:
+      operationId: getSession
+      summary: the session of the token.
+      description: |
+        ⭐ The answer carries the tenant, the employee, the membership,
+        the role and the instant of the expiry.
+        ⭐⭐ The role is the LIVE role of the membership — a promotion or
+        a demotion takes effect on the next request.
+      tags: [session]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:736"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - user_disabled
+        - membership_revoked
+        - identity_status_invalid
+        - membership_owner_missing
+      responses:
+        "200":
+          description: the session of the token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResult'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the employee is not active any more.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    # source: server/api/server.ts:685
+    post:
+      operationId: createSession
+      summary: the login — it returns the token of the session.
+      description: |
+        ⭐ The login exchanges the tenant, the employee and the passcode
+        for the token of a session.
+        ⭐⭐ The token is returned ONCE and never stored — only its hash
+        is written in the database.
+        ⭐ No password is stored: the database keeps a salted hash only.
+        ⭐ The rate limit of the guesses is the same for every backend
+        instance because the counters live in the database.
+        ⭐⭐ A CORRECT credential is always accepted — the guard of the
+        guesses refuses the GUESS, never the legitimate employee.
+      tags: [session]
+      security: []
+      x-wasl-source: "server/api/server.ts:685"
+      x-wasl-error-codes:
+        - login_input_invalid
+        - tenant_invalid
+        - passcode_invalid
+        - credentials_invalid
+        - user_disabled
+        - membership_revoked
+        - identity_status_invalid
+        - login_rate_limited
+        - login_platform_saturated
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              tenant_id: tnt_example
+              user_id: usr_example
+              passcode: PLACEHOLDER_PASSCODE
+      responses:
+        "200":
+          description: the session is open and the token is returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResult'
+        "400":
+          description: the request is malformed (`login_input_invalid` · `tenant_invalid` · `passcode_invalid`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: the credentials do not match (`credentials_invalid`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the employee is not active (`user_disabled` · `membership_revoked` · `identity_status_invalid`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "413":
+          description: the body is bigger than 65536 bytes (`body_too_large`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "429":
+          description: the guess was refused by the guard (`login_rate_limited` · `login_platform_saturated`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    # source: server/api/server.ts:751
+    delete:
+      operationId: deleteSession
+      summary: the logout — it revokes the session.
+      description: |
+        ⭐ The session is revoked in the database with the reason `logout`.
+        ⭐ The answer says whether a live session was revoked.
+      tags: [session]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:751"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - user_disabled
+        - membership_revoked
+        - identity_status_invalid
+      responses:
+        "200":
+          description: the session was revoked.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RevokeResult'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the employee is not active any more.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  "/api/conversations":
+    # source: server/api/server.ts:760
+    get:
+      operationId: listConversations
+      summary: the list of the conversations of the company.
+      description: |
+        ⭐ The list is capped at 200 rows and it is ordered by the last
+        update.
+        ⭐⭐ The decision of the core decides the capability — a role
+        without it gets `403` and the reason of the refusal.
+      tags: [conversations]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:760"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+        - identity_unknown
+        - identity_revoked
+        - identity_expired
+        - tenant_mismatch
+        - membership_owner_missing
+        - user_disabled
+        - membership_revoked
+      responses:
+        "200":
+          description: the conversations of the company.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationList'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    # source: server/api/server.ts:763
+    post:
+      operationId: createConversation
+      summary: the creation of a conversation.
+      description: |
+        ⭐ The conversation starts in the state `new`.
+        ⭐ The reference is optional — the server mints one when the
+        client sends none.
+        ⭐ The first message is optional — it is validated by the core
+        and the whole unit of work rolls back when the core refuses it.
+      tags: [conversations]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:763"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+        - conversation_exists
+        - message_rejected
+        - json_invalid
+        - body_too_large
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateConversationRequest'
+            example:
+              conversation_ref: conv_example
+              customer_id: cus_example
+              message:
+                body: مرحبا
+                from: customer@example.invalid
+      responses:
+        "201":
+          description: the conversation was created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationResult'
+        "400":
+          description: the body is not valid JSON (`json_invalid`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the creation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "409":
+          description: the reference is already used in this company (`conversation_exists`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "413":
+          description: the body is bigger than 65536 bytes (`body_too_large`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "500":
+          description: the core refused the message of the envelope (`message_rejected`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  "/api/conversations/{ref}":
+    # source: server/api/server.ts:868
+    get:
+      operationId: getConversation
+      summary: the detail of one conversation.
+      description: |
+        ⭐⭐ The scope of the role is applied here as everywhere: an
+        agent reaches the conversations that are assigned to them and
+        nothing else ⇒ a conversation of another employee answers `404`
+        and never the data.
+      tags: [conversations]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:868"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+        - conversation_not_found
+      parameters:
+        - $ref: '#/components/parameters/ConversationRef'
+      responses:
+        "200":
+          description: the conversation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationResult'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the read.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: the conversation does not exist inside this company.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  "/api/conversations/{ref}/messages":
+    # source: server/api/server.ts:871
+    get:
+      operationId: listConversationMessages
+      summary: the messages of one conversation.
+      description: |
+        ⭐ The messages are ordered by the instant they occurred.
+      tags: [conversations]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:871"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+      parameters:
+        - $ref: '#/components/parameters/ConversationRef'
+      responses:
+        "200":
+          description: the messages of the conversation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageList'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the read.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    # source: server/api/server.ts:874
+    post:
+      operationId: appendConversationMessage
+      summary: the incoming message of one conversation — and the reply of the service.
+      description: |
+        ⭐ The message is stored with the direction `inbound`.
+        ⭐⭐ The reply is STORED and never sent: there is no external
+        channel and nothing leaves the machine.
+        ⭐ The reply is built by the local rules of the project — the
+        answer carries the classification that produced it.
+        ⭐ A duplicate reference is a conflict (`409`), never a second
+        message.
+      tags: [conversations]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:874"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+        - body_required
+        - conversation_not_found
+        - message_duplicate
+        - message_conflict
+        - json_invalid
+        - body_too_large
+      parameters:
+        - $ref: '#/components/parameters/ConversationRef'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppendMessageRequest'
+            example:
+              body: مرحبا
+              from: customer@example.invalid
+              message_ref: msg_example
+      responses:
+        "201":
+          description: the message was stored with its reply.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppendMessageResult'
+        "400":
+          description: the body is missing (`body_required`) or it is not valid JSON (`json_invalid`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the write.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: the conversation does not exist inside this company.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "409":
+          description: the reference of the message is already used (`message_duplicate` · `message_conflict`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "413":
+          description: the body is bigger than 65536 bytes (`body_too_large`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  "/api/conversations/{ref}/changes":
+    # source: server/api/server.ts:877
+    get:
+      operationId: listConversationChanges
+      summary: the trail of the changes of one conversation.
+      description: |
+        ⭐ The trail is ordered — it is the log of the state machine of
+        the core.
+      tags: [conversations]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:877"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+      parameters:
+        - $ref: '#/components/parameters/ConversationRef'
+      responses:
+        "200":
+          description: the trail of the changes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeList'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the read.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  "/api/conversations/{ref}/state":
+    # source: server/api/server.ts:880
+    post:
+      operationId: updateConversationState
+      summary: the change of the state of one conversation.
+      description: |
+        ⭐ The state machine of the core decides which state may follow
+        which one — an impossible transition is a conflict.
+        ⭐ The client may send `expected_version` — a version that moved
+        is a conflict (`409`) instead of a silent overwrite.
+        ⭐⭐ The row of the conversation is locked in the database BEFORE
+        the decision ⇒ two backend instances never write the same
+        conversation at the same time.
+      tags: [conversations]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:880"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+        - target_state_required
+        - conversation_not_found
+        - state_conflict
+        - transition_not_allowed
+        - state_terminal
+        - transition_requires_assignee
+        - json_invalid
+        - body_too_large
+      parameters:
+        - $ref: '#/components/parameters/ConversationRef'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StateRequest'
+            example:
+              to: assigned
+              reason: the employee took it
+              expected_version: 1
+      responses:
+        "200":
+          description: the state was changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationResult'
+        "400":
+          description: the target state is missing (`target_state_required`) or the body is not valid JSON.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: the conversation does not exist inside this company.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "409":
+          description: the transition is impossible or the version moved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "413":
+          description: the body is bigger than 65536 bytes (`body_too_large`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  "/api/conversations/{ref}/assign":
+    # source: server/api/server.ts:883
+    post:
+      operationId: assignConversation
+      summary: the assignment of one conversation to an employee.
+      description: |
+        ⭐ The assignment is the right of the owner alone.
+        ⭐ The assignee must be a member of THIS company — a member of
+        another company is refused.
+      tags: [conversations]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:883"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+        - actor_id_required
+        - conversation_not_found
+        - assignee_not_in_tenant
+        - transition_not_allowed
+        - state_terminal
+        - json_invalid
+        - body_too_large
+      parameters:
+        - $ref: '#/components/parameters/ConversationRef'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignRequest'
+            example:
+              actor_id: usr_example
+              reason: the employee took it
+      responses:
+        "200":
+          description: the conversation was assigned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationResult'
+        "400":
+          description: the assignee is missing (`actor_id_required`) or the body is not valid JSON.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the assignment.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: the conversation does not exist inside this company.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "409":
+          description: the assignee is not a member of this company or the transition is impossible.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "413":
+          description: the body is bigger than 65536 bytes (`body_too_large`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  "/api/customers":
+    # source: server/api/server.ts:766
+    get:
+      operationId: listCustomers
+      summary: the list of the customers of the company.
+      description: |
+        ⭐ The list is ordered by the identifier and it is not paginated.
+      tags: [crm]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:766"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+      responses:
+        "200":
+          description: the customers of the company.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerList'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    # source: server/api/server.ts:769
+    post:
+      operationId: createCustomer
+      summary: the creation of a customer.
+      description: |
+        ⭐ The identifier is optional — the server mints one when the
+        client sends none.
+        ⭐ The same identifier updates the customer instead of creating
+        a second one.
+      tags: [crm]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:769"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+        - display_name_required
+        - json_invalid
+        - body_too_large
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCustomerRequest'
+            example:
+              display_name: اسم العميل
+              data_class: standard
+      responses:
+        "201":
+          description: the customer was created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerResult'
+        "400":
+          description: the name is missing (`display_name_required`) or the body is not valid JSON.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the creation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "413":
+          description: the body is bigger than 65536 bytes (`body_too_large`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  "/api/crm/customers":
+    # source: server/api/server.ts:822
+    get:
+      operationId: listCrmCustomers
+      summary: the list of the customers with their counters.
+      description: |
+        ⭐ The pagination is real — the total comes with the page.
+        ⭐ The scope of the role is applied on the counters of the
+        conversations.
+        ⭐ The answer says whether the employee may edit a customer —
+        the answer comes from the authorization of the core.
+      tags: [crm]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:822"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: the search on the name of the customer.
+          schema:
+            type: string
+        - name: sort
+          in: query
+          required: false
+          description: the order — `name` (the default) · `recent` · `conversations`.
+          schema:
+            type: string
+            enum: [name, recent, conversations]
+        - name: limit
+          in: query
+          required: false
+          description: the size of the page — 25 by default.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+        - name: offset
+          in: query
+          required: false
+          description: the start of the page — 0 by default.
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        "200":
+          description: the page of the customers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrmCustomerList'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  "/api/crm/customers/{customerId}":
+    # source: server/api/server.ts:827
+    get:
+      operationId: getCrmCustomer
+      summary: the profile of one customer — with its conversations and its tickets.
+      description: |
+        ⭐⭐ The scope of the role is applied on the conversations and on
+        the tickets: an agent reaches the conversations that are assigned
+        to them and nothing else.
+        ⭐ The count of the open tickets follows the SAME scope ⇒ it can
+        never include a ticket of another employee.
+      tags: [crm]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:827"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+        - customer_not_found
+      parameters:
+        - $ref: '#/components/parameters/CustomerId'
+      responses:
+        "200":
+          description: the profile of the customer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrmCustomerDetail'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the read.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: the customer does not exist inside this company.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    # source: server/api/server.ts:830
+    patch:
+      operationId: updateCrmCustomer
+      summary: the edit of one customer.
+      description: |
+        ⭐⭐ The RIGHT IS CHECKED BEFORE THE BODY IS READ ⇒ a role
+        without the right gets `403` and never learns anything from the
+        shape of the request.
+        ⭐ The client sends the version it read — a version that moved
+        is a conflict (`409`) instead of a silent overwrite.
+        ⭐ The answer names the fields that really changed.
+      tags: [crm]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:830"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+        - version_required
+        - name_invalid
+        - email_invalid
+        - phone_invalid
+        - nothing_to_change
+        - customer_not_found
+        - customer_version_conflict
+        - json_invalid
+        - body_too_large
+      parameters:
+        - $ref: '#/components/parameters/CustomerId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCustomerRequest'
+            example:
+              version: 1
+              display_name: اسم العميل
+      responses:
+        "200":
+          description: the customer was edited.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateCustomerResult'
+        "400":
+          description: the request is malformed (`version_required` · `name_invalid` · `email_invalid` · `phone_invalid` · `nothing_to_change`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the edit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: the customer does not exist inside this company.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "409":
+          description: the customer was changed by another employee.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "413":
+          description: the body is bigger than 65536 bytes (`body_too_large`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  "/api/inbox/conversations":
+    # source: server/api/server.ts:792
+    get:
+      operationId: listInboxConversations
+      summary: the list of the inbox.
+      description: |
+        ⭐ The scope of the role is applied: an agent sees the
+        conversations that are assigned to them.
+        ⭐ The answer names the scope that was applied — `own` for an
+        agent and `company` for the other roles.
+      tags: [inbox]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:792"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+        - state_unknown
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: the search on the text of the conversation.
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: false
+          description: the state of the conversation.
+          schema:
+            type: string
+            enum: [new, open, assigned, pending, resolved, closed]
+        - name: assignee
+          in: query
+          required: false
+          description: the identifier of the employee.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          description: the size of the page — 50 by default.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+        - name: offset
+          in: query
+          required: false
+          description: the start of the page — 0 by default.
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        "200":
+          description: the page of the inbox.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxConversationList'
+        "400":
+          description: the state is not one of the declared ones (`state_unknown`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  "/api/inbox/agents":
+    # source: server/api/server.ts:795
+    get:
+      operationId: listInboxAgents
+      summary: the employees a conversation may be assigned to.
+      description: |
+        ⭐ The list is only for the roles that may assign a conversation
+        ⇒ the viewer and the agent do not see it.
+        ⭐ Only the ACTIVE members of THIS company are in the list.
+      tags: [inbox]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:795"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+      responses:
+        "200":
+          description: the employees of the company.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentList'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the assignment.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  "/api/inbox/conversations/{ref}":
+    # source: server/api/server.ts:800
+    get:
+      operationId: getInboxConversation
+      summary: the detail of one conversation of the inbox.
+      description: |
+        ⭐ The refresh may ask only for what is new (`since`).
+        ⭐⭐ The answer names the states the CORE allows from the current
+        one ⇒ the interface never proposes an impossible transition.
+        ⭐⭐ The answer names the rights of the CORE (`may_reply` ·
+        `may_change_state` · `may_assign`).
+      tags: [inbox]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:800"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+        - conversation_not_found
+      parameters:
+        - $ref: '#/components/parameters/ConversationRef'
+        - name: since
+          in: query
+          required: false
+          description: the instant of the last refresh — only the newer messages come back.
+          schema:
+            type: string
+            format: date-time
+      responses:
+        "200":
+          description: the conversation with its messages.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxConversationDetail'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the read.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: the conversation does not exist inside this company.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  "/api/inbox/conversations/{ref}/replies":
+    # source: server/api/server.ts:803
+    post:
+      operationId: sendInboxReply
+      summary: the reply of an employee to a conversation.
+      description: |
+        ⭐⭐ The reply is STORED as an outgoing message written by the
+        employee — nothing is sent anywhere, there is no external channel.
+        ⭐ The client sends the reference of the message it prepared — the
+        same reference twice is a conflict and never a second message.
+      tags: [inbox]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:803"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+        - body_required
+        - conversation_not_found
+        - message_duplicate
+        - message_conflict
+        - json_invalid
+        - body_too_large
+      parameters:
+        - $ref: '#/components/parameters/ConversationRef'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplyRequest'
+            example:
+              body: نص الرد
+              client_message_ref: msg_example
+      responses:
+        "201":
+          description: the reply was stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReplyResult'
+        "400":
+          description: the body is missing (`body_required`) or it is not valid JSON (`json_invalid`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the write.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: the conversation does not exist inside this company.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "409":
+          description: the reference of the message is already used (`message_duplicate` · `message_conflict`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "413":
+          description: the body is bigger than 65536 bytes (`body_too_large`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  "/api/inbox/conversations/{ref}/assign":
+    # source: server/api/server.ts:808
+    post:
+      operationId: assignInboxConversation
+      summary: the assignment of one conversation of the inbox.
+      description: |
+        ⭐ The same handler as the assignment of the conversations — the
+        core decides, exactly once.
+      tags: [inbox]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:808"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+        - actor_id_required
+        - conversation_not_found
+        - assignee_not_in_tenant
+        - transition_not_allowed
+        - state_terminal
+        - json_invalid
+        - body_too_large
+      parameters:
+        - $ref: '#/components/parameters/ConversationRef'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignRequest'
+            example:
+              actor_id: usr_example
+              reason: the employee took it
+      responses:
+        "200":
+          description: the conversation was assigned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationResult'
+        "400":
+          description: the assignee is missing (`actor_id_required`) or the body is not valid JSON.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the assignment.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: the conversation does not exist inside this company.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "409":
+          description: the assignee is not a member of this company or the transition is impossible.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "413":
+          description: the body is bigger than 65536 bytes (`body_too_large`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  "/api/inbox/conversations/{ref}/state":
+    # source: server/api/server.ts:811
+    post:
+      operationId: updateInboxConversationState
+      summary: the change of the state of one conversation of the inbox.
+      description: |
+        ⭐ The same handler as the state of the conversations — the core
+        decides, exactly once.
+      tags: [inbox]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:811"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+        - target_state_required
+        - conversation_not_found
+        - state_conflict
+        - transition_not_allowed
+        - state_terminal
+        - transition_requires_assignee
+        - json_invalid
+        - body_too_large
+      parameters:
+        - $ref: '#/components/parameters/ConversationRef'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StateRequest'
+            example:
+              to: assigned
+              reason: the employee took it
+              expected_version: 1
+      responses:
+        "200":
+          description: the state was changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationResult'
+        "400":
+          description: the target state is missing (`target_state_required`) or the body is not valid JSON.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: the conversation does not exist inside this company.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "409":
+          description: the transition is impossible or the version moved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "413":
+          description: the body is bigger than 65536 bytes (`body_too_large`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  "/api/tickets":
+    # source: server/api/server.ts:842
+    get:
+      operationId: listTickets
+      summary: the list of the tickets of the company.
+      description: |
+        ⭐ The pagination is real — the total comes with the page and
+        the rows and the total always agree.
+        ⭐ The scope of the role is applied: an agent reaches the
+        tickets that are assigned to them.
+        ⭐ The count of the tickets that wait for an assignment follows
+        the SAME scope.
+        ⭐⭐ The answer names the rights of the CORE (`may_write` ·
+        `may_assign`) — they are not a table of permissions beside it.
+      tags: [tickets]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:842"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: the search on the text of the ticket.
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: false
+          description: the state of the ticket.
+          schema:
+            type: string
+            enum: [open, in_progress, resolved, closed]
+        - name: priority
+          in: query
+          required: false
+          description: the priority of the ticket.
+          schema:
+            type: string
+            enum: [low, normal, high, urgent]
+        - name: assignee
+          in: query
+          required: false
+          description: the identifier of the employee.
+          schema:
+            type: string
+        - name: customer_id
+          in: query
+          required: false
+          description: the identifier of the customer.
+          schema:
+            type: string
+        - name: conversation_ref
+          in: query
+          required: false
+          description: the reference of the conversation.
+          schema:
+            type: string
+        - name: unassigned
+          in: query
+          required: false
+          description: the queue of the tickets that have no assignee — `1` asks for it.
+          schema:
+            type: string
+            enum: ["1"]
+        - name: sort
+          in: query
+          required: false
+          description: the order — `recent` (the default) · `priority` · `state`.
+          schema:
+            type: string
+            enum: [recent, priority, state]
+        - name: limit
+          in: query
+          required: false
+          description: the size of the page — 25 by default.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+        - name: offset
+          in: query
+          required: false
+          description: the start of the page — 0 by default.
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        "200":
+          description: the page of the tickets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketList'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    # source: server/api/server.ts:852
+    post:
+      operationId: createTicket
+      summary: the creation of a ticket.
+      description: |
+        ⭐⭐ THE CREATION IS IDEMPOTENT: the same reference inside the
+        same company returns the first ticket instead of a second one ⇒
+        a retried request never duplicates the work.
+        ⭐⭐ THE RIGHT TO ASSIGN IS NOT THE RIGHT TO CREATE ⇒ a
+        supervisor who may create a ticket may not assign one ⇒ the
+        check comes BEFORE the validation of the body.
+        ⭐ The customer must exist in THIS company.
+        ⭐ When the ticket names a conversation, that conversation must
+        be of the SAME customer.
+      tags: [tickets]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:852"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+        - subject_invalid
+        - customer_required
+        - state_invalid
+        - priority_invalid
+        - customer_not_found
+        - conversation_not_found
+        - conversation_customer_mismatch
+        - assignee_not_in_tenant
+        - json_invalid
+        - body_too_large
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTicketRequest'
+            example:
+              subject: مشكلة في الطلب
+              description: تفاصيل المشكلة
+              customer_id: cus_example
+              conversation_ref: conv_example
+              state: open
+              priority: normal
+      responses:
+        "200":
+          description: the ticket existed already — the first one is returned (`created` is `false`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateTicketResult'
+        "201":
+          description: the ticket was created (`created` is `true`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateTicketResult'
+        "400":
+          description: the request is malformed (`subject_invalid` · `customer_required` · `state_invalid` · `priority_invalid`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the creation or of the assignment.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: the customer, the conversation or the assignee is not inside this company.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "409":
+          description: the conversation belongs to another customer (`conversation_customer_mismatch`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "413":
+          description: the body is bigger than 65536 bytes (`body_too_large`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  "/api/tickets/export":
+    # source: server/api/server.ts:849
+    get:
+      operationId: exportTickets
+      summary: the export of the tickets as a CSV file.
+      description: |
+        ⭐⭐ THE RIGHT IS THE ONE OF THE LIST ⇒ no new capability and no
+        change in the permissions.
+        ⭐⭐ THE SCOPE IS THE ONE OF THE LIST ⇒ an employee exports HIS
+        tickets only.
+        ⭐ The limit of the file is declared (5000 rows) ⇒ the employee
+        is told to narrow the filters instead of receiving a file that
+        was cut in the middle.
+      tags: [tickets]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:849"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+        - export_too_large
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: the search on the text of the ticket.
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: false
+          description: the state of the ticket.
+          schema:
+            type: string
+            enum: [open, in_progress, resolved, closed]
+        - name: priority
+          in: query
+          required: false
+          description: the priority of the ticket.
+          schema:
+            type: string
+            enum: [low, normal, high, urgent]
+        - name: assignee
+          in: query
+          required: false
+          description: the identifier of the employee.
+          schema:
+            type: string
+        - name: unassigned
+          in: query
+          required: false
+          description: the queue of the tickets that have no assignee — `1` asks for it.
+          schema:
+            type: string
+            enum: ["1"]
+      responses:
+        "200":
+          description: the file of the tickets.
+          content:
+            text/csv:
+              schema:
+                type: string
+        "400":
+          description: the export is bigger than the declared limit (`export_too_large`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  "/api/tickets/{ref}":
+    # source: server/api/server.ts:857
+    get:
+      operationId: getTicket
+      summary: the detail of one ticket and its activity.
+      description: |
+        ⭐ The scope of the role is applied: an agent reaches the
+        tickets that are assigned to them.
+        ⭐⭐ The answer names the rights of the CORE (`may_write` ·
+        `may_assign`).
+      tags: [tickets]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:857"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+        - ticket_not_found
+      parameters:
+        - $ref: '#/components/parameters/TicketRef'
+      responses:
+        "200":
+          description: the ticket and its activity.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the read.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: the ticket does not exist inside this company.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    # source: server/api/server.ts:860
+    patch:
+      operationId: updateTicket
+      summary: the change of one ticket — the state, the priority, the subject, the description or the assignee.
+      description: |
+        ⭐⭐ THE RIGHT IS CHECKED BEFORE THE BODY IS READ ⇒ a role
+        without the right gets `403` and never learns anything from the
+        shape of the request.
+        ⭐ The update carries the version it read ⇒ two employees get a
+        conflict (`409`) instead of overwriting each other.
+        ⭐ The assignment has its OWN operation — the two rights are
+        checked apart.
+        ⭐ A closed ticket is terminal — the work that comes back is a
+        NEW ticket, not a resurrection.
+      tags: [tickets]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:860"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+        - version_required
+        - state_invalid
+        - priority_invalid
+        - subject_invalid
+        - ticket_not_found
+        - ticket_conflict
+        - assignee_not_in_tenant
+        - transition_not_allowed
+        - json_invalid
+        - body_too_large
+      parameters:
+        - $ref: '#/components/parameters/TicketRef'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTicketRequest'
+            example:
+              version: 1
+              state: resolved
+              reason: the employee solved it
+      responses:
+        "200":
+          description: the ticket was changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketResult'
+        "400":
+          description: the request is malformed (`version_required` · `state_invalid` · `priority_invalid` · `subject_invalid`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: the ticket does not exist inside this company.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "409":
+          description: the ticket changed in the meantime or the transition is impossible.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "413":
+          description: the body is bigger than 65536 bytes (`body_too_large`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  "/api/retention":
+    # source: server/api/server.ts:775
+    get:
+      operationId: listRetentionPolicies
+      summary: the retention policies of the company.
+      description: |
+        ⭐ The policies are scoped to the tenant of the session.
+        ⭐ The answer carries a note: the values are the ones of the
+        synthetic database, not approved retention periods.
+      tags: [privacy]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:775"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+      responses:
+        "200":
+          description: the retention policies.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RetentionList'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the read.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    # source: server/api/server.ts:778
+    post:
+      operationId: upsertRetentionPolicy
+      summary: the write of one retention policy.
+      description: |
+        ⭐⭐ The retention configuration is an administration of the
+        privacy and it shares the owner-only capability of the deletion.
+        ⭐ The policy of a class is written once — a second write
+        updates it.
+      tags: [privacy]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:778"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+        - data_class_invalid
+        - json_invalid
+        - body_too_large
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetentionRequest'
+            example:
+              data_class: standard
+              retention_days: 30
+              on_cancel: delete
+      responses:
+        "200":
+          description: the policy was written.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RetentionResult'
+        "400":
+          description: the class of the data is outside the closed set (`data_class_invalid`) or the body is not valid JSON.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the write.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "413":
+          description: the body is bigger than 65536 bytes (`body_too_large`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  "/api/privacy/export":
+    # source: server/api/server.ts:781
+    post:
+      operationId: exportTenantData
+      summary: the export of everything the company holds.
+      description: |
+        ⭐ The export is scoped to the tenant of the session.
+        ⭐ The answer carries the customers, the conversations, the
+        messages, the changes, the audit events and the retention
+        policies.
+      tags: [privacy]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:781"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+        - json_invalid
+        - body_too_large
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        "200":
+          description: the export of the company.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportResult'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the export.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  "/api/privacy/deletion/preview":
+    # source: server/api/server.ts:784
+    post:
+      operationId: previewDeletion
+      summary: the preview of a deletion — it deletes nothing.
+      description: |
+        ⭐⭐ The preview NEVER deletes anything: it counts what the
+        deletion would remove and it lists the policies that apply.
+        ⭐ The request id of the preview is the capability of the
+        request — it is what the execution and the receipt use.
+      tags: [privacy]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:784"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+        - json_invalid
+        - body_too_large
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreviewDeletionRequest'
+            example:
+              scope: tenant_data
+      responses:
+        "200":
+          description: the preview of the deletion.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreviewDeletionResult'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the deletion.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  "/api/privacy/deletion/status":
+    # source: server/api/server.ts:696
+    post:
+      operationId: readDeletionReceipt
+      summary: the receipt of a deletion request — it needs no session.
+      description: |
+        ⭐⭐ The request id IS the capability: 128 random bits, never
+        guessable, so the answer exposes nothing to anybody else.
+        ⛔ The answer holds no data of the tenant: only the state of the
+        request and the proof of the deletion.
+        ⭐ The status is the confirmed answer: `executed` (the proof
+        exists) · `previewed` (the request is known and was not
+        executed) · `unknown` (there is no trace).
+        ⭐ The flag `verified` is the tamper detection — the hash of the
+        evidence is recomputed inside the database and compared.
+      tags: [privacy]
+      security: []
+      x-wasl-source: "server/api/server.ts:696"
+      x-wasl-error-codes:
+        - request_id_required
+        - json_invalid
+        - body_too_large
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeletionRequestRequest'
+            example:
+              request_id: del_example
+      responses:
+        "200":
+          description: the receipt of the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletionReceipt'
+        "400":
+          description: the request id is missing (`request_id_required`) or the body is not valid JSON.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "413":
+          description: the body is bigger than 65536 bytes (`body_too_large`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  "/api/privacy/deletion/execute":
+    # source: server/api/server.ts:713
+    post:
+      operationId: executeDeletion
+      summary: the execution of a deletion — with a session it deletes, without one it only reports.
+      description: |
+        ⭐⭐ With a valid session the deletion IS executed (the owner).
+        ⭐⭐ Without a session the answer is the RECEIPT of the request
+        and NOTHING is deleted: the request id is the capability of the
+        receipt, never of the execution.
+        ⭐ A request that is sent again after the deletion (the session
+        is gone with the deletion) gets the confirmed answer of the
+        first execution.
+        ⭐ The audit event is written inside the deletion transaction —
+        a full deletion removes the tenant row, so no tenant scoped
+        event can be written afterwards.
+      tags: [privacy]
+      security:
+        - bearerAuth: []
+        - {}
+      x-wasl-source: "server/api/server.ts:713"
+      x-wasl-error-codes:
+        - request_id_required
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+        - deletion_request_unknown
+        - deletion_already_executed
+        - json_invalid
+        - body_too_large
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeletionRequestRequest'
+            example:
+              request_id: del_example
+      responses:
+        "200":
+          description: the deletion was executed — or, without a session, the receipt of the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletionOutcome'
+        "400":
+          description: the request id is missing (`request_id_required`) or the body is not valid JSON.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the deletion.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: the request of the deletion is not known (`deletion_request_unknown`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "409":
+          description: the deletion was already executed (`deletion_already_executed`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "413":
+          description: the body is bigger than 65536 bytes (`body_too_large`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  "/api/audit":
+    # source: server/api/server.ts:772
+    get:
+      operationId: listAuditEvents
+      summary: the audit trail of the company.
+      description: |
+        ⭐ The trail is the newest first and it is capped at 200 rows.
+        ⭐ It is scoped to the tenant of the session.
+      tags: [audit]
+      security:
+        - bearerAuth: []
+      x-wasl-source: "server/api/server.ts:772"
+      x-wasl-error-codes:
+        - token_missing
+        - token_invalid
+        - session_unknown
+        - session_revoked
+        - session_expired
+        - capability_missing
+      responses:
+        "200":
+          description: the audit trail.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditList'
+        "401":
+          description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: the role does not carry the capability of the trail.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: |
+        ⭐ The token of a session — the value that `POST /api/session` returned.
+        ⭐ The header is `authorization: Bearer <token>`.
+        ⭐⭐ The tenant comes from the session row in the database — never
+        from a header and never from the body ⇒ a client can never ask
+        for another company.
+
+  parameters:
+    ConversationRef:
+      name: ref
+      in: path
+      required: true
+      description: the reference of the conversation.
+      schema:
+        type: string
+    CustomerId:
+      name: customerId
+      in: path
+      required: true
+      description: the identifier of the customer.
+      schema:
+        type: string
+    TicketRef:
+      name: ref
+      in: path
+      required: true
+      description: the reference of the ticket.
+      schema:
+        type: string
+
+  schemas:
+    Error:
+      type: object
+      description: the envelope of every error of every route.
+      required: [ok, error]
+      properties:
+        ok:
+          type: boolean
+          enum: [false]
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: the declared code of the error — never the raw text of the engine.
+            message:
+              type: string
+              description: the declared message of the error.
+
+    Health:
+      type: object
+      required: [ok, service, scope, profile, db_ok, uptime_ms]
+      properties:
+        ok:
+          type: boolean
+        service:
+          type: string
+          enum: [wasl-local-api]
+        scope:
+          type: string
+          enum: [local-test]
+        profile:
+          type: string
+          description: the profile of the server.
+        db_ok:
+          type: boolean
+        schema_version:
+          type: [string, "null"]
+          description: the version of the last migration that was applied.
+        uptime_ms:
+          type: integer
+        rate_limit:
+          type: object
+          description: the ceiling of the guard of the logins — published in full only in the local profiles.
+          additionalProperties: true
+
+    Ready:
+      type: object
+      required: [ok, service, scope, profile, db_ok, uptime_ms, migrations]
+      properties:
+        ok:
+          type: boolean
+        service:
+          type: string
+          enum: [wasl-local-api]
+        scope:
+          type: string
+          enum: [local-test]
+        profile:
+          type: string
+        db_ok:
+          type: boolean
+        schema_version:
+          type: [string, "null"]
+        migrations:
+          type: integer
+          description: the number of the migrations that were applied.
+        uptime_ms:
+          type: integer
+
+    ConsoleIndex:
+      type: object
+      required: [ok, ui, connected]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        ui:
+          type: string
+          description: the file of the entry of the console.
+        connected:
+          type: boolean
+          description: the console is served by the same process that serves the API.
+
+    LoginRequest:
+      type: object
+      required: [tenant_id, user_id, passcode]
+      properties:
+        tenant_id:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9_-]{2,63}$"
+        user_id:
+          type: string
+        passcode:
+          type: string
+          minLength: 4
+          description: the passcode of the employee — the server keeps only a salted hash of it.
+
+    Session:
+      type: object
+      required: [tenant_id, user_id, membership_id, role, expires_at]
+      properties:
+        tenant_id:
+          type: string
+        user_id:
+          type: string
+        membership_id:
+          type: string
+        role:
+          type: string
+          description: the LIVE role of the membership — a promotion takes effect on the next request.
+          enum: [owner, supervisor, agent, viewer, none]
+        expires_at:
+          type: string
+          format: date-time
+
+    LoginResult:
+      type: object
+      required: [ok, token, session]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        token:
+          type: string
+          description: the token of the session — it is returned once and never stored.
+        session:
+          $ref: '#/components/schemas/Session'
+
+    SessionResult:
+      type: object
+      required: [ok, session]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        session:
+          $ref: '#/components/schemas/Session'
+
+    RevokeResult:
+      type: object
+      required: [ok, revoked]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        revoked:
+          type: boolean
+          description: whether a live session was revoked.
+
+    Conversation:
+      type: object
+      required: [ref, state, version]
+      properties:
+        ref:
+          type: string
+        customer_id:
+          type: [string, "null"]
+        customer_name:
+          type: [string, "null"]
+        state:
+          type: string
+          description: the state of the conversation — the state machine of the core decides the next one.
+          enum: [new, open, assigned, pending, resolved, closed]
+        assignee_actor_id:
+          type: [string, "null"]
+        version:
+          type: integer
+        updated_at:
+          type: string
+          format: date-time
+
+    ConversationList:
+      type: object
+      required: [ok, conversations]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        conversations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Conversation'
+
+    ConversationResult:
+      type: object
+      required: [ok, conversation]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        conversation:
+          $ref: '#/components/schemas/Conversation'
+
+    CreateConversationRequest:
+      type: object
+      required: []
+      properties:
+        conversation_ref:
+          type: string
+          description: the reference of the conversation — the server mints one when it is absent.
+        customer_id:
+          type: string
+        message:
+          type: object
+          description: the first message of the conversation — it is optional.
+          properties:
+            body:
+              type: string
+            from:
+              type: string
+            message_ref:
+              type: string
+
+    Message:
+      type: object
+      required: [message_ref, direction, body]
+      properties:
+        message_ref:
+          type: string
+        conversation_ref:
+          type: string
+        channel:
+          type: string
+        direction:
+          type: string
+          enum: [inbound, outbound]
+        sender:
+          type: string
+        recipient:
+          type: string
+        body:
+          type: string
+        occurred_at:
+          type: string
+          format: date-time
+        stored_at:
+          type: string
+          format: date-time
+        locale:
+          type: string
+
+    MessageList:
+      type: object
+      required: [ok, messages]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
+
+    AppendMessageRequest:
+      type: object
+      required: [body]
+      properties:
+        body:
+          type: string
+        from:
+          type: string
+        message_ref:
+          type: string
+          description: the reference of the message — a duplicate is a conflict, never a second message.
+
+    Classification:
+      type: object
+      description: the classification that produced the reply — it comes from the local rules of the project.
+      required: [intent, priority, engine]
+      properties:
+        intent:
+          type: string
+        priority:
+          type: string
+        engine:
+          type: string
+
+    AppendMessageResult:
+      type: object
+      required: [ok, message, reply_sent, classification]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        message:
+          $ref: '#/components/schemas/Message'
+        reply:
+          type: [object, "null"]
+          description: the reply that was STORED — it is never sent anywhere.
+          additionalProperties: true
+        reply_sent:
+          type: boolean
+          description: always `false` — there is no external channel.
+        classification:
+          $ref: '#/components/schemas/Classification'
+
+    ConversationChange:
+      type: object
+      required: [id, operation]
+      properties:
+        id:
+          type: integer
+        conversation_ref:
+          type: string
+        operation:
+          type: string
+        from_state:
+          type: [string, "null"]
+        to_state:
+          type: [string, "null"]
+        actor_id:
+          type: [string, "null"]
+        reason:
+          type: string
+        occurred_at:
+          type: string
+          format: date-time
+
+    ChangeList:
+      type: object
+      required: [ok, changes]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConversationChange'
+
+    StateRequest:
+      type: object
+      required: [to]
+      properties:
+        to:
+          type: string
+          description: the target state — the state machine of the core decides whether the transition is allowed.
+          enum: [new, open, assigned, pending, resolved, closed]
+        reason:
+          type: string
+        expected_version:
+          type: integer
+          description: the version the client read — a version that moved is a conflict.
+
+    AssignRequest:
+      type: object
+      required: [actor_id]
+      properties:
+        actor_id:
+          type: string
+          description: the employee of THIS company the conversation goes to.
+        reason:
+          type: string
+
+    Customer:
+      type: object
+      required: [id, display_name]
+      properties:
+        id:
+          type: string
+        display_name:
+          type: string
+        data_class:
+          type: string
+          enum: [standard, sensitive, regulated]
+        created_at:
+          type: string
+          format: date-time
+
+    CustomerList:
+      type: object
+      required: [ok, customers]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        customers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Customer'
+
+    CustomerResult:
+      type: object
+      required: [ok, customer]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        customer:
+          $ref: '#/components/schemas/Customer'
+
+    CreateCustomerRequest:
+      type: object
+      required: [display_name]
+      properties:
+        id:
+          type: string
+          description: the identifier of the customer — the server mints one when it is absent.
+        display_name:
+          type: string
+        data_class:
+          type: string
+          enum: [standard, sensitive, regulated]
+
+    CrmCustomer:
+      type: object
+      required: [id, display_name, version]
+      properties:
+        id:
+          type: string
+        display_name:
+          type: string
+        email:
+          type: [string, "null"]
+        phone:
+          type: [string, "null"]
+        data_class:
+          type: string
+        version:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        conversation_count:
+          type: integer
+          description: the counter follows the scope of the role.
+        last_interaction_at:
+          type: [string, "null"]
+        last_message_body:
+          type: [string, "null"]
+
+    CrmCustomerList:
+      type: object
+      required: [ok, customers, total, limit, offset, may_manage]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        customers:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrmCustomer'
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+        may_manage:
+          type: boolean
+          description: whether the employee may edit a customer — it comes from the authorization of the core.
+
+    CrmCustomerDetail:
+      type: object
+      required: [ok, customer, conversations, tickets, open_ticket_count, may_manage]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        customer:
+          $ref: '#/components/schemas/CrmCustomer'
+        conversations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Conversation'
+        tickets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ticket'
+        open_ticket_count:
+          type: integer
+          description: the count follows the scope of the role — it can never include a ticket of another employee.
+        may_manage:
+          type: boolean
+
+    UpdateCustomerRequest:
+      type: object
+      required: [version]
+      properties:
+        version:
+          type: integer
+          description: the version the client read — a version that moved is a conflict.
+        display_name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+
+    UpdateCustomerResult:
+      type: object
+      required: [ok, customer, changed]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        customer:
+          $ref: '#/components/schemas/CrmCustomer'
+        changed:
+          type: array
+          description: the fields that really changed.
+          items:
+            type: string
+
+    Ticket:
+      type: object
+      required: [ref, customer_id, subject, state, priority, version]
+      properties:
+        ref:
+          type: string
+        customer_id:
+          type: string
+        customer_name:
+          type: [string, "null"]
+        conversation_ref:
+          type: [string, "null"]
+        subject:
+          type: string
+        description:
+          type: string
+        state:
+          type: string
+          enum: [open, in_progress, resolved, closed]
+        priority:
+          type: string
+          enum: [low, normal, high, urgent]
+        assignee_actor_id:
+          type: [string, "null"]
+        version:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        first_response_at:
+          type: [string, "null"]
+        first_response_minutes:
+          type: [number, "null"]
+        age_minutes:
+          type: number
+        idle_minutes:
+          type: number
+
+    TicketChange:
+      type: object
+      required: [version, operation]
+      properties:
+        version:
+          type: integer
+        actor_id:
+          type: [string, "null"]
+        operation:
+          type: string
+        before_state:
+          type: [string, "null"]
+        after_state:
+          type: [string, "null"]
+        reason:
+          type: string
+        changed_at:
+          type: string
+          format: date-time
+
+    TicketList:
+      type: object
+      required: [ok, tickets, total, limit, offset, unassigned_count, may_write, may_assign]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        tickets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ticket'
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+        unassigned_count:
+          type: integer
+          description: the tickets that wait for an assignment — the count follows the scope of the role.
+        may_write:
+          type: boolean
+          description: whether the employee may write a ticket — it comes from the authorization of the core.
+        may_assign:
+          type: boolean
+          description: whether the employee may assign a ticket — it comes from the authorization of the core.
+
+    TicketDetail:
+      type: object
+      required: [ok, ticket, changes, may_write, may_assign]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        ticket:
+          $ref: '#/components/schemas/Ticket'
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketChange'
+        may_write:
+          type: boolean
+        may_assign:
+          type: boolean
+
+    TicketResult:
+      type: object
+      required: [ok, ticket]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        ticket:
+          $ref: '#/components/schemas/Ticket'
+
+    CreateTicketRequest:
+      type: object
+      required: [subject, customer_id]
+      properties:
+        ref:
+          type: string
+          description: the reference of the ticket — the same reference returns the first ticket instead of a second one.
+        subject:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+        customer_id:
+          type: string
+        conversation_ref:
+          type: string
+          description: the conversation of the SAME customer.
+        state:
+          type: string
+          enum: [open, in_progress, resolved, closed]
+        priority:
+          type: string
+          enum: [low, normal, high, urgent]
+        assignee_actor_id:
+          type: string
+          description: the employee of THIS company — the right to assign is the right of the owner alone.
+        reason:
+          type: string
+
+    CreateTicketResult:
+      type: object
+      required: [ok, ticket, created]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        ticket:
+          $ref: '#/components/schemas/Ticket'
+        created:
+          type: boolean
+          description: `false` when the ticket existed already — the creation is idempotent.
+
+    UpdateTicketRequest:
+      type: object
+      required: [version]
+      properties:
+        version:
+          type: integer
+          description: the version the client read — a version that moved is a conflict.
+        state:
+          type: string
+          enum: [open, in_progress, resolved, closed]
+        priority:
+          type: string
+          enum: [low, normal, high, urgent]
+        subject:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+        assignee_actor_id:
+          type: string
+        reason:
+          type: string
+
+    InboxConversation:
+      type: object
+      required: [ref, state, version]
+      properties:
+        ref:
+          type: string
+        customer_id:
+          type: [string, "null"]
+        customer_name:
+          type: [string, "null"]
+        state:
+          type: string
+          enum: [new, open, assigned, pending, resolved, closed]
+        assignee_actor_id:
+          type: [string, "null"]
+        version:
+          type: integer
+        updated_at:
+          type: string
+          format: date-time
+
+    InboxConversationList:
+      type: object
+      required: [ok, conversations, total, scope]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        conversations:
+          type: array
+          items:
+            $ref: '#/components/schemas/InboxConversation'
+        total:
+          type: integer
+        scope:
+          type: string
+          description: the scope that was applied — `own` for an agent and `company` for the other roles.
+          enum: [own, company]
+
+    InboxConversationDetail:
+      type: object
+      required: [ok, conversation, messages, allowed_states, may_reply, may_change_state, may_assign, server_time]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        conversation:
+          $ref: '#/components/schemas/InboxConversation'
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
+        allowed_states:
+          type: array
+          description: the states the CORE allows from the current one.
+          items:
+            type: string
+        may_reply:
+          type: boolean
+          description: whether the employee may write a reply — it comes from the authorization of the core.
+        may_change_state:
+          type: boolean
+        may_assign:
+          type: boolean
+        server_time:
+          type: string
+          format: date-time
+          description: the instant of the database — the next poll asks only for what is newer.
+
+    Agent:
+      type: object
+      required: [actor_id, display_name, role]
+      properties:
+        actor_id:
+          type: string
+        display_name:
+          type: string
+        role:
+          type: string
+          enum: [owner, supervisor, agent, viewer, none]
+
+    AgentList:
+      type: object
+      required: [ok, agents]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        agents:
+          type: array
+          items:
+            $ref: '#/components/schemas/Agent'
+
+    ReplyRequest:
+      type: object
+      required: [body]
+      properties:
+        body:
+          type: string
+        client_message_ref:
+          type: string
+          description: the reference of the message the client prepared — the same reference twice is a conflict.
+
+    ReplyResult:
+      type: object
+      required: [ok, message, sent]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        message:
+          $ref: '#/components/schemas/Message'
+        sent:
+          type: boolean
+          description: always `false` — the reply is stored and nothing leaves the machine.
+
+    RetentionPolicy:
+      type: object
+      required: [data_class, retention_days, on_cancel]
+      properties:
+        data_class:
+          type: string
+          enum: [standard, sensitive, regulated]
+        retention_days:
+          type: integer
+        on_cancel:
+          type: string
+          enum: [retain, delete]
+
+    RetentionList:
+      type: object
+      required: [ok, policies, note]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        policies:
+          type: array
+          items:
+            $ref: '#/components/schemas/RetentionPolicy'
+        note:
+          type: string
+          description: the values are the ones of the synthetic database — they are not approved retention periods.
+
+    RetentionResult:
+      type: object
+      required: [ok, policy]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        policy:
+          $ref: '#/components/schemas/RetentionPolicy'
+
+    RetentionRequest:
+      type: object
+      required: [data_class, retention_days]
+      properties:
+        data_class:
+          type: string
+          enum: [standard, sensitive, regulated]
+        retention_days:
+          type: integer
+        on_cancel:
+          type: string
+          enum: [retain, delete]
+
+    ExportBundle:
+      type: object
+      description: everything the company holds — the rows come from the tables of the tenant.
+      required: [tenantId, exportedAt, customers, conversations, messages, changes, auditEvents, retentionPolicies]
+      properties:
+        tenantId:
+          type: string
+        exportedAt:
+          type: string
+          format: date-time
+        customers:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        conversations:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        messages:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        changes:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        auditEvents:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        retentionPolicies:
+          type: array
+          items:
+            $ref: '#/components/schemas/RetentionPolicy'
+
+    ExportResult:
+      type: object
+      required: [ok, export]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        export:
+          $ref: '#/components/schemas/ExportBundle'
+
+    DeletionPreview:
+      type: object
+      required: [requestId, scope, counts, policies, notes]
+      properties:
+        requestId:
+          type: string
+          description: the capability of the request — it is what the execution and the receipt use.
+        scope:
+          type: string
+        counts:
+          type: object
+          description: what the deletion would remove.
+          additionalProperties:
+            type: integer
+        policies:
+          type: array
+          items:
+            $ref: '#/components/schemas/RetentionPolicy'
+        notes:
+          type: array
+          items:
+            type: string
+
+    PreviewDeletionRequest:
+      type: object
+      required: []
+      properties:
+        scope:
+          type: string
+          description: the scope of the deletion — `tenant_data` by default.
+
+    PreviewDeletionResult:
+      type: object
+      required: [ok, preview]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        preview:
+          $ref: '#/components/schemas/DeletionPreview'
+
+    DeletionRequestRequest:
+      type: object
+      required: [request_id]
+      properties:
+        request_id:
+          type: string
+          description: the capability of the request — 128 random bits, never guessable.
+
+    DeletionReceipt:
+      type: object
+      required: [ok, request_id, status, verified]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        request_id:
+          type: string
+        status:
+          type: string
+          description: the confirmed answer — `executed` · `previewed` · `unknown`.
+          enum: [executed, previewed, unknown]
+        evidence_id:
+          type: [string, "null"]
+        scope:
+          type: [string, "null"]
+        occurred_at:
+          type: [string, "null"]
+        content_hash:
+          type: [string, "null"]
+        verified:
+          type: boolean
+          description: the tamper detection — the hash of the evidence is recomputed and compared.
+        already_executed:
+          type: boolean
+          description: present when the receipt was asked without a session.
+
+    DeletionOutcome:
+      type: object
+      required: [ok, removed, scope, evidence_id, already_executed]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        removed:
+          type: object
+          description: what was removed.
+          additionalProperties:
+            type: integer
+        scope:
+          type: string
+        evidence_id:
+          type: string
+        already_executed:
+          type: boolean
+          description: the request was already executed — nothing was deleted again.
+
+    AuditEvent:
+      type: object
+      required: [id, operation, result]
+      properties:
+        id:
+          type: integer
+        actor_id:
+          type: [string, "null"]
+        session_id:
+          type: [string, "null"]
+        operation:
+          type: string
+        result:
+          type: string
+          enum: [allowed, denied]
+        code:
+          type: [string, "null"]
+          description: the code of the refusal — it is empty when the operation was allowed.
+        detail:
+          type: object
+          additionalProperties: true
+        occurred_at:
+          type: string
+          format: date-time
+
+    AuditList:
+      type: object
+      required: [ok, audit]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        audit:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEvent'

@@ -1,0 +1,407 @@
+{
+  "meta": {
+    "title": "خريطة أثر قرارات المالك — WASL AI",
+    "date": "2026-11-27",
+    "repo": "/workspace/wasl-ai",
+    "commit": "e3b4b07",
+    "measurement": {
+      "tests": 1109,
+      "pass": 1108,
+      "fail": 0,
+      "skipped": 1,
+      "partition": [
+        672,
+        294,
+        127,
+        16
+      ],
+      "log": "logs/2026-11-26-wave2-npm-test.log",
+      "sha": "e9385cb11f15148d63e3fc89f420c3b7ff5a3dd5"
+    },
+    "computed_with": "tools/completion_board.py (imported) — tools/project-ceiling.py",
+    "board_now": {
+      "items": "51/75 = 68.0%",
+      "domains": "66.2%",
+      "estimate_adopted": "47%",
+      "estimate_proposed": "48%",
+      "readiness": "9/21"
+    },
+    "capabilities_without_evidence": {
+      "in_the_brief": 19,
+      "in_the_audit_2026_11_27": 18,
+      "in_the_working_tree_now": 16,
+      "note": "الرقم 19 زيادة واحدة على الواقع (BOARD-RECONCILIATION.md:15) — واثنان منهم سُجّل دليلهما بعد التدقيق فالمتبقي 16"
+    },
+    "scope_note": "read-only analysis — nothing in the repo was modified"
+  },
+  "decisions": [
+    {
+      "decision": "pf-23",
+      "title": "صلاحية workflow للتوكن + سر WASL_CI_POSTGRES_PASSWORD",
+      "unlocks_items": [
+        {
+          "id": "pf-23",
+          "title": "جدولة الـCI",
+          "closure_evidence": "تشغيل آلي على كل commit مُودَّع (بناء أخضر على push)",
+          "source": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:152 · docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:212 · docs/OWNER-DECISIONS-WAVE2.md:64"
+        }
+      ],
+      "unlocks_capabilities": [],
+      "proof": "دفعة واحدة على main تُخرج خط CI أخضر + compare-baseline.py يخرج بالرمز 0 — بشرط تصحيح BASELINE_LOG في .github/workflows/ci.yml:46 الذي ما زال يشير إلى سجل 1034 بينما المنشور 1109 (وبدونه البناء يحمرّ عند كل دفعة) — /workspace/wave3/a1-board-audit/BOARD-RECONCILIATION.md:23 · /workspace/wave3/a1-board-audit/BOARD-RECONCILIATION.md:242",
+      "effort_class": "يوم (دقيقتان للصلاحية + سطر واحد للمؤشر)",
+      "gates": [],
+      "gates_reason": "لا يحجب أحداً — وهو أرخص بند في الخريطة: docs/OWNER-DECISIONS-WAVE2.md:64 «وهو البند الوحيد الذي يغلقه هذا الإذن»"
+    },
+    {
+      "decision": "D-1",
+      "title": "نطاق المسار التجاري (A ثم B بعميل واحد محدود)",
+      "unlocks_items": [
+        {
+          "id": "pf-12",
+          "title": "بيانات عملاء حقيقية",
+          "closure_evidence": "تصريح صريح من المالك + أول محادثة حقيقية",
+          "source": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:201 · docs/IMPLEMENTATION-WAVE-PLAN.md:144"
+        }
+      ],
+      "unlocks_capabilities": [],
+      "proof": "محادثتان حقيقيتان + تقرير رضا + قرار تجديد (docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:129) + قائمة «ما لن يعمل» موقّعة (docs/pilot-scope/pilot-scope-document.md:100)",
+      "effort_class": "يوم (القرار نفسه) + اعتماد خارجي (عميل حقيقي)",
+      "gates": [
+        "D-2",
+        "pf-12"
+      ],
+      "gates_reason": "D-2 يسبقه: docs/IMPLEMENTATION-WAVE-PLAN.md:144 «تصريح تجربة العميل (D-1 بعد D-2)» · docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:182 «B1 (القانون) أطول مسار»"
+    },
+    {
+      "decision": "D-2",
+      "title": "الأساس القانوني واتفاقية المعالجة",
+      "unlocks_items": [
+        {
+          "id": "pf-12",
+          "title": "بيانات عملاء حقيقية",
+          "closure_evidence": "يشترط B1 + B7 قبل التصريح",
+          "source": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:201"
+        },
+        {
+          "id": "pf-25",
+          "title": "ترخيص الاعتماديات",
+          "closure_evidence": "قائمة اعتماديات + رأي مكتوب",
+          "source": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:214 · docs/IMPLEMENTATION-WAVE-PLAN.md:78"
+        },
+        {
+          "id": "pf-11",
+          "title": "مدد الاحتفاظ الرقمية",
+          "closure_evidence": "أرقام الاحتفاظ داخل عقد العميل",
+          "source": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:173"
+        }
+      ],
+      "unlocks_capabilities": [
+        {
+          "domain": "settings",
+          "id": "set-retention",
+          "title": "إعدادات المستأجر (الحدود · الاحتفاظ)",
+          "needs": "القدرة محسوبة اليوم (دليلها موجود) — D-2 هو ما يحوّل الأرقام إلى التزام تعاقدي",
+          "source": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:173"
+        }
+      ],
+      "proof": "رأي مكتوب يملأ خانات الشروط الإلزامية في LEGAL-ACCEPTANCE.md بمسؤول ودليل وتاريخ (docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:52) — والدرجة 9/21 لا تتحرك بهذا (LEGAL-ACCEPTANCE.md:19)",
+      "effort_class": "اعتماد خارجي: محامٍ",
+      "gates": [
+        "pf-12",
+        "pf-25",
+        "D-1",
+        "D-10"
+      ],
+      "gates_reason": "أطول مسار في المشروع: docs/IMPLEMENTATION-WAVE-PLAN.md:139 «D-2 هو أطول مسار ⇒ ابدأ به اليوم» · docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:53 «هي تاخد أطول وقت ⇒ فابدأها اليوم بالتوازي»"
+    },
+    {
+      "decision": "D-3",
+      "title": "منطقة الاستضافة ومزوّدها",
+      "unlocks_items": [
+        {
+          "id": "pf-09",
+          "title": "مزوّد الاستضافة",
+          "closure_evidence": "نطاق + TLS + منطقة متفق عليها",
+          "source": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:198"
+        },
+        {
+          "id": "pf-16",
+          "title": "النشر على الإنتاج",
+          "closure_evidence": "/api/health = 200 من خارج الجهاز",
+          "source": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:205"
+        },
+        {
+          "id": "pf-15",
+          "title": "موارد مدفوعة",
+          "closure_evidence": "سقف تكلفة معتمد + تنبيه",
+          "source": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:204"
+        },
+        {
+          "id": "pf-19",
+          "title": "نسخ احتياطي خارج الجهاز",
+          "closure_evidence": "استعادة على بيئة نظيفة ⇒ عدّاد الصفوف يطابق",
+          "source": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:208"
+        },
+        {
+          "id": "pf-18",
+          "title": "مدير الأسرار",
+          "closure_evidence": "أسرار الإنتاج خارج الكود",
+          "source": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:207"
+        },
+        {
+          "id": "pf-22",
+          "title": "دِرل Docker (M75)",
+          "closure_evidence": "دِرل يعمل على بنية تشغيل حقيقية",
+          "source": "docs/production/docker-review.md:78 · docs/OWNER-DECISIONS-WAVE2.md:82"
+        },
+        {
+          "id": "pf-27",
+          "title": "اختبار الحِمل",
+          "closure_evidence": "تقرير بأرقام سعة (يحتاج pf-16)",
+          "source": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:216"
+        },
+        {
+          "id": "pf-10",
+          "title": "صلاحيات التذاكر في الإنتاج",
+          "closure_evidence": "اختبار عزل في بيئة الإنتاج",
+          "source": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:172"
+        }
+      ],
+      "unlocks_capabilities": [
+        {
+          "domain": "staff",
+          "id": "rol-bridge",
+          "title": "جسر الصلاحيات بين التذاكر وعمليات النواة في الإنتاج",
+          "needs": "يحتاج بيئة إنتاج + وثيقة حدود + توقيع المالك",
+          "source": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:172 · docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:260"
+        }
+      ],
+      "proof": "نطاق + TLS + منطقة متفق عليها (docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:198) و /api/health = 200 من خارج الجهاز (docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:205)",
+      "effort_class": "اعتماد خارجي: مزوّد + دفعة",
+      "gates": [
+        "pf-09",
+        "pf-16",
+        "pf-15",
+        "pf-19",
+        "pf-18",
+        "pf-22",
+        "pf-27",
+        "pf-10",
+        "D-10"
+      ],
+      "gates_reason": "لا تشغيل بلا خادم: docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:198 «لا «تشغيل» بلا خادم ⇒ يفتح B3 و B4» · docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:205 «لا عميل بلا خادم يعمل ⇒ يفتح B4 و B7»"
+    },
+    {
+      "decision": "D-4",
+      "title": "آلية الدخول الإنتاجية (مزوّد هوية مُدار بلا كلمة مرور)",
+      "unlocks_items": [
+        {
+          "id": "pf-08",
+          "title": "دخول الإنتاج (مزوّد هوية حقيقي)",
+          "closure_evidence": "عزل مُقاس بين حسابين + إدارة الحسابات مكتوبة",
+          "source": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:171 · docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:197"
+        },
+        {
+          "id": "pf-10",
+          "title": "صلاحيات التذاكر في الإنتاج",
+          "closure_evidence": "حدود مكتوبة + توقيع المالك",
+          "source": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:172 · docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:199"
+        }
+      ],
+      "unlocks_capabilities": [
+        {
+          "domain": "staff",
+          "id": "rol-bridge",
+          "title": "جسر الصلاحيات بين التذاكر وعمليات النواة في الإنتاج",
+          "needs": "توقيع المالك على حدود الجسر + اختبار عزل في بيئة الإنتاج",
+          "source": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:260"
+        }
+      ],
+      "proof": "مستخدم بلا صلاحية لا يرى بيانات شركة أخرى (مقاس) + إدارة الحسابات مكتوبة (docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:78)",
+      "effort_class": "اعتماد خارجي: مزوّد + اشتراك",
+      "gates": [
+        "pf-08",
+        "pf-10"
+      ],
+      "gates_reason": "«pf-10 لا يُغلق ⇒ ولا بوابة ٣» (docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:504) · «لا تبنِ جسراً ثانياً — امنح جسر التذاكر (D-078) صلاحية الإنتاج بحدود مكتوبة» (docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:79)"
+    },
+    {
+      "decision": "D-5",
+      "title": "قناة التواصل في التجربة (داخل المنتج · وواتساب قرار منفصل)",
+      "unlocks_items": [
+        {
+          "id": "pf-13",
+          "title": "قناة واتساب",
+          "closure_evidence": "محادثة حقيقية واحدة + سجل محفوظ + معرّف فريد",
+          "source": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:202 · docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:252"
+        }
+      ],
+      "unlocks_capabilities": [
+        {
+          "domain": "channels",
+          "id": "chn-whatsapp",
+          "title": "قناة واتساب (المسار معتمد؟)",
+          "needs": "محادثة واحدة حقيقية ⇒ ردّ ⇒ سجل محفوظ ⇒ معرّف فريد ⇒ حماية توقيع مفعّلة",
+          "source": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:252 · docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:261"
+        },
+        {
+          "domain": "channels",
+          "id": "chn-other",
+          "title": "قناة إضافية (إحالة · صوت)",
+          "needs": "القناة البديلة التي يسمح بها D-5 — وبناؤها ممكن محلياً بلا اعتماد خارجي",
+          "source": "/workspace/wave3/a1-board-audit/BOARD-RECONCILIATION.md:133"
+        },
+        {
+          "domain": "knowledge",
+          "id": "kno-source",
+          "title": "مصدر المعرفة (ويب · ملفات · واتساب)",
+          "needs": "مصدر واتساب في العنوان ⇒ يلزم قرار القناة D-5 (مصدر الملفات موجود اليوم)",
+          "source": "/workspace/wave3/a1-board-audit/BOARD-RECONCILIATION.md:84"
+        }
+      ],
+      "proof": "محادثة واحدة حقيقية من واتساب ⇒ ردّ ⇒ سجل محفوظ ⇒ معرّف فريد ⇒ حماية توقيع مفعّلة (docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:252)",
+      "effort_class": "أسبوع (المواصفة جاهزة) + اعتماد خارجي (حساب أعمال + موافقة + رسوم لكل رسالة)",
+      "gates": [
+        "pf-13",
+        "chn-whatsapp"
+      ],
+      "gates_reason": "البوابة ٤ هي الوحيدة القابلة للاستبدال: docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:132 «البوابة ٤ (واتساب) هي الوحيدة التي يمكن استبدالها بقناة أخرى بلا تعطيل»"
+    },
+    {
+      "decision": "D-6",
+      "title": "نموذج التشغيل بلا ذكاء خارجي (تشغيل بشري مدعوم بالنظام)",
+      "unlocks_items": [],
+      "unlocks_capabilities": [
+        {
+          "domain": "agent",
+          "id": "agent-surface",
+          "title": "سطح في الواجهة للموظف الذكي",
+          "needs": "يبني السطح كمساعدة بشرية (مسودة + مراجعة) — والنسخة الآلية تحتاج pf-14",
+          "source": "/workspace/wave3/a1-board-audit/BOARD-RECONCILIATION.md:131 · docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:506"
+        }
+      ],
+      "proof": "قائمة «ما نعرفه» تُراجع يدوياً + تقرير جودة شهري (docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:104) + قائمة «ما لن يعمل» موقّعة (docs/pilot-scope/pilot-scope-document.md:100)",
+      "effort_class": "يوم (القرار) — الوثيقة مكتوبة جاهزة (docs/pilot-scope/pilot-scope-document.md:79)",
+      "gates": [
+        "pf-14"
+      ],
+      "gates_reason": "هو ما يُبقي البند خارج: docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:203 «الإطلاق المحدود يعمل بلا ذكاء خارجي ⇒ تأجيله لا يعطّل شيئاً» · docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:506 «أخطر قرار تأجيل ⇒ المسار B كله متوقف»"
+    },
+    {
+      "decision": "D-7",
+      "title": "التشغيل بعد الإقلاع (سقف التكلفة + المناوبة + تدقيق التكاليف)",
+      "unlocks_items": [
+        {
+          "id": "pf-30",
+          "title": "تدقيق التكاليف",
+          "closure_evidence": "سقف معتمد + تنبيه عند التجاوز",
+          "source": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:219 · docs/IMPLEMENTATION-WAVE-PLAN.md:142"
+        },
+        {
+          "id": "pf-31",
+          "title": "المناوبة والتشغيل",
+          "closure_evidence": "جدول مناوبة + قناة نداء + اسم من يستجيب",
+          "source": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:220 · docs/IMPLEMENTATION-WAVE-PLAN.md:140"
+        },
+        {
+          "id": "pf-20",
+          "title": "قيم RPO/RTO",
+          "closure_evidence": "قيم مكتوبة في قرار معتمد",
+          "source": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:209 · docs/IMPLEMENTATION-WAVE-PLAN.md:73"
+        },
+        {
+          "id": "pf-11",
+          "title": "مدد الاحتفاظ الرقمية",
+          "closure_evidence": "أرقام معتمدة في الإعدادات",
+          "source": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:200 · docs/IMPLEMENTATION-WAVE-PLAN.md:64"
+        },
+        {
+          "id": "pf-15",
+          "title": "موارد مدفوعة",
+          "closure_evidence": "لا شراء ولا اشتراك بلا سقف",
+          "source": "docs/IMPLEMENTATION-WAVE-PLAN.md:68"
+        }
+      ],
+      "unlocks_capabilities": [],
+      "proof": "تنبيه عند تجاوز السقف + جدول مناوبة بأسماء + قيم RPO/RTO في قرار + أرقام احتفاظ في الإعدادات — والمقترح جاهز وغير معتمد (docs/IMPLEMENTATION-WAVE-PLAN.md:141)",
+      "effort_class": "يوم (أرقام وأسماء) — المقترحان مكتوبان ينتظران التوقيع",
+      "gates": [
+        "pf-15",
+        "pf-17",
+        "pf-30",
+        "pf-31",
+        "pf-20",
+        "pf-11"
+      ],
+      "gates_reason": "قبل أي اشتراك: docs/IMPLEMENTATION-WAVE-PLAN.md:142 «سقف التكلفة الشهري (D-7) ⇒ قبل أي اشتراك ⇒ يقفل pf-30» · docs/IMPLEMENTATION-WAVE-PLAN.md:141 «المقترح جاهز ⇒ يحتاج توقيع فقط»"
+    },
+    {
+      "decision": "D-8",
+      "title": "نطاق سجل التدقيق (هل يقرأ الموظف السجل كله أم بنطاق دوره)",
+      "unlocks_items": [],
+      "unlocks_capabilities": [
+        {
+          "domain": "staff",
+          "id": "rol-matrix",
+          "title": "مصفوفة الصلاحيات",
+          "needs": "يحدّد أي دور يقرأ سجل التدقيق — والقدرة محسوبة اليوم والدليل قائم",
+          "source": "docs/OWNER-DECISIONS-WAVE2.md:95"
+        },
+        {
+          "domain": "staff",
+          "id": "rol-rights-ui",
+          "title": "إخفاء ما لا يُسمح به في الواجهة",
+          "needs": "نفس القيد على مستوى الواجهة",
+          "source": "docs/OWNER-DECISIONS-WAVE2.md:95"
+        }
+      ],
+      "proof": "سطر التقييد مكتوب في اتفاقية الخدمة (docs/OWNER-DECISIONS-WAVE2.md:96) + اختبار يمنع دوراً غير إداري من قراءة سجل شركة كاملة (المصدر المقيس: server/api/server.ts:1246-1255 و src/core/capability.ts:87-95)",
+      "effort_class": "يوم (قرار + سطر في الاتفاقية)",
+      "gates": [
+        "نص اتفاقية الخدمة (D-2)",
+        "شفافية سجل التدقيق"
+      ],
+      "gates_reason": "مقايضة لا إصلاح: docs/OWNER-DECISIONS-WAVE2.md:98 «تقييد النطاق الآن يقلّل شفافية التشغيل ⇒ فهو مقايضة لا إصلاح ⇒ والقرار يسبق الاختيار»"
+    },
+    {
+      "decision": "D-9",
+      "title": "من يقرأ نص رسائل العملاء (دور القارئ)",
+      "unlocks_items": [],
+      "unlocks_capabilities": [
+        {
+          "domain": "conversations",
+          "id": "conv-thread",
+          "title": "فتح المحادثة ورؤية الرسائل",
+          "needs": "يحدّد هل يرى دور القارئ النص أم الملخص فقط — والقدرة محسوبة اليوم",
+          "source": "docs/OWNER-DECISIONS-WAVE2.md:106"
+        },
+        {
+          "domain": "staff",
+          "id": "rol-matrix",
+          "title": "مصفوفة الصلاحيات",
+          "needs": "صلاحية CRM مستقلة عن صلاحية القراءة",
+          "source": "docs/OWNER-DECISIONS-WAVE2.md:107"
+        }
+      ],
+      "proof": "اختبار: دور القارئ يرى بيانات تلخيصية لا نصّاً + فصل صلاحية CRM (المصدر المقيس: server/api/server.ts:2380-2381 و server/crm/queries.ts:154-184)",
+      "effort_class": "يوم (قرار) + يوم (تطبيق واختبار)",
+      "gates": [
+        "محتوى شاشة القارئ",
+        "نطاق قراءة الـCRM"
+      ],
+      "gates_reason": "الأثر الأكبر على السرّية: docs/OWNER-DECISIONS-WAVE2.md:109 «المنع الآن يضيّق المراقبة الداخلية ⇒ والسماح يعني أن كل قارئ يرى كل محادثة ⇒ فالأثر على السرّية أكبر»"
+    },
+    {
+      "decision": "D-10",
+      "title": "سياق المنصّة wasl_platform في الإنتاج (فصل الدور أو إبقاؤه)",
+      "unlocks_items": [],
+      "unlocks_capabilities": [],
+      "proof": "دوران منفصلان في بيئة الإنتاج (wasl_app و wasl_owner) بلا استخدام متبادل — والبوابة تفحص «دور الطلب بلا تجاوز القيود» (docs/production/release-gates.md:33) — والمصدر المقيس: server/api/server.ts:1113 و server/api/server.ts:1150 و server/auth/rate-limit.ts:204",
+      "effort_class": "أسبوع (بعد وجود بنية استضافة) — القرار مؤجَّل إلى D-3",
+      "gates": [
+        "D-3"
+      ],
+      "gates_reason": "لا يُنفَّذ قبل بنيته: docs/OWNER-DECISIONS-WAVE2.md:120 «الفصل يحتاج بنية استضافة لم تُشترَ بعد ⇒ فلا يُنفَّذ الآن ⇒ والفصل مؤجَّل إلى D-3»"
+    }
+  ]
+}

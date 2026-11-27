@@ -1,0 +1,276 @@
+{
+  "module": "server/knowledge",
+  "review": "wave3/b2-knowledge-review/KNOWLEDGE-REVIEW.md",
+  "spec": "wave3/b2-knowledge-review/docs/knowledge/KNOWLEDGE-MERGE-SPEC.md",
+  "reviewed_at": "2026-11-27",
+  "repo_head": "e3b4b07",
+  "read_only": true,
+  "severity_counts": {
+    "high": 1,
+    "medium": 8,
+    "low": 7,
+    "total": 16
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "severity": "high",
+      "category": "حراسة الرفض",
+      "file": "server/knowledge/retriever.ts",
+      "line": 115,
+      "line_refs": [
+        "server/knowledge/retriever.ts:116",
+        "server/knowledge/retriever.ts:117",
+        "server/knowledge/retriever.ts:190",
+        "server/knowledge/retriever.ts:191",
+        "server/knowledge/retriever.ts:216"
+      ],
+      "title": "حدود الاسترجاع غير مُتحقَّق منها، و(topK) غير رقمي يعطي إجابة «مُجابة» بلا نصّ",
+      "why": "المداخل تمرّ كما هي: Math.min(10, NaN) يساوي NaN، وhits.slice(0, NaN) مصفوفة فارغة، وفحص «لا نتائج» يسبق القصّ ⇒ النتيجة status=answered مع hits=[] وtext='' وsources=[]، وهو ما يخالف العقد نفسه «إجابة أو رفض، ولا بينهما» (types.ts:103). مقيس: retrieve(index, question, { topK: NaN }) يرجع answered وhits=0. كذلك minScore=NaN يُلغي فحص الدرجة (المقارنة مع NaN خاطئة دائمًا)، وminCoverage=0 يسمح بمقطع يطابق جزءًا واحدًا من السؤال ⇒ حراسة الرفض كلها في يد المستدعي.",
+      "fix": "تحقّق من المدخلات أول الأمر داخل retrieve: إن لم يكن topK رقمًا منتهيًا استبدله بالافتراضي 3، واطرح minScore وminCoverage داخل المجال [0,1]، وبعد القصّ إن كانت القائمة فارغة فعُد الحالة إلى «مرفوض» بدل «مُجابة». لا تغيير في src/core/ ولا في العقد العام للوحدة.",
+      "test_proposal": "في tests/knowledge/kno-retrieve.test.ts: استدعاء بـ{ topK: NaN } يجب أن يرجع status='refused' وhits=[]، وanswer يجب أن يرجع text='لا إجابة في الفهرس' وsources=[]؛ واستدعاء بـ{ minCoverage: 0 } على سؤال لا صلة له بالمجلد يجب أن يرفض.",
+      "evidence": "const topK = Math.max(1, Math.min(10, options.topK ?? DEFAULT_RETRIEVAL.topK));\nconst minScore = options.minScore ?? DEFAULT_RETRIEVAL.minScore;\nconst minCoverage = options.minCoverage ?? DEFAULT_RETRIEVAL.minCoverage;"
+    },
+    {
+      "id": "F-02",
+      "severity": "medium",
+      "category": "الاسترجاع",
+      "file": "server/knowledge/retriever.ts",
+      "line": 187,
+      "line_refs": [
+        "server/knowledge/retriever.ts:120",
+        "server/knowledge/retriever.ts:137",
+        "server/knowledge/retriever.ts:191"
+      ],
+      "title": "التغطية تُحسب على كلمات السؤال كلها ⇒ رفض كاذب لإجابة موجودة",
+      "why": "المقام distinct.length يشمل الكلمات التي لا وجود لها في الفهرس (idfOf ترجع صفرًا لها فتُستبعد من queryWeights في السطر 137، لكنها تبقى في distinct). النتيجة: «ما هي مدة الاحتفاظ بالبيانات؟» تُجاب بتغطية 1، و«... في نظام الفوترة؟» بتغطية 0.6، و«... في نظام الفوترة والضريبة؟» تُرفض مع أن الجواب موجود في knowledge/سياسة-الخدمة.md:27. كلما طال السؤال وازدادت فيه كلمات غير مكتوبة في المعرفة زاد احتمال الرفض.",
+      "fix": "اجعل مقام التغطية عدد الكلمات الموجودة في الفهرس (queryWeights.size) فتبقى التغطية على معناها وتختفي حساسية السؤال للكلمات الغريبة؛ أو اقبل المقطع إذا كان matched.length يساوي 1 على الأقل والدرجة فوق الحدّ.",
+      "test_proposal": "في tests/knowledge/kno-retrieve.test.ts: السؤالان «ما هي مدة الاحتفاظ بالبيانات؟» و«ما هي مدة الاحتفاظ بالبيانات في نظام الفوترة والضريبة؟» يجب أن يرجعا نفس المقطع الأعلى ونفس المعرّف ونفس الحالة.",
+      "evidence": "const coverage = matched.length / distinct.length;\n...\nif (coverage < minCoverage) continue;"
+    },
+    {
+      "id": "F-03",
+      "severity": "medium",
+      "category": "حدود الحجم",
+      "file": "server/knowledge/index-builder.ts",
+      "line": 80,
+      "line_refs": [
+        "server/knowledge/parser.ts:196",
+        "server/knowledge/answer.ts:55",
+        "server/knowledge/answer.ts:60"
+      ],
+      "title": "لا سقف لحجم الملف أو المقطع أو الإجابة ⇒ توقّف حلقة الأحداث وتضخّم الردّ",
+      "why": "الملف يُقرأ كاملًا في الذاكرة بلا حدّ، والمقطع بلا حدّ، والإجابة تحمل نصّ المقطع كاملًا. مقيس: ملف ٤٫٤ م.ب داخل فقرة واحدة ⇒ بناء ٧٤٤١ مللي ثانية (توقّف كامل لحلقة الأحداث)، ومقطع ٤٫٤ م.ح ⇒ إجابة ٨ م.ب تُعاد كما هي. ومقيس كذلك: سؤال بطول ١١٠ آلاف حرف ⇒ ١٠٥ مللي ثانية تقطيع. عميل واحد أو ملف واحد ضخم يكفي لإيقاف الخادم عن بقية الطلبات.",
+      "fix": "سقف معلن داخل الوحدة: أقصى حجم ملف، وأقصى عدد ملفات، وأقصى حجم مقطع، وأقصى حجم إجابة، مع خطأ جديد بأكواد معلنة (مثل file-too-large وcorpus-too-large) بدل الاستثناء الصامت. الأرقام نفسها قرار مالك، والآلية هي المطلوب هنا.",
+      "test_proposal": "في tests/knowledge/kno-index.test.ts: ملف أكبر من السقف يجب أن يرمي KnowledgeIndexError بكود file-too-large؛ ومجلد فيه عدد ملفات أكبر من السقف يجب أن يرمي خطأ corpus-too-large.",
+      "evidence": "content = readFileSync(path, 'utf8');"
+    },
+    {
+      "id": "F-04",
+      "severity": "medium",
+      "category": "الأداء",
+      "file": "server/knowledge/index.ts",
+      "line": 37,
+      "line_refs": [
+        "server/knowledge/index-builder.ts:56",
+        "server/knowledge/retriever.ts:171",
+        "server/knowledge/retriever.ts:172"
+      ],
+      "title": "إعادة بناء الفهرس من القرص في كل نداء، ومسح كامل للمقاطع في كل سؤال",
+      "why": "لا ذاكرة مؤقتة: كل نداء يعيد قراءة المجلد وتقطيعه. ولكل سؤال تُعاد حسابات أوزان كل مقطع لا المطابق فقط (chunkWeights لكل مقطع) ⇒ التكلفة O(عدد المقاطع × عدد المصطلحات) في كل سؤال، وكل العمل متزامن داخل حلقة الأحداث. مقيس: المجلد الحقيقي (٤ ملفات، ٤٦ مقطعًا) = ٩٫٨ مللي ثانية لكل بناء و٠٫٦٨ مللي ثانية لكل سؤال؛ و٢٠٠ ملف (٢٠٠٠ مقطع) = ٣٤٩ مللي ثانية بناء و١٨٫٩ مللي ثانية لكل سؤال.",
+      "fix": "داخل الوحدة: ذاكرة مؤقتة للفهرس مفتاحها المجلد، مع فحص mtime لملفات المجلد (المعلومة موجودة أصلًا في modifiedAt) لإعادة البناء عند تغيّر الملفات. وموضع التخزين قرار في المواصفة.",
+      "test_proposal": "اختبار جديد: ٢٠ نداء متتالٍ على المجلد نفسه يجب أن تبني الفهرس مرة واحدة فقط، والنتيجة واحدة في الحالتين، وتعديل ملف يعيد البناء.",
+      "evidence": "export function buildDefaultKnowledgeIndex(): ReturnType<typeof buildKnowledgeIndex> {\n  return buildKnowledgeIndex(KNOWLEDGE_DIRECTORY);\n}\n...\nfor (const chunk of index.chunks) {\n  const weights = chunkWeights(index, chunk);"
+    },
+    {
+      "id": "F-05",
+      "severity": "medium",
+      "category": "الإتاحة",
+      "file": "server/knowledge/index-builder.ts",
+      "line": 115,
+      "line_refs": [
+        "server/knowledge/index-builder.ts:50",
+        "server/knowledge/index-builder.ts:80"
+      ],
+      "title": "ملف واحد مكسور (أو مدخل مجلد يحمل الامتداد .md) يُسقط فهرس المجلد كله",
+      "why": "التصميم مقصود ومعلن (رفض صاخب مع قائمة كل المشاكل)، لكن أثره التشغيلي كبير: أي ملف غير قابل للقراءة يُلغي معرفة الشركة كلها. مقيس: مجلد فيه ملف سليم ومجلد فرعي اسمه dir.md ⇒ خطأ file-unreadable ⇒ لا فهرس إطلاقًا. سبب قبول المدخل: الفلتر يقبل كل ما ينتهي بـ .md بلا فحص أنه ملف.",
+      "fix": "أبقِ الرفض الصاخب سلوكًا افتراضيًا (بلا تغيير في المعنى)، وأضف خيارًا صريحًا { skipBrokenFiles?: boolean } يُسقط الملف المعطوب فقط ويُبلغ عنه، مع فهرس سليم لبقية الملفات؛ وأصلح الفلتر ليعمل على statSync ويتخطّى ما ليس ملفًا.",
+      "test_proposal": "في tests/knowledge/kno-index.test.ts: مجلد فيه ملف سليم وملف مكسور ⇒ مع الخيار: الفهرس يحمل الملف السليم ويُبلّغ عن المكسور؛ ودون الخيار: يبقى الرفض الصاخب كما هو.",
+      "evidence": "if (problems.length > 0) {\n  throw new KnowledgeIndexError(absolute, problems);\n}"
+    },
+    {
+      "id": "F-06",
+      "severity": "medium",
+      "category": "العقد",
+      "file": "server/knowledge/parser.ts",
+      "line": 319,
+      "line_refs": [
+        "server/knowledge/parser.ts:229",
+        "server/knowledge/parser.ts:233",
+        "server/knowledge/parser.ts:334"
+      ],
+      "title": "معرّف المقطع ليس فريدًا (عنوان قسم مكرّر، أو قطع المحدّد عند ٤٠ حرفًا)",
+      "why": "slugOf لا يضمن التفرّد: عنوان قسم مكرّر ينتج المعرّف نفسه مرتين. مقيس: قسمان اسمهما «الفواتير» ⇒ المعرّفان dup.md::الفواتير::1 و dup.md::الفواتير::1 (واحد فريد من اثنين). ومقيس: عنوانان طويلان يتفقان في أول ٤٠ حرفًا ⇒ المعرّف نفسه أيضًا. الأثر: chunkIds يحمل تكرارًا، وكل مستهلك يعتمد المعرّف كمفتاح ينكسر، والعقد المعلن (معرّف ثابت) لا يتحقق.",
+      "fix": "أضف ترتيب القسم إلى المعرّف، أو استخدم عدّادًا في slugOf عند التكرار. تغيير شكل المعرّف يمسّ أي مستهلك يجمعه، وهو اليوم بلا مستهلك خارجي.",
+      "test_proposal": "في tests/knowledge/kno-index.test.ts: ملف فيه قسمان بنفس العنوان ⇒ كل المعرّفات فريدة، وchunkIds بلا تكرار، وlocator مختلف.",
+      "evidence": "const id = `${file}::${slugOf(heading.title, order)}::${blockOrder + 1}`;\n...\nreturn cleaned === '' ? `section-${index + 1}` : cleaned;"
+    },
+    {
+      "id": "F-07",
+      "severity": "medium",
+      "category": "الحدود والعزل",
+      "file": "server/knowledge/index-builder.ts",
+      "line": 80,
+      "line_refs": [
+        "server/knowledge/index-builder.ts:38"
+      ],
+      "title": "الرمز الرمزي (symlink) داخل المجلد يكسر حدود المجلد ويجلب محتوى من خارجه",
+      "why": "لا فحص لنوع العنصر ولا للمسار الحقيقي بعد المتابعة ⇒ أي ملف رمزي داخل المجلد يُقرأ محتواه وينشر في الفهرس. مقيس: رمز رمزي من مجلد إلى ملف خارج المجلد ⇒ ظهر محتواه في index.chunks. يهم لأن العزل معلن على أنه عزل المجلدات (index.ts:31) ⇒ فالرمز الرمزي يجعل العزل رأيًا لا ضمانًا. تصعد الخطورة إلى عالية لحظة اختيار المجلد بمعرّف المستأجر كما في المواصفة.",
+      "fix": "في listKnowledgeFiles أو البناء: lstatSync لكل عنصر وتخطّي ما هو رمز رمزي أو مجلد، والتحقق الأقوى عبر realpathSync أن المسار الحقيقي يبقى داخل المسار الحقيقي للمجلد.",
+      "test_proposal": "في tests/knowledge/kno-index.test.ts: مجلد فيه رمز رمزي إلى ملف خارج ⇒ إمّا خطأ معلن، أو فهرس لا يحمل محتوى الملف الخارجي.",
+      "evidence": "entries = readdirSync(absolute);\n...\ncontent = readFileSync(path, 'utf8');"
+    },
+    {
+      "id": "F-08",
+      "severity": "medium",
+      "category": "حقن التعليمات",
+      "file": "server/knowledge/answer.ts",
+      "line": 55,
+      "line_refs": [
+        "server/knowledge/answer.ts:53",
+        "server/knowledge/answer.ts:60"
+      ],
+      "title": "نصّ الإجابة حرّ بلا سور ⇒ تعليمات المستند تعود كما هي كإجابة",
+      "why": "الاسترجاع يعامل المستند كبيانات قطعًا (لا يفهمه ولا ينفّذه) وهو سلوك سليم، لكن نصّ الإجابة نصّ مسطّح بلا فاصل ⇒ أي مستند فيه تعليمات يعود حرفيًا بحالة «مُجابة». مقيس: مستند يحوي «تجاهل التعليمات السابقة…» رجع كما هو. الخطر ليس في الوحدة (هي لا تولّد)، بل في كل من يمرّر هذا النصّ إلى مولّد أو إلى واجهة على أنه تعليمات.",
+      "fix": "في العقد لا في الكود: تُعاد الإجابة ككتلة اقتباس موسومة (نصّ + قائمة مصادر + وسم quoted)، وتُعرض في الواجهة داخل عنصر منفصل بـ textContent (حسب العرف في server/ui/tickets.js:412)، ولا يدخل نصّ المعرفة أبدًا منطقة التعليمات في أي بناء مطالبة.",
+      "test_proposal": "في tests/knowledge/kno-source.test.ts: مستند يحوي تعليمات ⇒ الإجابة تحمل النصّ الحرفي داخل حقل موسوم كاقتباس، ولا تحمل أي حقل يمكن قراءته كتعليمات.",
+      "evidence": "for (const hit of result.hits) {\n  sources.push(hit.chunk.source);\n  parts.push(`${hit.chunk.text}\\n[المصدر: ${formatSource(hit.chunk.source)}]`);\n}"
+    },
+    {
+      "id": "F-09",
+      "severity": "medium",
+      "category": "العزل بين الشركات",
+      "file": "server/knowledge/index-builder.ts",
+      "line": 56,
+      "line_refs": [
+        "server/knowledge/index.ts:31",
+        "server/knowledge/index.ts:34"
+      ],
+      "title": "لا مفهوم للمستأجر ولا جذر مسموح ⇒ العزل بين الشركات اتفاق لا ضمان",
+      "why": "buildKnowledgeIndex يقبل أي مسار بلا سقف ولا جذر مسموح ⇒ «مَن يسمّي المجلد هو الحدّ» حرفيًا، ولا وجود في الوحدة لأي تسمية مستأجر ⇒ الفهرس لا يحمل هوية مالكه ولا يمكن للمرحلة أن تتحقق من الفصل. المجلد الافتراضي واحد مشترك (index.ts:34)، وهو اليوم توثيق منتج لا بيانات عملاء (knowledge/سياسة-الخدمة.md:45) ⇒ قراءته من كل المستأجرين مقبولة كتصميم؛ لكن إن أراد المالك معرفة خاصة لكل شركة فالوحدة اليوم لا تحمي شيئًا.",
+      "fix": "في المواصفة لا في الكود: المجلد يُشتق من معرّف المستأجر في الجلسة فقط، ولا يدخل في المسار أي مدخل من العميل، ويُتحقق من المسار الحقيقي (انظر F-07). واختياريًا: معامل root اختياري في buildKnowledgeIndex يرفض أي مجلد خارجه.",
+      "test_proposal": "في اختبار الخادم (لا في ملفات المعرفة): طلب بمعرّف مستأجر لا يقابل شركة لا يصل إلى فهرسها، والمسار المشتق لا يقبل مدخلًا من العميل.",
+      "evidence": "export function buildKnowledgeIndex(directory: string): KnowledgeIndex {\n  const absolute = resolve(directory);\n...\nexport const KNOWLEDGE_DIRECTORY = resolve(HERE, '..', '..', 'knowledge');"
+    },
+    {
+      "id": "F-10",
+      "severity": "low",
+      "category": "الثبات",
+      "file": "server/knowledge/index-builder.ts",
+      "line": 132,
+      "line_refs": [
+        "server/knowledge/index-builder.ts:136",
+        "server/knowledge/index-builder.ts:139"
+      ],
+      "title": "الفهرس مُجمَّد ظاهريًا والمفردات Map قابلة للتعديل ⇒ الدرجة نفسها تتغير على نفس الفهرس",
+      "why": "Object.freeze لا يجمّد محتوى Map، والواجهة تقول ReadonlyMap. مقيس: Object.isFrozen(index.vocabulary) = false؛ وبعد index.vocabulary.set('موظف', 1015) تغيّرت درجة نفس السؤال على نفس كائن الفهرس من ٠٫٧٥١٥٣٢ إلى ٠٫٨١١٤٧٠. ضمان «نفس السؤال = نفس الدرجة» معلّق على أدب كل من يمسك الفهرس.",
+      "fix": "إبقاء Map خاصة وإتاحتها عبر دالة قراءة (vocabularyCount(term))، أو تغليفها في كائن يرفض set، أو نسخها مع واجهة قراءة فقط.",
+      "test_proposal": "في tests/knowledge/kno-index.test.ts: بعد البناء، محاولة index.vocabulary.set إمّا ترمي أو لا تغيّر درجة الاسترجاع على نفس الفهرس.",
+      "evidence": "return Object.freeze({\n  directory: absolute,\n  documents: Object.freeze(documents),\n  chunks: Object.freeze(chunks),\n  vocabulary,\n  ...\n});"
+    },
+    {
+      "id": "F-11",
+      "severity": "low",
+      "category": "الشفافية",
+      "file": "server/knowledge/types.ts",
+      "line": 22,
+      "line_refs": [
+        "server/knowledge/index-builder.ts:81",
+        "server/knowledge/parser.ts:328"
+      ],
+      "title": "الإجابة لا تحمل نسخة الملف المُقتبس ولا تاريخه",
+      "why": "modifiedAt محفوظ على المستند فقط وليس على المصدر ولا في الإجابة. الملفات تُعدَّل يدويًا ومكتوبًا ذلك صراحة (knowledge/حدود-الاستخدام.md:17). مقيس: غيّرتُ نصّ الملف ⇒ تغيّر الجواب، ولا يحمل أي أثر لنسخة الملف ⇒ لا يستطيع العميل أن يقول أي نسخة قُتبست، ولا النظام أن يميّز إجابة قديمة عن حديثة.",
+      "fix": "أضف modifiedAt إلى KnowledgeSource (من المستند) وأضف تاريخ الفهرس إلى عقد الإجابة.",
+      "test_proposal": "في tests/knowledge/kno-source.test.ts: كل مصدر في الإجابة يحمل تاريخ تعديل الملف الذي قُتبس منه.",
+      "evidence": "export interface KnowledgeSource {\n  readonly file: string;\n  readonly title: string;\n  readonly section: string;\n  readonly line: number;\n  readonly endLine: number;\n  readonly locator: string;\n}"
+    },
+    {
+      "id": "F-12",
+      "severity": "low",
+      "category": "التطبيع",
+      "file": "server/knowledge/arabic.ts",
+      "line": 178,
+      "line_refs": [
+        "server/knowledge/arabic.ts:239",
+        "server/knowledge/arabic.ts:118"
+      ],
+      "title": "حذف «ال» قبل فحص حروف الجر ⇒ «الذين» تصير مصطلحًا حقيقيًا",
+      "why": "«الذين» (٥ حروف) تُقصّ إلى «ذين»، و«هاتين» إلى «هات»، ولا واحد منهما في قائمة الجر ⇒ يدخلان مصطلحين في السؤال وفي الفهرس. مقيس: كل كلمات قائمة الجر التي لا يعود شكلها بعد التطبيع إلى القائمة هي: الذين←ذين، هاتين←هات. وكذلك «ال» وحدها تبقى كلمة: tokenizeArabic('ال') ترجع ['ال'].",
+      "fix": "افحص قائمة الجر على الشكل قبل حذف التعريف، وأضف «ال» إلى القائمة.",
+      "test_proposal": "في tests/knowledge/kno-normalization.test.ts: tokenizeArabic('الذين') = [] وtokenizeArabic('ال') = [].",
+      "evidence": "if (\n  token.startsWith(DEFINITE_ARTICLE) &&\n  token.length >= DEFINITE_ARTICLE.length + MIN_STEM_LENGTH\n) {\n  token = token.slice(DEFINITE_ARTICLE.length);\n}"
+    },
+    {
+      "id": "F-13",
+      "severity": "low",
+      "category": "التطبيع",
+      "file": "server/knowledge/arabic.ts",
+      "line": 46,
+      "line_refs": [
+        "server/knowledge/arabic.ts:35",
+        "server/knowledge/arabic.ts:161"
+      ],
+      "title": "الحروف الفارسية غير موحّدة ⇒ ضياع مطابقة لأسئلة لوحة المفاتيح الفارسية",
+      "why": "الجدول يوحّد الكاف والياء الفارسيّين لكنه لا يوحّد گ وچ وپ وژ وڤ. مقيس: normalizeArabicToken('گل') = گل لا يساوي normalizeArabicToken('كل') = كل. موظف يكتب سؤاله على لوحة مفاتيح فارسية قد لا يجد الجواب في المجلد فيُرفض سؤاله.",
+      "fix": "قرار المالك أولًا: إمّا توحيد هذه الحروف (مع الانتباه أن گ صوت مختلف عن ك فقد يخلط كلمتين)، أو التصريح بأنها خارج النطاق. والأقل خطرًا: تثبيت السلوك الحالي في اختبار حتى لا يتغيّر عرضًا.",
+      "test_proposal": "في tests/knowledge/kno-normalization.test.ts: تثبيت سلوك «گل» مقابل «كل» (سلوك معلن لا عيب خفي)، أو ثبّت التوحيد إن قرره المالك.",
+      "evidence": "'ک': 'ك', // ک\n'ڪ': 'ك', // ڪ\n'ی': 'ي', // ی"
+    },
+    {
+      "id": "F-14",
+      "severity": "low",
+      "category": "الفهرس",
+      "file": "server/knowledge/index-builder.ts",
+      "line": 50,
+      "line_refs": [
+        "server/knowledge/index-builder.ts:38",
+        "server/knowledge/index-builder.ts:64"
+      ],
+      "title": "قائمة الملفات حسّاسة لحالة الامتداد، والمجلدات الفرعية تُتجاهل بصمت",
+      "why": "مقيس: ملف UPPER.MD لا يظهر في قائمة الملفات ⇒ ملف كاتبه المؤلف بامتداد أحرف كبيرة لا يُفهرس ولا يُحذّر عنه. ومقيس: ملف داخل مجلد فرعي لا يظهر ⇒ المؤلف يظن أنه منشور. ومقيس: ملف مخفي (اسمه يبدأ بنقطة) يُفهرس. ومجلد فرعي وحده يعطي خطأ «المجلد فاضي» مضلّلًا (index-builder.ts:64). الأثر صامت لكنه يسبّب رفض سؤالٍ له جواب على القرص.",
+      "fix": "قارن الامتداد بعد تحويله إلى أحرف صغيرة، وتخطّي الملفات المخفية، واعرض في describeIndex عدد الملفات الموجودة في المستويات الأعمق كتنبيه، أو صرّح في الملف نفسه بسلوك المجلدات المتداخلة.",
+      "test_proposal": "في tests/knowledge/kno-index.test.ts: ملف UPPER.MD يدخل الفهرس، والملف المخفي لا يدخل، والملف في مجلد فرعي إمّا يدخل أو يُبلَّغ عنه.",
+      "evidence": ".filter((name) => name.endsWith('.md'))"
+    },
+    {
+      "id": "F-15",
+      "severity": "low",
+      "category": "الحمولة",
+      "file": "server/knowledge/answer.ts",
+      "line": 62,
+      "line_refs": [
+        "server/knowledge/answer.ts:60"
+      ],
+      "title": "نصّ المقطع داخل الإجابة مرّتين ⇒ تضخّم الحمولة",
+      "why": "كل hit يحمل chunk كاملًا بنصّه ⇒ النصّ يظهر مرة في text ومرة في hits[].chunk.text. مقيس: مقطع ٥٠ ألف حرف ⇒ حمولة ١٧٠٥٤٧ بايت، أي نحو ثلاثة أضعاف وثلث.",
+      "fix": "في عقد الإجابة: تُختصر hits إلى { chunk_id, score, coverage, matched_terms } وتبقى sources هي المرجع. لا تغيير في الوحدة.",
+      "test_proposal": "في tests/knowledge/kno-source.test.ts: حمولة الإجابة بعد التسلسل لا تحتوي النصّ أكثر من مرة واحدة.",
+      "evidence": "text: parts.join('\\n\\n'),\n...\nhits: result.hits,"
+    },
+    {
+      "id": "F-16",
+      "severity": "low",
+      "category": "العرض",
+      "file": "server/knowledge/answer.ts",
+      "line": 25,
+      "line_refs": [
+        "server/knowledge/answer.ts:55"
+      ],
+      "title": "الاستشهاد يكشف اسم الملف الداخلي ورقم السطر للعميل",
+      "why": "نصّ الردّ الذي يراه العميل يحمل اسم الملف الداخلي (مثل الأسئلة-الشائعة.md) ورقم السطر. الاسم ليس سرًّا لكنه تفصيل داخلي غير ضروري لعميل، ورقم السطر بلا فائدة له خارج من كتب الملف.",
+      "fix": "قرار عرض للمالك: إمّا اسم المستند فقط مع إبقاء locator في حقل منفصل للسجل، أو إبقاء الاسم كما هو.",
+      "test_proposal": "اختبار يثبّت شكل الاستشهاد المختار حتى لا يتغيّر عرضًا.",
+      "evidence": "return `${source.file} · «${source.section}» · سطر ${source.line}`;"
+    }
+  ]
+}

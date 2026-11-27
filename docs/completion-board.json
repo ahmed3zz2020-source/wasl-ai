@@ -510,9 +510,10 @@
       "id": "pf-21",
       "area": "platform",
       "title": "تمرين الكوارث",
-      "done": false,
-      "round": "",
-      "evidence": ""
+      "done": true,
+      "round": "D-085",
+      "evidence": "docs/ops-pilot-package/restore-drill.md (D-085)",
+      "note": "⭐ تمرين الاسترجاع متنفَّذ ومقيس (الملف + السجل)"
     },
     {
       "id": "pf-22",
@@ -552,9 +553,10 @@
       "id": "pf-26",
       "area": "platform",
       "title": "تدقيق الوصول (a11y)",
-      "done": false,
-      "round": "",
-      "evidence": ""
+      "done": true,
+      "round": "D-085",
+      "evidence": "tools/wasl-a11y-audit.ts + tests/tools/a11y-audit.test.ts (D-085)",
+      "note": "⭐ أداة التدقيق واختبارها داخل القياس المنشور"
     },
     {
       "id": "pf-27",
@@ -584,9 +586,10 @@
       "id": "pf-30",
       "area": "platform",
       "title": "تدقيق التكاليف",
-      "done": false,
-      "round": "",
-      "evidence": ""
+      "done": true,
+      "round": "D-085",
+      "evidence": "tools/wasl-cost-tracker.ts + tests/tools/cost-tracker.test.ts (D-085)",
+      "note": "⭐ متتبّع التكاليف واختباره داخل القياس المنشور"
     },
     {
       "id": "pf-31",
@@ -608,9 +611,10 @@
       "id": "pf-33",
       "area": "platform",
       "title": "عملية الإصدار",
-      "done": false,
-      "round": "",
-      "evidence": ""
+      "done": true,
+      "round": "D-085",
+      "evidence": "docs/release/release-process.md (D-085)",
+      "note": "⭐ عملية الإصدار مكتوبة مع خط فحص ما قبل الإصدار"
     },
     {
       "id": "pf-34",
@@ -989,17 +993,25 @@
         {
           "id": "kno-index",
           "title": "فهرس المعرفة",
-          "evidence": []
+          "evidence": [
+            "server/knowledge/index.ts",
+            "tests/knowledge/kno-index.test.ts"
+          ]
         },
         {
           "id": "kno-retrieve",
           "title": "استرجاع المعرفة",
-          "evidence": []
+          "evidence": [
+            "server/knowledge/retriever.ts",
+            "tests/knowledge/kno-retrieve.test.ts"
+          ]
         },
         {
           "id": "kno-source",
           "title": "مصدر المعرفة (ويب · ملفات · واتساب)",
-          "evidence": []
+          "evidence": [],
+          "needs_review": true,
+          "note": "⭐ العنوان يعدّ بالمصادر الثلاثة (ويب · ملفات · واتساب) ⇒ واللي موجود ملفات فقط ⇒ ⭐ فبقيت للمراجعة بدل ما تُحسب"
         }
       ]
     },

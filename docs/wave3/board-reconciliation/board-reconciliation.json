@@ -1,0 +1,597 @@
+{
+  "report": "board-reconciliation",
+  "generated_at_utc": "2026-11-27",
+  "repo": {
+    "path": "/workspace/wasl-ai",
+    "branch": "main",
+    "head": "e3b4b07",
+    "tree_clean": true,
+    "measured_sha": "e9385cb11f15148d63e3fc89f420c3b7ff5a3dd5",
+    "published_tests": 1109,
+    "published_pass": 1108,
+    "published_fail": 0,
+    "published_skipped": 1,
+    "published_partition": "672 + 294 + 127 + 16 = 1109",
+    "published_log": "logs/2026-11-26-wave2-npm-test.log"
+  },
+  "published_metrics": {
+    "board_items_done": 47,
+    "board_items_total": 75,
+    "board_percent": 62.7,
+    "domains_reviewed": 10,
+    "domains_pending_review": 2,
+    "domains_weighted_percent": 59.6,
+    "domains_capabilities_total": 57,
+    "domains_capabilities_without_evidence": 18,
+    "official_readiness": "9/21",
+    "adopted_project_estimate": 47,
+    "proposed_project_estimate": 48
+  },
+  "summary": {
+    "capabilities_with_evidence": 4,
+    "capabilities_with_evidence_partial": 1,
+    "capabilities_without_evidence": 14,
+    "items_owner_blocked": 11,
+    "items_technically_possible_now": 9,
+    "items_forbidden_by_rules": 8,
+    "items_total": 28
+  },
+  "capabilities": [
+    {
+      "capability": "today-cards",
+      "domain": "today",
+      "verdict": "NO_EVIDENCE",
+      "evidence_path": null,
+      "item_id": null,
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "missing": "a today screen in the product UI plus a test. Nothing in server/ui/ renders a today screen; server/ui/index.html:19-70 is a journey console, not a dashboard. The nearest thing is the review workbench: tools/wasl-workbench-snapshot.ts:693-716 renders FIVE aggregate metric cards (total conversations, unassigned, idle over threshold, average first reply, average resolution) and tools/wasl-workbench-browser-check.ts:168 counts them. But that is a review and demo surface, not the product UI; the metrics are tenant-wide aggregates and not per-day (src/core/service-metrics.ts:44-59 has no date scope); and the browser check is NOT inside npm test (only the separate script npm run test:browser), while tests/workbench-snapshot.test.ts:61-67 proves only that the snapshot bytes match the repo file.",
+      "proves_not": "It does not prove a today screen, six cards, or any per-day figure."
+    },
+    {
+      "capability": "today-sales",
+      "domain": "today",
+      "verdict": "NO_EVIDENCE",
+      "evidence_path": null,
+      "item_id": null,
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "missing": "a sales figure and a place to show it. The Arabic word for sales has zero occurrences in server/, src/, tests/ and tools/. No price, amount, invoice or sale table exists: the whole schema (8 migrations, 21 tables) holds no product, price or order table.",
+      "proves_not": "It does not prove any revenue figure or any sales source."
+    },
+    {
+      "capability": "today-appointments",
+      "domain": "today",
+      "verdict": "NO_EVIDENCE",
+      "evidence_path": null,
+      "item_id": null,
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "missing": "an appointment concept. The Arabic word for appointments and the English word appointment have zero hits in server/, src/, tests/, tools/. No appointment table, no appointment route, no appointment UI.",
+      "proves_not": "It does not prove any appointment, scheduling or reminder by date."
+    },
+    {
+      "capability": "cat-table",
+      "domain": "catalog",
+      "verdict": "NO_EVIDENCE",
+      "evidence_path": null,
+      "item_id": null,
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "missing": "a products and services table on disk AND in the database. server/ui/catalog.html does not exist; there is no catalog module under server/ and no catalog route (server/api/server.ts routes only /api/inbox, /api/crm, /api/tickets, /api/conversations, /api/customers, /api/audit, /api/retention and /api/privacy). No migration mentions catalog or products (grep over all 8 files returns 0).",
+      "proves_not": "It does not prove any catalogue item, price or service list."
+    },
+    {
+      "capability": "cat-screen",
+      "domain": "catalog",
+      "verdict": "NO_EVIDENCE",
+      "evidence_path": null,
+      "item_id": null,
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "missing": "a catalogue screen. server/ui/ holds exactly app.js, crm.css, crm.html, crm.js, inbox.css, inbox.html, inbox.js, index.html, style.css, tickets.css, tickets.html and tickets.js - there is no catalog.html, and the static file map (server/api/server.ts:129-146) registers no catalogue route.",
+      "proves_not": "It does not prove any catalogue UI."
+    },
+    {
+      "capability": "cat-link",
+      "domain": "catalog",
+      "verdict": "NO_EVIDENCE",
+      "evidence_path": null,
+      "item_id": null,
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "missing": "a link between a catalogue item and a conversation. No product or catalogue entity exists to link, and no route or table carries such a link.",
+      "proves_not": "It does not prove any item to conversation binding."
+    },
+    {
+      "capability": "ord-table",
+      "domain": "orders",
+      "verdict": "NO_EVIDENCE",
+      "evidence_path": null,
+      "item_id": null,
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "missing": "an orders table. No orders table in the schema (all 8 migrations return 0 hits for orders, products, appointments, catalog), no orders module under server/, no orders route.",
+      "proves_not": "It does not prove any order, amount or order state."
+    },
+    {
+      "capability": "ord-screen",
+      "domain": "orders",
+      "verdict": "NO_EVIDENCE",
+      "evidence_path": null,
+      "item_id": null,
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "missing": "an orders and appointments screen. server/ui/orders.html does not exist and the static file map (server/api/server.ts:129-146) has no orders entry.",
+      "proves_not": "It does not prove any orders UI."
+    },
+    {
+      "capability": "ord-track",
+      "domain": "orders",
+      "verdict": "NO_EVIDENCE",
+      "evidence_path": null,
+      "item_id": null,
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "missing": "order status tracking. The only state machines in the product are the conversation state machine (src/core/conversation-state.ts) and the ticket states (server/tickets/states.ts). Neither models an order: there is no order status, no order state list and no transition.",
+      "proves_not": "It does not prove any order life cycle."
+    },
+    {
+      "capability": "rol-bridge",
+      "domain": "staff",
+      "verdict": "EVIDENCE_FOUND",
+      "evidence_path": "server/tickets/policy.ts;tests/server/foundation-ticket-rights.test.ts",
+      "item_id": "pf-10",
+      "class": "OWNER-BLOCKED",
+      "missing": "the PRODUCTION half of the capability. The LOCAL bridge is real and proven: server/tickets/policy.ts:52-58 maps the five ticket operations onto core operations the owner already approved (ticket.list to conversation.list, ticket.read to conversation.read, ticket.create to customer.create, ticket.update to customer.create, ticket.assign to conversation.assign), and tests/server/foundation-ticket-rights.test.ts:91-353 exercises every row of the role matrix against the real API.",
+      "proves_not": "It does NOT prove the production bridge. The test file says so itself at lines 25-27: it does not ratify the bridge, which is still a decision of the owner. There is no production deployment (pf-16 is not done), so the words in production in the capability title cannot be satisfied yet. The board already flags this capability needs_review, which is why the staff domain is excluded from the 59.6%."
+    },
+    {
+      "capability": "agent-surface",
+      "domain": "agent",
+      "verdict": "NO_EVIDENCE",
+      "evidence_path": null,
+      "item_id": null,
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "missing": "an interface surface for the smart agent. There is no assistant or chat surface: the search for the smart agent, assistant and chat over server/ui/ and the workbench tools returns 0 hits. The agent exists only as a role (usr_alpha_agent) inside the inbox, tickets and CRM pages and as a core queue (src/core/agent-queue.ts).",
+      "proves_not": "It does not prove any agent conversation surface, only that the agent role can be assigned."
+    },
+    {
+      "capability": "kno-index",
+      "domain": "knowledge",
+      "verdict": "EVIDENCE_FOUND",
+      "evidence_path": "server/knowledge/index-builder.ts;server/knowledge/index.ts;tests/knowledge/kno-index.test.ts",
+      "item_id": null,
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "missing": "nothing on the evidence side - the board is stale for this capability. The module exists (server/knowledge/index-builder.ts, parser.ts, errors.ts), the acceptance test exists (tests/knowledge/kno-index.test.ts, 10 tests) and all 10 passed in the published run.",
+      "proves_not": "It does NOT prove that the index is served over HTTP: there is no /api/knowledge route, and the index is built at run time from the knowledge folder with no table and no migration."
+    },
+    {
+      "capability": "kno-retrieve",
+      "domain": "knowledge",
+      "verdict": "EVIDENCE_FOUND",
+      "evidence_path": "server/knowledge/retriever.ts;server/knowledge/arabic.ts;tests/knowledge/kno-retrieve.test.ts",
+      "item_id": null,
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "missing": "nothing on the evidence side. server/knowledge/retriever.ts exists and tests/knowledge/kno-retrieve.test.ts (7 tests) proves that a real Arabic question brings the right chunk; all 7 passed in the published run.",
+      "proves_not": "It does NOT prove a retrieval endpoint or a UI that reaches the knowledge base; there is no /api/knowledge route."
+    },
+    {
+      "capability": "kno-source",
+      "domain": "knowledge",
+      "verdict": "EVIDENCE_FOUND",
+      "evidence_path": "server/knowledge/answer.ts;tests/knowledge/kno-source.test.ts",
+      "item_id": null,
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "missing": "nothing on the evidence side. server/knowledge/answer.ts exists and tests/knowledge/kno-source.test.ts (6 tests) proves that every hit carries a real source line read back from the disk; all 6 passed in the published run.",
+      "proves_not": "It does NOT prove a served answer or a UI; and it does NOT prove the third source in the capability title: the title says web - files - WhatsApp and only the FILES source exists. There is no web source and no WhatsApp source."
+    },
+    {
+      "capability": "chn-whatsapp",
+      "domain": "channels",
+      "verdict": "NO_EVIDENCE",
+      "evidence_path": null,
+      "item_id": null,
+      "class": "FORBIDDEN BY THE RULES",
+      "missing": "a WhatsApp channel, and the rules forbid building it now. The search for whatsapp over server/ and src/ returns 0 hits. The only occurrence in the whole test tree is tests/server/foundation-boundaries.test.ts:73, where whatsapp is on the FORBIDDEN SERVICE list that the test asserts is absent. The message log has a free text channel column (server/db/migrations/001_foundation.sql:101) and only web, journey, synthetic and local are ever written.",
+      "proves_not": "It does not prove a WhatsApp channel; the opposite is asserted by a passing test. Rule: the standing team directive forbids running WhatsApp (docs/IMPLEMENTATION-WAVE-PLAN.md:23)."
+    },
+    {
+      "capability": "chn-other",
+      "domain": "channels",
+      "verdict": "NO_EVIDENCE",
+      "evidence_path": null,
+      "item_id": null,
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "missing": "a second channel (referral or voice). No referral or voice code exists (the search over server/, src/ and tests/ returns 0 real hits). The channel column is free text, so a local second channel is buildable, but nothing is built and nothing is tested.",
+      "proves_not": "It does not prove any second channel."
+    },
+    {
+      "capability": "rep-screen",
+      "domain": "reports",
+      "verdict": "NO_EVIDENCE",
+      "evidence_path": null,
+      "item_id": null,
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "missing": "a reports screen in the interface. server/ui/reports.html does not exist, the static file map (server/api/server.ts:129-146) has no reports entry, and there is no /api/reports route.",
+      "proves_not": "It does not prove a reports screen. The nearest thing is the per-ticket measurements block (server/ui/tickets.html:227 and server/ui/tickets.js:652-686) which is tk-16 and is already counted as rep-first-response: it is a block inside the ticket detail, not a reports screen."
+    },
+    {
+      "capability": "set-screen",
+      "domain": "settings",
+      "verdict": "NO_EVIDENCE",
+      "evidence_path": null,
+      "item_id": null,
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "missing": "a settings screen in the interface. server/ui/settings.html does not exist, the static file map (server/api/server.ts:129-146) has no settings entry, and the search for settings over server/ and src/ returns only role, config and retention hits - no settings page.",
+      "proves_not": "It does not prove a settings screen. set-config, set-retention and set-roles are already counted separately and none of them is a screen."
+    }
+  ],
+  "items": [
+    {
+      "item_id": "pf-08",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": "docs/hosting-pilot-package/identity-requirements.md",
+      "class": "OWNER-BLOCKED",
+      "reason": "needs a real identity provider (an account and a subscription). The local session is explicitly a test login and not production authentication (server/auth/password.ts:15-16 and server/config.ts:12-16).",
+      "rule": null
+    },
+    {
+      "item_id": "pf-09",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": "docs/hosting-pilot-package/hosting-options.md;docs/hosting-pilot-package/deploy-runbook.md",
+      "class": "OWNER-BLOCKED",
+      "reason": "needs a purchase (server, domain and egress). The comparison of the three classes exists with no price written, and the choice is the owner's.",
+      "rule": null
+    },
+    {
+      "item_id": "pf-10",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": "server/tickets/policy.ts;tests/server/foundation-ticket-rights.test.ts;docs/hosting-pilot-package/identity-requirements.md",
+      "class": "OWNER-BLOCKED",
+      "reason": "the bridge is ratified locally by D-078, but the production half needs the owner's ratification AND a production environment (pf-09 and pf-16). The test file itself states that it does not ratify the bridge.",
+      "rule": null
+    },
+    {
+      "item_id": "pf-11",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": "docs/legal-pilot-package/retention-proposal.md",
+      "class": "OWNER-BLOCKED",
+      "reason": "the retention NUMBERS are the owner's decision. A proposal exists with no approved numbers.",
+      "rule": null
+    },
+    {
+      "item_id": "pf-12",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": null,
+      "class": "FORBIDDEN BY THE RULES",
+      "reason": "real customer data is banned for this round; the packages hold synthetic data only.",
+      "rule": "no real customer data (docs/IMPLEMENTATION-WAVE-PLAN.md:23; PROTOCOL.md section 3: any real personal data needs a review)"
+    },
+    {
+      "item_id": "pf-13",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": "docs/channel-pilot-package/whatsapp-integration-spec.md",
+      "class": "FORBIDDEN BY THE RULES",
+      "reason": "only research and a spec exist; no integration code, and a passing test forbids the forbidden service from ever appearing in the product code.",
+      "rule": "no WhatsApp (docs/IMPLEMENTATION-WAVE-PLAN.md:23; tests/server/foundation-boundaries.test.ts:73)"
+    },
+    {
+      "item_id": "pf-14",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": null,
+      "class": "FORBIDDEN BY THE RULES",
+      "reason": "an external AI service is banned for this round, and the project also bans naming any AI tool in any output.",
+      "rule": "no external AI (docs/IMPLEMENTATION-WAVE-PLAN.md:23)"
+    },
+    {
+      "item_id": "pf-15",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": "docs/ops-pilot-package/cost-config.example.json",
+      "class": "FORBIDDEN BY THE RULES",
+      "reason": "this item IS the purchase. A cost template with no price exists and the tracker refuses to invent one, so nothing can be bought under the current directive without an explicit owner approval.",
+      "rule": "no purchase and no paid resource (docs/IMPLEMENTATION-WAVE-PLAN.md:23; PROTOCOL.md section 3: a purchase needs the owner's explicit permission)"
+    },
+    {
+      "item_id": "pf-16",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": "docs/production/release-gates.md;tools/wasl-production-check.ts",
+      "class": "FORBIDDEN BY THE RULES",
+      "reason": "the pre-release gate is built and passing, but the deployment itself is banned and depends on pf-09.",
+      "rule": "no production deployment (docs/IMPLEMENTATION-WAVE-PLAN.md:23; PROTOCOL.md section 3)"
+    },
+    {
+      "item_id": "pf-17",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": "docs/ops-pilot-package/monitoring-design.md;docs/ops-pilot-package/evidence/monitor-03-alert-probe.sh;docs/ops-pilot-package/evidence/monitor-03-alert-sink.txt",
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "reason": "the acceptance criterion (an alert really arrives and it is tried) IS met locally: the probe script fired a real alert and the sink received it (monitor-03-alert-sink.txt holds one ALERT line with http_code=000). Six measured baseline areas exist. What is missing is a full alerting system with a real external channel: no subscription and no external channel.",
+      "rule": null
+    },
+    {
+      "item_id": "pf-18",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": "docs/hosting-pilot-package/secrets-plan.md;.github/workflows/scripts/no-secret-check.py",
+      "class": "OWNER-BLOCKED",
+      "reason": "a secrets MANAGER is a provider with a subscription. What exists is a documented plan plus a guard that refuses a secret written in any workflow file - a guard, not a vault.",
+      "rule": null
+    },
+    {
+      "item_id": "pf-19",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": "docs/ops-pilot-package/backup-architecture.md;tools/wasl-db-backup.ts",
+      "class": "OWNER-BLOCKED",
+      "reason": "off-device storage is a provider plus paid space. Verified here: the backup directory and the workspace are the SAME filesystem (stat gives device 47 for both), so losing the device loses the copy with it - exactly the gap the document declares.",
+      "rule": null
+    },
+    {
+      "item_id": "pf-20",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": "docs/ops-pilot-package/rpo-rto-proposal.md",
+      "class": "OWNER-BLOCKED",
+      "reason": "the title says it: the RPO and RTO values are decided by the owner. A proposal marked as an owner proposal and not approved exists.",
+      "rule": null
+    },
+    {
+      "item_id": "pf-21",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": "docs/ops-pilot-package/restore-drill.md;docs/ops-pilot-package/evidence/drill-01-pre-inventory.txt;docs/ops-pilot-package/evidence/drill-05-restore.txt;docs/ops-pilot-package/evidence/drill-07-rowcount-diff.txt;tools/wasl-db-backup.ts",
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "reason": "the acceptance criterion is met and the drill really ran: a dated report with the exact commands, exit codes and outputs (2026-11-26T01:36:02Z onward), a manifest with two fingerprints and the schema version, and a row count diff after the restore. The drill was produced by the real tools (wasl-db-backup.ts and wasl-db-restore.ts) against the local synthetic database. Nothing is left to build locally; only the off-device half (pf-19) is missing.",
+      "rule": null
+    },
+    {
+      "item_id": "pf-22",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": "tests/server/foundation-docker-hosting.test.ts;docs/production/docker-review.md",
+      "class": "FORBIDDEN BY THE RULES",
+      "reason": "M75 stays BLOCKED: no container runs in this environment, so the drill is skipped and the published skip count stays 1. Opening it is a new decision AND a new measurement.",
+      "rule": "M75 is out of scope and must not be considered (docs/IMPLEMENTATION-WAVE-PLAN.md:23; .github/workflows/ci.yml:170-176)"
+    },
+    {
+      "item_id": "pf-23",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": ".github/workflows/ci.yml;.github/workflows/release-check.yml;.github/workflows/scripts/no-secret-check.py;.github/workflows/scripts/compare-baseline.py;docs/release/ci-adoption-notes.md",
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "reason": "the line IS committed and the guards job needs no secret. The full test job needs one owner action (the secret WASL_CI_POSTGRES_PASSWORD in the repository settings). DEFECT FOUND HERE: .github/workflows/ci.yml:46 points BASELINE_LOG at the OLD 1034 log, so the comparator fails today - verified: compare-baseline.py exits 1 with tests: the run says 1109, the published log says 1034. The CI would be RED on every push until that pointer moves.",
+      "rule": null
+    },
+    {
+      "item_id": "pf-24",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": "docs/quality-pilot-package/code-review-findings.md;docs/quality-pilot-package/deliverable.md",
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "reason": "the review itself is delivered: 18 findings (3 high, 8 medium, 7 low) with live measurements, and 6 of the code findings were then fixed and measured in tests/server/foundation-wave2-hardening.test.ts. Only the owner's signature on the list is outstanding.",
+      "rule": null
+    },
+    {
+      "item_id": "pf-25",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": null,
+      "class": "OWNER-BLOCKED",
+      "reason": "the acceptance criterion is a dependency list plus a written opinion. The scan is local work, but the written opinion is a legal question and must go to a lawyer with gate 1. No license file and no scanner exists in the repo today (the only dependency is pg ^8.23.1).",
+      "rule": null
+    },
+    {
+      "item_id": "pf-26",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": "tools/wasl-a11y-audit.ts;tests/tools/a11y-audit.test.ts;docs/quality-pilot-package/a11y-audit.md",
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "reason": "DELIVERED AND TESTED: the tool reports 8 static defect classes and the test file has 7 subtests, all passing in the published run (log line 5588: ok 253 - pf-26) the accessibility audit of the interface). The tool states what it cannot prove (pixel contrast, runtime focus order, live region announcement) and those belong to the manual audit.",
+      "rule": null
+    },
+    {
+      "item_id": "pf-27",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": "docs/quality-pilot-package/load-test-plan.md",
+      "class": "OWNER-BLOCKED",
+      "reason": "a load test needs a deployed environment and the numbers must not be invented: the plan deliberately holds ZERO performance numbers and depends on pf-16.",
+      "rule": null
+    },
+    {
+      "item_id": "pf-28",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": null,
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "reason": "a second language is UI work only: no core change, no schema change, no deployment. Nothing exists today (no translation file, no i18n directory, the UI is Arabic RTL only).",
+      "rule": null
+    },
+    {
+      "item_id": "pf-29",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": null,
+      "class": "OWNER-BLOCKED",
+      "reason": "multi-company billing needs a payment provider and the second customer's contract; it cannot be built without a contract.",
+      "rule": null
+    },
+    {
+      "item_id": "pf-30",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": "tools/wasl-cost-tracker.ts;tests/tools/cost-tracker.test.ts;docs/ops-pilot-package/cost-tracking.md",
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "reason": "DELIVERED AND TESTED: the tracker reads the five cost buckets from a config file, refuses an empty or negative price, never prints a default price, and the test file has 5 subtests, all passing in the published run (log line 5729: ok 256 - pf-30 - the cost tracker reads, computes, and refuses). The ceiling value itself is the owner's to set.",
+      "rule": null
+    },
+    {
+      "item_id": "pf-31",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": "docs/ops-pilot-package/on-call-runbook.md",
+      "class": "OWNER-BLOCKED",
+      "reason": "the runbook exists with a rota and escalation and no names, but the criterion (who answers when) is an owner decision about real people and a real call channel.",
+      "rule": null
+    },
+    {
+      "item_id": "pf-32",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": null,
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "reason": "documenting the public API is documentation and a generator; no core, schema, deployment or owner decision needed. Nothing exists today (no openapi or swagger file in the repo).",
+      "rule": null
+    },
+    {
+      "item_id": "pf-33",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": ".github/workflows/release-check.yml;docs/release/release-process.md;tools/wasl-production-check.ts;tests/production/production-check.test.ts",
+      "class": "TECHNICALLY POSSIBLE NOW",
+      "reason": "DELIVERED AND TESTED: the release process is documented from merge to tag to rollback, the release-check workflow runs the four audits as a gate, and the production-check tool (which never prints a secret and never buys anything) is covered by a passing test file.",
+      "rule": null
+    },
+    {
+      "item_id": "pf-34",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": null,
+      "class": "FORBIDDEN BY THE RULES",
+      "reason": "a core upgrade means changing src/core/, which is frozen by the owner's standing directive for this round.",
+      "rule": "src/core/ must not be touched (docs/IMPLEMENTATION-WAVE-PLAN.md:23; CURRENT-STATE.md:118)"
+    },
+    {
+      "item_id": "pf-35",
+      "capability": null,
+      "domain": null,
+      "verdict": "NOT_DONE",
+      "evidence_path": null,
+      "class": "FORBIDDEN BY THE RULES",
+      "reason": "expanding src/core/ means changing src/core/ and ROLE_CAPABILITIES, both frozen for this round.",
+      "rule": "src/core/ and ROLE_CAPABILITIES must not be touched (docs/IMPLEMENTATION-WAVE-PLAN.md:23; CURRENT-STATE.md:118)"
+    }
+  ],
+  "projections": {
+    "domains_published_percent": 59.6,
+    "domains_after_registering_knowledge_percent": 69.6,
+    "domains_after_registering_knowledge_and_rol_bridge_percent": 72.3,
+    "board_published_percent": 62.7,
+    "board_after_pf26_pf30_percent": 65.3,
+    "board_after_pf21_pf23_pf24_pf26_pf30_pf33_percent": 70.7,
+    "board_after_pf17_pf21_pf23_pf24_pf26_pf30_pf33_percent": 72.0,
+    "adopted_estimate_moves": false,
+    "official_readiness_moves": false,
+    "note": "the projections were produced by importing the repo's own tools/completion_board.py and calling compute_domains() and compute() on an in-memory copy of the inventory. Nothing in the repo was written."
+  },
+  "discrepancies": [
+    {
+      "id": "d1",
+      "claim": "19 domain capabilities have no evidence",
+      "source": "the task brief",
+      "actual": "18",
+      "evidence": "docs/completion-board.json - 18 capabilities carry an empty evidence array; 57 capabilities in total across 12 domains",
+      "impact": "one capability was over-counted in the brief"
+    },
+    {
+      "id": "d2",
+      "claim": "the knowledge module does not exist / searching kno- in the code returns zero",
+      "source": "docs/channel-pilot-package/knowledge-readiness.md:24; docs/channel-pilot-package/deliverable.md:38",
+      "actual": "server/knowledge/ exists with 8 modules and tests/knowledge/ has 6 test files; all 44 knowledge tests passed in the published run",
+      "evidence": "git log -- server/knowledge -> a4e74c0 feat(knowledge): the knowledge index; git merge-base --is-ancestor a4e74c0 e9385cb -> exit 0",
+      "impact": "these two pilot documents now mislead the owner about a delivered and tested module"
+    },
+    {
+      "id": "d3",
+      "claim": "the published baseline is 1034 tests / 1033 pass",
+      "source": "docs/release/ci-adoption-notes.md:70; docs/release/deliverable.md:48",
+      "actual": "the published run is 1109 / 1108",
+      "evidence": "tail logs/2026-11-26-wave2-npm-test.log -> '# tests 1109' and '# pass 1108'",
+      "impact": "the CI baseline pointer is stale: .github/workflows/ci.yml:46 points BASELINE_LOG at the 1034 log and compare-baseline.py exits 1 with CI BASELINE MISMATCH - every CI push would be RED until the pointer moves"
+    },
+    {
+      "id": "d4",
+      "claim": "the derived status view is current",
+      "source": "STATUS.md:3 and STATUS.md:6",
+      "actual": "STATUS.md carries the 7 November round (724 tests) and never mentions 1109; it is not one of the five documents the published numbers guard checks",
+      "evidence": "grep -n 1109 STATUS.md -> 0 hits; tools/published_numbers_audit.py prints only CURRENT-STATE.md, DECISIONS.md, docs/CHATGPT-REVIEW-LOG.md, docs/TEST-MATRIX.md and docs/GPT-REVIEW-061-REQUEST.md",
+      "impact": "a stale derived view is presented as current and no guard covers it"
+    },
+    {
+      "id": "d5",
+      "claim": "the knowledge domain is 0/3 and the domains weigh 59.6%",
+      "source": "docs/COMPLETION-BOARD.md:57 and :63",
+      "actual": "the domain is really 3/3 with one test per capability; the board file was not regenerated after commit a4e74c0",
+      "evidence": "python3 tools/completion_board.py --check -> COMPLETION BOARD AUDIT OK (exit 0) - the file matches its inventory, so the board is internally consistent and stale at the same time",
+      "impact": "the published board understates the domains by 10.0 points"
+    }
+  ],
+  "commands": [
+    {
+      "command": "git rev-parse --short HEAD; git status --porcelain | wc -l",
+      "exit_code": 0,
+      "result": "e3b4b07 / 0"
+    },
+    {
+      "command": "python3 tools/completion_board.py --check",
+      "exit_code": 0,
+      "result": "COMPLETION BOARD AUDIT OK"
+    },
+    {
+      "command": "python3 tools/published_numbers_audit.py --log logs/2026-11-26-wave2-npm-test.log",
+      "exit_code": 0,
+      "result": "PUBLISHED NUMBERS AUDIT OK"
+    },
+    {
+      "command": "git merge-base --is-ancestor a4e74c0 e9385cb",
+      "exit_code": 0,
+      "result": "the knowledge commit is inside the measured tree"
+    },
+    {
+      "command": "python3 .github/workflows/scripts/compare-baseline.py --live logs/2026-11-26-wave2-npm-test.log --baseline logs/2026-11-11-m131-m133-ui19-tk16-tk20-npm-test.log",
+      "exit_code": 1,
+      "result": "CI BASELINE MISMATCH - tests 1109 vs 1034, pass 1108 vs 1033"
+    },
+    {
+      "command": "tail -9 logs/2026-11-26-wave2-npm-test.log",
+      "exit_code": 0,
+      "result": "# pass 1108 / # fail 0 / # skipped 1 / exit code 0 / SHA e9385cb"
+    }
+  ],
+  "not_done": [
+    "no commit and no push",
+    "the repository was not modified - git status --porcelain returned 0 lines before and after",
+    "no npm test, no npm run test:*, no e2e, no run against port 8787 and no query against PostgreSQL",
+    "src/core/, ROLE_CAPABILITIES, the database schema and PHASE 05 were not touched",
+    "no production deployment, no purchase, no real customer data, no WhatsApp and no external AI",
+    "no AI tool is named in this report or in board-reconciliation.json"
+  ]
+}

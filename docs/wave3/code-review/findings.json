@@ -1,0 +1,92 @@
+[
+  {
+    "id": "R2-01",
+    "severity": "high",
+    "file": "server/api/server.ts",
+    "line": 1182,
+    "title": "نطاق دور الموظف (agent) غير مطبَّق على مسارات القراءة في عائلة /api/conversations وعلى GET /api/customers",
+    "why": "القاعدة نفسها موجودة في الخادم في server/api/server.ts:562-565 (#withinRoleScope) وفي النواة في src/core/agent-queue.ts:246، ومطبَّقة داخل SQL في عائلات الوارد (server/inbox/queries.ts:117 و:224) والـCRM (server/crm/queries.ts:119 و:217) والتذاكر (server/tickets/queries.ts:134). لكن #withinRoleScope تُستدعى في server/api/server.ts في أربعة مواضع فقط: 1402 و1518 و1603 و2822 — وكلها مسارات كتابة. مسارات القراءة الخمسة لا تستدعيها: #listConversations (server/api/server.ts:1180-1188، الاستعلام في :1182 'select ref, state, assignee_actor_id, version, updated_at from conversations order by updated_at desc limit 200')، و#readConversation (:1196-1202، الاستعلام في :1198 'from conversations where ref = $1')، و#readMessages (:1216-1222، الاستعلام في :1218-1219 'from messages where conversation_ref = $1' وهو الذي يعيد العمود body أي نص رسالة العميل)، و#readChanges (:1234-1241، الاستعلام في :1236)، و#listCustomers (:1267-1270، الاستعلام في :1268 'select id, display_name, data_class, created_at from customers order by id asc'). ودور agent يحمل conversation.list وconversation.read (src/core/capability.ts:87-92) فيستطيع الموظف قراءة كل محادثات شركته ونصّ رسائل عملائها وم/list عملائها بمعرّف المحادثة، رغم أن التعليق في server/api/server.ts:1397-1401 ينصّص على أن النطاق 'مطبَّق على EVERY path'. والعيب غير محميّ بالاختبارات: كل فحوص النطاق في tests/server/foundation-access-scope.test.ts:106-133 على /api/inbox فقط؛ وtests/server/foundation-boundaries.test.ts:177-180 يغطّي /api/conversations لكنه يغطّي عزل الشركات لا نطاق الدور داخل الشركة ⇒ فلا فحص واحد على /api/conversations يثبت أن الوكيل يُمنع. الأثر داخل الشركة (عزل الشركات سليم) لكن أثره بيانات شخصية: نصّ رسالة العميل.",
+    "fix": "طبّق النطاق داخل الاستعلام لا بعده: أضف شرط assignee_actor_id = $2 على استعلامات #listConversations و#readConversation و#readChanges عندما يكون الدور agent، بنفس نمط roleScopeClause في server/inbox/queries.ts:89؛ ولـ#readMessages لا بدّ من الانضمام على conversations للحصول على المُسنَد إليه أو استدعاء #readConversation أولاً؛ ولـ#listCustomers أضف exists على conversations بنفس بند server/crm/queries.ts:90-95. التعديل في server/api/server.ts فقط ولا يمسّ src/core/ ولا صلاحيات الأدوار.",
+    "test_proposal": "أضف بعد SC-02 في tests/server/foundation-access-scope.test.ts: (١) GET /api/conversations بجلسة الوكيل ⇒ لا تحوي refs مرجع المحادثة غير المسندة إليه؛ (٢) GET /api/conversations/{refOther} ⇒ 404؛ (٣) GET /api/conversations/{refOther}/messages ⇒ 404 ولا حقل body في الردّ؛ (٤) GET /api/customers بجلسة الوكيل ⇒ لا تحوي عملاء محادثات غير مسندة إليه."
+  },
+  {
+    "id": "R2-02",
+    "severity": "medium",
+    "file": "server/api/server.ts",
+    "line": 1831,
+    "title": "تصدير التذاكر يُقصّ عند ٢٠٠ صفّ بصمت — والحارس المعلن عند ٥٠٠٠ لا يطلق أبداً في هذا المدى",
+    "why": "server/api/server.ts:122 يعلن EXPORT_LIMIT = 5000، وserver/api/server.ts:1822 يمرّر limit: EXPORT_LIMIT إلى readTicketPage، لكن server/tickets/queries.ts:211 يقصّ كل طلب عند ٢٠٠: 'const limit = add(Math.max(1, Math.min(filters.limit, 200)));' ⇒ التصدير يأخذ ٢٠٠ صفّاً مهما طُلب. والحارس server/api/server.ts:1831 'if (page.total > EXPORT_LIMIT)' يقارن العدد الحقيقي (بلا قصّ) بالحدّ ٥٠٠٠ ⇒ فشركة فيها ٢٠١..٥٠٠٠ تذكرة تمرّ الحارس ويُرسل ملفها مقصوصاً بلا أي تنبيه. وهو عكس ما يعده التعليق في server/api/server.ts:1789-1791 (أن يُبلَّغ الموظف بأنه يضيّق البحث بدل أن يستلم ملفاً مقصوصاً). والتدقيق يسجّل count: page.rows.length أي ٢٠٠ (server/api/server.ts:1853-1861) ⇒ لا أثر للصفوف الساقطة. ومسار التصدير مغطّى في tests/ui/tickets-capabilities.test.ts:421-483 (عزل الشركة · حماية الخلايا · نطاق الموظف) — لكن لا فحص واحد هناك يتحقق من عدد الصفوف، وهيكل الاختبار أصغر من ٢٠٠ تذكرة ⇒ ⇒ فالقصّ يمرّ أمام الفحوص صامتاً.",
+    "fix": "اجعل الحدّين واحداً. الأصغر حجماً: عدّل EXPORT_LIMIT في server/api/server.ts:122 من ٥٠٠٠ إلى ٢٠٠، وعندها يطلق الحارس export_too_large كما هو معلن (server/api/server.ts:1846). وهو أفضل من تمرير سقف منفصل إلى listTickets لأن تغيير عدد واحد أقلّ خطراً من تغيير دالة.",
+    "test_proposal": "زرع ٢٠١ تذكرة في شركة ثم GET /api/tickets/export ⇒ إمّا 400 بالرمز export_too_large أو ملف فيه ٢٠١ صفّ؛ والحاضر ملف فيه ٢٠٠ صفّ وصمت. وفحص ثانٍ بـ ٢٥٠ تذكرة ليُثبت أن الحدّ الجديد ٢٠٠ لا ٥٠٠٠. ويُضاف فحص وجود لمسار التصدير في مصفوفة المسارات (tests/server/foundation-boundaries.test.ts أو ما يماثلها) حتى لا يبقى المسار بلا تغطية."
+  },
+  {
+    "id": "R2-03",
+    "severity": "medium",
+    "file": "server/api/server.ts",
+    "line": 1316,
+    "title": "POST /api/conversations لا يتحقق أن customer_id يخصّ الشركة نفسها — فيمكن لمحادثة شركة أن تشير إلى عميل شركة أخرى",
+    "why": "server/api/server.ts:1308 يأخذ customer_id من جسم الطلب كما هو، وserver/api/server.ts:1315-1321 يُدرجه في conversations بلا أي تحقق. والمقابل الصحيح موجود في مسار التذاكر: server/api/server.ts:1993-1999 يفحص 'select id from customers where tenant_id = $1 and id = $2' ويرفض بـ customer_not_found. والسبب في المخطط: server/db/migrations/001_foundation.sql:79 يجعل customers.id مفتاحاً أساسياً عالمياً (id text PRIMARY KEY) لا مقيَّداً بالشركة، وserver/db/migrations/001_foundation.sql:89 يجعل القيد الأجنبي customer_id REFERENCES customers(id) ON DELETE SET NULL عالمياً كذلك. الأثر: (١) كاشف وجود عبر الحدود — معرّف غير موجود ينتج 409 (انتهاك قيد 23503 عبر databaseStatus في server/api/server.ts:241) ومعرّف موجود في شركة أخرى ينتج 201، ومعرّفات البذرة ثابتة ومعلومة (cus_alpha_1 وcus_alpha_2 في server/db/setup.ts:210-211) ⇒ فشركة-ب تتحقق من وجود عميل في شركة-أ؛ (٢) أثر عابر للحدود — ON DELETE SET NULL يعني أن حذف العميل في شركة-أ يفرّغ customer_id في صفّ محادثة يتبع شركة-ب. الحدّ: لا تسرّب قراءة — server/crm/queries.ts:221-227 وserver/inbox/queries.ts:164-165 يربطان بـ cu.tenant_id ⇒ اسم العميل من شركة أخرى لا يظهر. العيب في تكامل المرجع لا في عزل الصفوف.",
+    "fix": "داخل نفس المعاملة وقبل الإدراج، نفّذ نفس فحص مسار التذاكر: استعلام 'select id from customers where tenant_id = $1 and id = $2'، وإن لم يوجد صفّ فرجّع 404 بالرمز customer_not_found. التعديل في server/api/server.ts وحده ولا يمسّ المخطط ولا src/core/.",
+    "test_proposal": "بجلسة شركة-ب: POST /api/conversations بـ customer_id يخصّ شركة-أ ⇒ 404 بالرمز customer_not_found لا 201؛ وبمعرّف غير موجود إطلاقاً ⇒ 404 أيضاً لا 409. والفرق بين الحالتين هو ما يثبت انعدام كاشف الوجود."
+  },
+  {
+    "id": "R2-04",
+    "severity": "medium",
+    "file": "server/config.ts",
+    "line": 299,
+    "title": "إصلاح الملاحظة الثامنة من الموجة الثانية ناقص: ملف staging ما زال يقبل سرّاً افتراضياً منشوراً، والصفحات ما زالت تشحن أسماء الشركات والمستخدمين",
+    "why": "إصلاح الموجة الثانية أزال القيمة المعروضة من الصفحة في ملف staging عبر server/api/server.ts:165-171 (withoutLocalPasscode)، ولم يمسّ السرّ نفسه. الخطر الفعلي قائم في server/config.ts:98 (const DEFAULT_TEST_PASSCODE = 'wasl-local-test') وserver/config.ts:299-303 (env['WASL_TEST_PASSCODE'] ?? DEFAULT_TEST_PASSCODE) — فلا يشترط ملف staging سرّاً خاصاً. وكل حساب مبذور يحمل هذا السرّ: server/db/setup.ts:294-302 يكتب hashPasscode(testPasscode). والصفحات ما زالت تشحن قائمة الشركات والمستخدمين لأنها ليست جزءاً من الحارس: server/ui/crm.html:24 و:32، وserver/ui/inbox.html:24 و:32، وserver/ui/tickets.html:24 و:32، وserver/ui/app.js:18-22. النتيجة: في الملف الذي يصفه المشروع بأنه المواجه للخارج، من يفتح الصفحة يجد الشركة والمستخدم مكتوبين، والسرّ القابل للقبول هو نفسه ثابت منشور في المستودع ⇒ تغيير ما يُعرض على الصفحة لا يغيّر ما يقبله الخادم. الحدّ: ملف staging ليس نشراً في ذاته (server/config.ts:12-15) فالأثر هو الاستعداد لا التشغيل الفعلي.",
+    "fix": "في ملف staging لا يُقبَل سرّ افتراضي: اقبل WASL_TEST_PASSCODE أو ارفض الإقلاع برمز معلن (ConfigError). أما قيمة testPasscode نفسها فيبقى لها ما كانت عليه في الملفين المحليين فهي بيانات تجريبية معلنة ومقصودة هناك. التصحيح في server/config.ts وحده.",
+    "test_proposal": "فحص إعداد: loadConfig في ملف staging برفع WASL_TEST_PASSCODE يرمي ConfigError بالرمز test_passcode_missing — والحاضر يقبل القيمة الافتراضية بصمت. وفحص إقلاع: خادم staging مبذور بحساب وكلمة wasl-local-test يرفض تسجيل الدخول."
+  },
+  {
+    "id": "R2-05",
+    "severity": "medium",
+    "file": "server/api/server.ts",
+    "line": 1289,
+    "title": "POST /api/customers يكتب فوق بيانات عميل قائم بصمت (upsert) ويردّ دائماً 201 حتى حين لا يُكتب شيء",
+    "why": "server/api/server.ts:1289 يستعمل 'on conflict (id) do update set display_name = excluded.display_name, data_class = excluded.data_class' ⇒ المسار كتابة فوق لا إنشاء. والمعرّف في on conflict عامّ لا مقيَّد بالشركة لأن server/db/migrations/001_foundation.sql:79 يجعل id مفتاحاً أساسياً عالمياً. الأثر (١) داخل الشركة: تكرار POST بالمعرّف نفسه يكتب فوق display_name وdata_class للعميل القائم والاستجواب 201؛ وتغيير data_class يغيّر تصنيف الاحتفاظ المطبَّق (مفتاح سياسات الاحتفاظ tenant_id وdata_class في server/db/migrations/001_foundation.sql:152-159) ⇒ فيمكن لطلب عادي أن يخفض تصنيف عميل من regulated إلى standard بصمت، ولا يوجد مسار آخر يغيّر data_class بعد الإنشاء لأن مسار التحديث (server/api/server.ts:2536-2578) يسمح بـ display_name وemail وphone فقط. الأثر (٢) عبر الشركات: لو كان المعرّف محجوزاً في شركة أخرى فسياسة العزل تمنع التحديث ⇒ الجملة لا تُحدّث صفّاً ⇒ returning لا يعيد شيئاً ⇒ result.rows[0] ?? null يعيد null ⇒ والاستجواب 201 بجسم customer: null. المرصود القاطع من قراءة الكود هو غياب فحص rowCount في كل المسار. ملاحظة: سلوك ON CONFLICT DO UPDATE تحت سياسة العزل في PostgreSQL لم يُقَس (ممنوع لمس القاعدة) ⇒ الجملة المتعلّقة به تُوصف كسلوك محتمل لا كمرصود.",
+    "fix": "افحص rowCount بعد الاستعلام: إن كان صفراً فرجّع 409 بالرمز customer_exists بدل 201 بجسم customer فارغ. وافصل الإنشاء عن التحديث: 'on conflict (id) do nothing' ثم إنشاء صريح، والتحديث يمرّ بمسار التحديث الموجود في server/crm/queries.ts:288-337 الذي يحمل قفل version.",
+    "test_proposal": "POST /api/customers مرتين بنفس المعرّف ⇒ الثانية 409 لا 201، وdisplay_name لم يتغيّر، وdata_class لم يتغيّر. ومعرّف محجوز في شركة أخرى ⇒ 409 لا 201 بجسم customer: null."
+  },
+  {
+    "id": "R2-06",
+    "severity": "medium",
+    "file": "server/api/server.ts",
+    "line": 2941,
+    "title": "نطاق الحذف (scope) نصٌّ حرّ من العميل بلا مجموعة مغلقة — والقرار بين الحذف الكامل والجزئي يعتمد على تطابق حرفي",
+    "why": "server/api/server.ts:2941 يأخذ scope من جسم الطلب بـ asString(body['scope']) ?? 'tenant_data' بلا أي تحقق، وserver/policy/retention.ts:125-134 (previewDeletion) يقبله بلا فحص، وserver/policy/retention.ts:357 يختار المسار الكامل بـ 'if (scope === \"tenant_full\")' فقط ⇒ كل قيمة أخرى (خطأ إملائي أو مسافة زائدة أو Tenant_Full) تسلك مسار الحذف الجزئي بصمت. والمخطط لا يسند: server/db/migrations/001_foundation.sql:160-169 يجعل عمود scope نصياً بلا CHECK على خلاف عمود status الذي له CHECK (status IN ('previewed','executed')). الأثر: الخطر مادي لا نظري — المسار الجزئي يحذف المحتوى ويبقي صفّ الشركة (server/policy/retention.ts:389-401)، والاستجواب يعيد النطاق كما استُعمل (server/api/server.ts:2973) فيبدو للعميل أن ما طلبه هو ما نُفّذ. الحدّ: الوصول محميّ — privacy.delete للمالك وحده (src/core/capability.ts:60) وexecuteDeletion يتحقق من عضوية المنفّذ (server/policy/retention.ts:318-327) ⇒ فلا يُستغلّ الخلل لرفع أحد الصلاحيات.",
+    "fix": "في #previewDeletion تحقّق من النطاق مقابل مجموعة مغلقة (tenant_data وtenant_full) قبل النداء وأعد 400 بالرمز scope_invalid. وفي #executeDeletion — وهو يقرأ النطاق من صفّ الطلب لا من العميل — أضف فحصاً مماثلاً، فأي صفّ قديم أو أُدخل من مسار آخر يُرفض صريحاً بدل حذف جزئي صامت. التعديل في server/api/server.ts وserver/policy/retention.ts فقط.",
+    "test_proposal": "POST /api/privacy/deletion/preview بـ scope: \"tenant_full \" (مسافة زائدة) ⇒ 400 بالرمز scope_invalid، ولا صفّ في deletion_requests. ومع scope: \"tenant_full\" ⇒ 200.  - وPOST /api/privacy/deletion/execute على طلب قديم بنطاق خارج المجموعة ⇒ 400 لا حذف جزئي."
+  },
+  {
+    "id": "R2-07",
+    "severity": "low",
+    "file": "server/api/server.ts",
+    "line": 1268,
+    "title": "ستّ قراءات بلا حدّ أعلى — وGET /api/customers لا يقبل ترقيماً أصلاً",
+    "why": "المواضع بلا حدّ: server/api/server.ts:1268 (select id, display_name, data_class, created_at from customers order by id asc — بلا limit وبلا معامل ترقيم في الطلب)، وserver/api/server.ts:1217-1219 (كل رسائل محادثة)، وserver/api/server.ts:1235-1237 (كل تغييرات محادثة)، وserver/inbox/queries.ts:251-256 (رسائل المحادثة في الوارد)، وserver/crm/queries.ts:240-260 (محادثات العميل)، وserver/tickets/queries.ts:360-366 (سجلّ تغييرات التذكرة)، وserver/policy/retention.ts:417-421 (خمسة select * بلا حدّ في ردّ واحد). للمقارنة المسارات التي لها حدّ متّسق: server/api/server.ts:1182 وserver/tickets/queries.ts:211 وserver/crm/queries.ts:142 وserver/inbox/queries.ts:148 (كلها ٢٠٠). الأثر: شركة فيها سجلات كثيرة تُرجع ردّاً بحجم قاعدة البيانات يُبنى كاملاً في الذاكرة قبل الإرسال؛ وأشدّها GET /api/customers لأنه لا يقبل ترقيماً أصلاً فليس للعميل وسيلة يطلب بها صفحة. وحالة التصدير أشدّ شكلاً: select * يجعل شكل التصدير هو شكل الجدول ⇒ أي عمود يُضاف لاحقاً (ملاحظة داخلية أو بريد أو رقم) يدخل ملف التصدير بلا مراجعة.",
+    "fix": "اجعل GET /api/customers يقبل limit وoffset بنفس حارس queryNumber في server/api/server.ts:301 وحدّ ٢٠٠ كسائر القوائم. وقراءات الرسائل والتغييرات: حدّ أعلى معلن (٢٠٠) مع الترتيب الحتمي الموجود أصلاً. والتصدير: select بأعمدة مسمّاة لا select *، وحدّ معلن يُرفض عند تجاوزه — كما في R2-02.",
+    "test_proposal": "زرع ٥٠٠ رسالة في محادثة ثم GET /api/conversations/{ref}/messages ترجع ٢٠٠ صفّاً لا ٥٠٠ (أو ترجع 409 معلنة). وGET /api/customers?limit=abc ترجع 400 بدل خطأ قاعدة بيانات — وهو حارس queryNumber نفسه. وفحص على التصدير يتأكد أن مفاتيح الردّ لا تتبع أعمدة الجدول."
+  },
+  {
+    "id": "R2-08",
+    "severity": "low",
+    "file": "server/api/server.ts",
+    "line": 1285,
+    "title": "data_class غير معلَن يُقبَل في إنشاء العميل — والمجموعة المغلقة موجودة في المشروع ولا تُستعمل في هذا المسار",
+    "why": "server/api/server.ts:1285 يأخذ data_class من جسم الطلب بـ asString(body['data_class']) ?? 'standard' بلا تحقق. والمجموعة المغلقة معرَّفة في نفس المشروع: server/policy/retention.ts:20 (DATA_CLASSES = ['standard', 'sensitive', 'regulated']) ومتحقَّق منها في server/policy/retention.ts:60-65 (assertDataClass) — وهو مستعمَل في مسار سياسة الاحتفاظ (server/policy/retention.ts:87) وغير مستعمَل في مسار إنشاء العميل. والمخطط لا يسند: server/db/migrations/001_foundation.sql:78-84 يجعل عمود data_class نصياً بلا CHECK. الأثر: عميل يُصنَّف خارج كل تصنيف معلَن فلا سياسة احتفاظ معلنة تغطّيه (سياسات الاحتفاظ مربوطة بـ data_class) ⇒ يبقي خارج كل نافذة احتفاظ معروفة؛ والتصنيف يدخل أيضاً ملف التصدير وصفحة الـCRM.",
+    "fix": "مرّر data_class عبر assertDataClass (أو استعمل DATA_CLASSES مباشرة) قبل الإدراج، وأعد 400 بالرمز data_class_invalid عند النصّ غير المعلَن. التصحيح في server/api/server.ts وحده، ويمكن إعادة استعمال الدالة الموجودة في server/policy/retention.ts.",
+    "test_proposal": "POST /api/customers بـ data_class: \"sensitive_v2\" ⇒ 400 بالرمز data_class_invalid، ولا صفّ في customers. ومع data_class: \"sensitive\" ⇒ 201."
+  },
+  {
+    "id": "R2-09",
+    "severity": "low",
+    "file": "server/api/server.ts",
+    "line": 490,
+    "title": "تاريخ انتهاء العضوية معلَن في MembershipRow وغير محمَّل من القاعدة — وفحص انتهاء الهوية في النواة يبقى بلا أثر على مسار الخادم",
+    "why": "server/auth/registry.ts:27 يعلن expires_at في واجهة MembershipRow، لكن استшемoad العضويات في server/api/server.ts:484-491 لا يقرأه: 'select id as membership_id, user_id, role, status from memberships where tenant_id = $1' ⇒ الحقل يبقى undefined دائماً. والمخطط لا يحوي أصلاً عمود expires_at في جدول memberships (server/db/migrations/001_foundation.sql:55-63: id وtenant_id وuser_id وrole وstatus وcreated_at فقط). النتيجة: buildMirror يمرّر expires_at: row.expires_at ?? null أي null (server/auth/registry.ts:64 و:87)، فـ registry.isExpired في src/core/identity.ts:259-263 يُرجع دائماً false على مسار الخادم. الأثر: لا أثر اليوم (لا يوجد تاريخ انتهاء في القاعدة)، لكن الفخّ موجود: من يقرأ MembershipRow.expires_at سيظن أن انتهاء العضوية مُطبَّق على مسار الخادم وهو ليس. وهذا نمط نفس الفخّ الذي أنتجت فيه الملاحظة السادسة السابقة (app.actor_id المكتوب بلا معنى).",
+    "fix": "إمّا تُحذف الخاصية من MembershipRow في server/auth/registry.ts:27 (تصريح الحقيقة، بلا مساس بالمخطط)، وإمّا يُضاف العمود والاستعلام معاً في شريحة واحدة — وهذا يحتاج مخططاً وموافقة المالك فلا يُنفَّذ هنا.",
+    "test_proposal": "لا يوجد اختبار ممكن بلا مخطط، وهذا بحدّ ذاته سبب بقاء الخطورة منخفضة. الاختبار المقترح بعد موافقة المالك: أضف العمود ثم فحص ينشئ عضوية بتاريخ انتهاء ماضٍ ويطلب مساراً يتطلب conversation.read ⇒ 403 أو 404. وقبل ذلك: فحص ثابت يقرّر أن كل حقل في MembershipRow يُملأ من استعلام واحد وإلا فالحقل زائد."
+  }
+]
