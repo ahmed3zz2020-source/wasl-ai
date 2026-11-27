@@ -30,14 +30,14 @@
 > `security` only (it was listed in `unit` as well in a first draft,
 > which made the sum of the groups 763 while the real total of one run
 > was 724 — a misleading number).
-<!-- wasl:current-partition 929 + 316 + 139 + 16 = 1400 -->
-<!-- wasl:current-total 1400 = 1399 pass + 0 fail + 1 skipped -->
+<!-- wasl:current-partition 995 + 322 + 139 + 16 = 1472 -->
+<!-- wasl:current-total 1472 = 1471 pass + 0 fail + 1 skipped -->
 
 > ⭐⭐ **CURRENT (wave of 26 November 2026)**: the partition is checked by a TOOL
 > (`tools/test_count_audit.py`) and the numbers are read from the LOG of
 > a real run, never written by hand ⇒ now:
-> **929 + 316 + 139 + 16 = 1400** = the number of `npm test` exactly
-> (1399 of the 1400 pass and **1 is SKIPPED**: the dynamic Docker drill,
+> **995 + 322 + 139 + 16 = 1472** = the number of `npm test` exactly
+> (1471 of the 1472 pass and **1 is SKIPPED**: the dynamic Docker drill,
 > see §6).
 > ⭐⭐ **The +20 of this round are the acceptance tests of the new
 > items** (`tests/ui/inbox-session-isolation.test.ts` = 4 ·
@@ -449,6 +449,18 @@ python3 tools/test_count_audit.py --log <run.log> --docs \
 | ⭐ 2 | ⭐ `npm run test:integration` | ⭐ **316** | ⭐ `logs/2026-11-27-wave5-npm-test-group-integration.log` |
 | ⭐ 3 | ⭐ `npm run test:security` | ⭐ **139/139** | ⭐ `logs/2026-11-27-wave5-npm-test-group-security.log` |
 | ⭐ 4 | ⭐ `npm run test:recovery` | ⭐ **16/16** | ⭐ `logs/2026-11-27-wave5-npm-test-group-recovery.log` |
+
+
+
+### ⭐⭐ The measured results of the new wave
+
+| # | Run | Result | Log |
+|:-:|---|---|---|
+| ⭐ 0 | ⭐ `npm test` | ⭐ **1472** · **1471 pass** · **0 fail** · **1 skipped** | ⭐ `logs/2026-11-27-wave6-npm-test.log` |
+| ⭐ 1 | ⭐ `npm run test:unit` | ⭐ **995/995** | ⭐ `logs/2026-11-27-wave6-npm-test-group-unit.log` |
+| ⭐ 2 | ⭐ `npm run test:integration` | ⭐ **322** | ⭐ `logs/2026-11-27-wave6-npm-test-group-integration.log` |
+| ⭐ 3 | ⭐ `npm run test:security` | ⭐ **139/139** | ⭐ `logs/2026-11-27-wave6-npm-test-group-security.log` |
+| ⭐ 4 | ⭐ `npm run test:recovery` | ⭐ **16/16** | ⭐ `logs/2026-11-27-wave6-npm-test-group-recovery.log` |
 
 ## 8. ⭐ The history of the phases (the measurements are NOT rewritten)
 
