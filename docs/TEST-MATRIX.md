@@ -15,9 +15,9 @@
 
 | Group | Command | Files | What it proves | What it does NOT prove |
 |:-:|---|:-:|---|---|
-| ⭐ **unit** | `npm run test:unit` | 26 | the frozen core (`src/core`) decides alone: the capabilities, the state machine, the tenant isolation, the atomicity of a conversation | nothing about the database, the HTTP layer or the deployment |
-| ⭐ **integration** | `npm run test:integration` | 28 | the real PostgreSQL and the real HTTP API answer together: the contracts, the identity, the privacy, the deletion, the concurrency, the consistency of two instances, the preparation of a host, **the customer inbox through the API**, **the customer inbox in a real browser**, the static checks of the image, **the customer CRM on the real backend (D-071)**, **the refresh and the lost answer on two instances (D-071)** | nothing about a load that a machine of the production size would see |
-| ⭐ **security** | `npm run test:security` | 13 | the boundaries: the isolation of the tenants, the trust boundary, the secrets, the login protection under pressure, **the graded login protection (M-73)**, the protection of the deletion evidence **and its real limits (M-74)**, **the scope of the access of an agent (M-76)** | nothing about a penetration test of a third party |
+| ⭐ **unit** | `npm run test:unit` | 81 | the frozen core (`src/core`) decides alone: the capabilities, the state machine, the tenant isolation, the atomicity of a conversation | nothing about the database, the HTTP layer or the deployment |
+| ⭐ **integration** | `npm run test:integration` | 36 | the real PostgreSQL and the real HTTP API answer together: the contracts, the identity, the privacy, the deletion, the concurrency, the consistency of two instances, the preparation of a host, **the customer inbox through the API**, **the customer inbox in a real browser**, the static checks of the image, **the customer CRM on the real backend (D-071)**, **the refresh and the lost answer on two instances (D-071)** | nothing about a load that a machine of the production size would see |
+| ⭐ **security** | `npm run test:security` | 14 | the boundaries: the isolation of the tenants, the trust boundary, the secrets, the login protection under pressure, **the graded login protection (M-73)**, the protection of the deletion evidence **and its real limits (M-74)**, **the scope of the access of an agent (M-76)** | nothing about a penetration test of a third party |
 | ⭐ **recovery** | `npm run test:recovery` | 3 | the backup really restores, encrypted, verified and measured, **and never writes a clear text dump on the disk (M-72)** | nothing about a restore on the hardware of the production |
 | ⭐ **e2e** | `npm run e2e` | 1 | the journey of a customer service works from the login to the conversation and the privacy | nothing about a channel other than the local web one |
 | ⭐ **all** | `npm run test:all` | — | every group above plus the journey | — |
@@ -33,18 +33,25 @@
 <!-- wasl:current-partition 1155 + 322 + 139 + 16 = 1632 -->
 <!-- wasl:current-total 1632 = 1631 pass + 0 fail + 1 skipped -->
 
-> ⭐⭐ **CURRENT (wave of 26 November 2026)**: the partition is checked by a TOOL
+> ⭐⭐ **CURRENT (wave of 27 November 2026)**: the partition is checked by a TOOL
 > (`tools/test_count_audit.py`) and the numbers are read from the LOG of
 > a real run, never written by hand ⇒ now:
 > **1155 + 322 + 139 + 16 = 1632** = the number of `npm test` exactly
 > (1631 of the 1632 pass and **1 is SKIPPED**: the dynamic Docker drill,
 > see §6).
-> ⭐⭐ **The +20 of this round are the acceptance tests of the new
-> items** (`tests/ui/inbox-session-isolation.test.ts` = 4 ·
-> `tests/ui/inbox-draft-offline.test.ts` = 6 ·
-> `tests/ui/tickets-capabilities.test.ts` = 10) ⇒ ⇒ ⇒ ⇒ they are all in
-> the `integration` group (they drive the real browser + the real
-> PostgreSQL) ⇒ ⇒ ⇒ ⇒ ⇒ the other three groups did not move.
+> ⭐⭐ **The +160 of this round are the acceptance tests of the two
+> waves that were merged before this measurement** ⇒ ⇒ ⇒ the eight new
+> files of the wave eight are in the `unit` group only
+> (`tests/tools/audit-transaction-check.test.ts` ·
+> `tests/tools/ci-guards-parity.test.ts` ·
+> `tests/tools/db-backup-vault.test.ts` ·
+> `tests/tools/db-rebuild-seal.test.ts` ·
+> `tests/tools/i18n-wiring.test.ts` ·
+> `tests/tools/openapi-export-bundle.test.ts` ·
+> `tests/tools/owner-decision-pack-keys.test.ts` ·
+> `tests/tools/restore-drill-source.test.ts`) ⇒ ⇒ ⇒ ⇒ they read the
+> tree and the files and they touch no database ⇒ ⇒ ⇒ ⇒ ⇒ the other
+> three groups did not move.
 > ⭐⭐ **The tool fails when a published number is not the measured one**
 > ⇒ ⇒ ⇒ a number can no longer drift silently.
 > ⭐⭐ **The `Files` column of the table above is derived from

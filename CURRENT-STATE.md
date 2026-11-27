@@ -15,32 +15,32 @@
 
 > ⭐⭐⭐ **تحديث ٩ نوفمبر ٢٠٢٦ (D-078)**: ⭐ **جسر صلاحيات التذاكر مُصادق عليه الآن — للـMVP المحلي فقط** ⇒ ⭐ **نفس المصفوفة المعتمدة (بلا أي تعديل) ونفس الاختبارات** ⇒ ⭐ **وصلاحيات التذاكر في الإنتاج بقيت بنداً منفصلاً في §٢ (مفتوح)** ⇒ ⭐ **و`src/core/` و`ROLE_CAPABILITIES` بلا أي تعديل**.
 
-## ٠.٠-ز ⭐ الموجة الثالثة (٢٧ نوفمبر ٢٠٢٦) — ثمانية وكلاء متوازيين + استرجاع الأدوات
+## ٠.٠-ز ⭐ الموجة الثامنة (٢٧ نوفمبر ٢٠٢٦) — ثمانية وكلاء متوازيين + حدث التدقيق داخل معاملة الكتابة
 
 <!-- wasl:current-total 1632 = 1631 pass + 0 fail + 1 skipped -->
 
-> **طبيعة الجولة**: **استرجاع الأدوات بعد تجدد الحاوية** => **ثمانية وكلاء متوازيين على بنود فاتت**
-> => **كل واحد بمجلد كتابة حصري وبلا commit وبلا اختبار كامل** => **فما اتعارضشوا وما أخدوا قياساً واحداً**.
+> **طبيعة الجولة**: **ثمانية وكلاء متوازيين على ثماني رقعٍ حقيقية متروكة من الموجات السابقة** => **وكل واحد بمجلد كتابة حصري وبلا commit وبلا اختبار كامل** => **فما اتعارضشوا وما أخدوا قياساً واحداً**.
 
 > **الاختبارات (مقيسة)**: **1632 اختباراً => 1631 ناجحاً  -  0 فاشل  -  1 متخطّى**
-(المتخطّى = دِرل Docker = M75 BLOCKED) ** -  والقسم 1155 + 322 + 139 + 16 = 1632** ** -  والزيادة 72 اختباراً**
-(ستة اختبارات قبول للحُرّاس الجدد: ترخيص الاعتماديات · تطابق توثيق الـAPI · الأرقام الظلّية · أساس التعريب · اختبار الحِمل · خريطة الأصول).
+(المتخطّى = دِرل Docker = M75 BLOCKED) ** -  والقسم 1155 + 322 + 139 + 16 = 1632** ** -  والزيادة 160 اختباراً**
+(والزيادة تغطّي الموجتين السابعة والثامنة معاً ⇒ ⇒ ⇒ فلم يُقَس الموجة السابعة وحدها)
+(وثمانية ملفات اختبار جديدة في مجموعة `unit`: خزنة النسخ · حزمة التصدير · ربط التعريب · مفاتيح قرارات المالك · مصدر تمرين الاستعادة · ختم إعادة البناء · توافق حرّاس الـCI · معاملة التدقيق).
 > **السجل**: **`logs/2026-11-27-wave8-npm-test.log`** => **والـSHA المقيس: `d5d3f7739426c39a43356a2c9dcca697ae774084`**.
 
 > **ما الذي دخل المستودع في هذه الجولة** (كل بند بحارسه الخاص):
 
 | # | البند | المخرج (موثَّق بملف) |
 |:-:|---|---|
-| ١ | ⭐ **مصالحة اللوحة مع الكود** (أين أرقامنا بالظبط) | ⭐ `docs/wave3/board-reconciliation/` — القدرات المبناة والمُسجَّلة ⭐ والقدرات الناقصة ⭐ والبنود المغلقة على المالك |
-| ٢ | ⭐ **`pf-25` تدقيق ترخيص الاعتماديات** | ⭐ `tools/dependency-license-check.ts` + `tests/tools/dependency-license.test.ts` + `docs/dependencies/LICENSE-POLICY.md` |
-| ٣ | ⭐ **`pf-32` توثيق الـAPI العام** | ⭐ `docs/api/openapi.yaml` + `tools/api-spec-drift.ts` + `tests/tools/api-spec-drift.test.ts` |
-| ٤ | ⭐ **`pf-27` اختبار الحِمل** | ⭐ `tools/wasl-load-test.ts` + `tests/tools/load-test.test.ts` + `docs/operations/LOAD-TEST-RUNBOOK.md` |
-| ٥ | ⭐ **`pf-24` مراجعة كود ثانية مستقلة** | ⭐ `docs/wave3/code-review/CODE-REVIEW-2.md` + `findings.json` |
-| ٦ | ⭐ **`pf-31` المناوبة والتشغيل** | ⭐ `docs/operations/ON-CALL-RUNBOOK-v2.md` + `tools/wasl-ops-check.ts` + `tests/tools/ops-check.test.ts` |
-| ٧ | ⭐ **`pf-28` أساس التعريب** | ⭐ `src/i18n/` + `tools/i18n-audit.ts` + `tests/tools/i18n.test.ts` + `docs/i18n/LOCALISATION-PLAN.md` |
-| ٨ | ⭐ **حارس الأرقام الظلّية** | ⭐ `tools/shadow_numbers_audit.py` + `tests/tools/shadow-numbers.test.ts` + `docs/wave3/shadow-numbers/` |
+| ١ | ⭐ **خزنة الأسرار داخل النسخ الاحتياطي** (بصمة لا نصّ · ٠٦٠٠ · رفض المسار داخل الشجرة) | ⭐ `tools/wasl-db-backup.ts` + `tests/tools/db-backup-vault.test.ts` + `docs/wave8/vault/Vault-Backup.md` |
+| ٢ | ⭐ **`ExportBundle` في توثيق الـAPI** (١٠ حقول · تصحيح سياسة الاحتفاظ) | ⭐ `docs/api/openapi.yaml` + `tests/tools/openapi-export-bundle.test.ts` + `docs/wave8/openapi/EXPORT-BUNDLE.md` |
+| ٣ | ⭐ **مولّد ربط التعريب بالواجهة** (ثلاث حركات · بلا تعديل يدوي) | ⭐ `proposed/wire-i18n-into-ui.py` + `tests/tools/i18n-wiring.test.ts` + `docs/wave8/i18n/WIRING.md` |
+| ٤ | ⭐ **مفاتيح قرارات المالك داخل الباقة** (موقّع/بانتظار + بصمة · بلا إغلاق بند) | ⭐ `tools/build-open-items.py` + `tools/build-owner-decision-pack.py` + `tests/tools/owner-decision-pack-keys.test.ts` + `docs/wave8/decisions/KEYS-IN-PACK.md` |
+| ٥ | ⭐ **مصدر تمرين الاستعادة** (قاعدة خِردة · لا نسخة من القاعدة الحيّة) | ⭐ `tests/server/foundation-backup.test.ts` + `tests/tools/restore-drill-source.test.ts` + `docs/wave8/backup/RESTORE-DRILL.md` |
+| ٦ | ⭐ **ختم إعادة البناء** (الموافقة الثانية · قائمة قواعد مقفلة · ستّة رموز خروج) | ⭐ `tools/wasl-db-rebuild.ts` + `tests/tools/db-rebuild-seal.test.ts` + `docs/wave8/operations/REBUILD-SEAL.md` |
+| ٧ | ⭐ **خطّ الـCI للحُرّاس** (٣٢ خطوة حرس · توافق السجلّ بالبايت) | ⭐ `proposed/.github/workflows/ci.yml` + `tests/tools/ci-guards-parity.test.ts` + `docs/wave8/ci/CI-GUARDS.md` |
+| ٨ | ⭐ **حدث التدقيق داخل معاملة الكتابة** (حارس جديد · أحد عشر موقعاً منفصلاً ⇒ صفر) | ⭐ `tools/audit-transaction-check.ts` + `tests/tools/audit-transaction-check.test.ts` + `docs/wave8/atomicity/AUDIT-TRANSACTION.md` |
 
-> **وما دخل من المشرف**: **استرجاع البيئة من الصفر** (المستودع من GitHub · PostgreSQL 15 · القاعدة `wasl_local` · الخدمة) => **وإعادة بناء `wave2-measure.sh` و`wave2-publish-v2.py`** => **وإثباتهم برحلة كاملة** => **وحزمة المالك في صفحة واحدة** => **ورقعة الـCI للحُرّاس الجدد**.
+> **وما دخل من المشرف**: **تطبيق رقعة حدث التدقيق على `server/api/server.ts`** => **فصار الحارس يخرج صفراً بدل أحد عشر موقعاً منفصلاً** => **وتقوية عقد خطة الذرّية** (فصار يرفض أي معاملة منفصلة) => **وإعادة توليد سجلّ الحرّاس** (٧٢ صفّاً · ٤٢ حارساً) => **وتصحيح التصريحات السبعة في أدلة التشغيل** (موافقتا إعادة البناء) => **وإضافة خطوة الحارس الجديد إلى خطّ الـCI**.
 
 > **ما الذي لم يتغيّر**: **الجاهزية 9/21** => **والتقدير 47% معتمداً (48% مقترحة)**
 => **والمجالات 66.2%** => **و`M75` BLOCKED** => **و`PHASE 05` لم يبدأ** => **وبلا شراء ولا نشر إنتاجي**
