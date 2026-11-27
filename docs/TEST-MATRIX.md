@@ -102,7 +102,7 @@ npm run e2e
 npm run test:all            # the four groups and the journey
 
 # the database from scratch
-npm run db:rebuild -- --yes # it refuses without --yes: the data is protected
+npm run db:rebuild -- --yes --allow-live # it refuses without BOTH consents: the data is protected
 
 # the backup
 npm run db:backup           # the encrypted artifact and its manifest
@@ -198,7 +198,7 @@ npm run db:restore -- <artifact file> --target <scratch database>
 | ⭐ 1 | `npm test` (the first run) | **724/724** · 0 fail · 0 skipped | `/tmp/p02-run1.log` |
 | ⭐ 2 | `npm test` (the repeat) | **724/724** · 0 fail · 0 skipped | `/tmp/p02-run2.log` |
 | ⭐ 3 | `npm run e2e` | **JOURNEY OK** (15/15) | `/tmp/p02-e2e.log` |
-| ⭐ 4 | `npm run db:rebuild -- --yes` | **EXIT=0** (5 migrations + 3 seeded companies) | `/tmp/p02-rebuild.log` |
+| ⭐ 4 | `npm run db:rebuild -- --yes` (the command of that round — since the wave eight it needs the second consent too: `--yes --allow-live`) | **EXIT=0** (5 migrations + 3 seeded companies) | `/tmp/p02-rebuild.log` |
 | ⭐ 5 | `npm run e2e` after the rebuild | **JOURNEY OK** | `/tmp/p02-e2e-after-rebuild.log` |
 | ⭐ 6 | `npm test` after the rebuild | **724/724** · 0 fail · 0 skipped | `/tmp/p02-test-after-rebuild.log` |
 | ⭐ 7 | `npm run test:unit` | **559/559** | `/tmp/p02-grp-unit.log` |

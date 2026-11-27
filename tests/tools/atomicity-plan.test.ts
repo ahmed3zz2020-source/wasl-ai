@@ -7,7 +7,9 @@
 //   ② ⭐⭐⭐ THE PLAN CARRIES THE CASES: every case has a line · a
 //      function · a count of the writes · a verdict · a fix;
 //   ③ ⭐⭐⭐ THE PLAN AGREES WITH THE GUARD: the numbers of the plan
-//      are the numbers of `tools/atomicity-guard.ts`;
+//      are the numbers of `tools/atomicity-guard.ts` · every function
+//      that writes has a case in the plan · and the repository holds
+//      NO event of the audit written in another transaction (w8-8);
 //   ④ ⭐⭐⭐ THE BOUNDARY IS FOUND: a scratch tree whose audit is
 //      written OUTSIDE the transaction of the write it records is
 //      reported as a `split-transaction` case;
@@ -27,6 +29,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { scanRoot } from '../../tools/atomicity-guard.ts';
 import { buildPlan, type AtomicityPlan } from '../../tools/atomicity-plan.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -123,7 +126,27 @@ test('⭐⭐⭐ the plan of the repository agrees with the guard', () => {
   assert.ok(plan.guard.writes > 0, 'the repository holds write statements');
   assert.equal(plan.guard.violations, 0);
   assert.equal(plan.generatedBy, 'tools/atomicity-plan.ts');
-  assert.ok(plan.cases.length >= plan.guard.writes - plan.guard.byVerdict.single);
+  // ⭐⭐⭐ THE COVERAGE IS EXACT (w8-8): every function that writes has
+  //   at least one case in the plan ⇒ ⇒ ⇒ and the number of the cases
+  //   of the guard is the number of the sites of the guard.
+  // ⭐⭐⭐ THE OLD PROXY WAS A COINCIDENCE: it compared the number of
+  //   the STATEMENTS with the number of the FUNCTIONS ⇒ ⇒ ⇒ and it
+  //   held only because the boundary cases of the wave six inflated
+  //   the count. The two assertions below are exact.
+  const report = scanRoot(REPO, ['server', 'src']);
+  const sitesWithWrites = report.sites.filter((site) => site.writes > 0).length;
+  const guardCases = plan.cases.filter((item) => item.source === 'guard').length;
+  assert.equal(guardCases, sitesWithWrites, 'every function that writes has a case in the plan');
+  assert.ok(plan.cases.length >= sitesWithWrites, 'the plan covers every site of the guard');
+  // ⭐⭐⭐ THE REPOSITORY HOLDS NO SPLIT TRANSACTION (w8-8): the event
+  //   of the audit is written INSIDE the transaction of the write it
+  //   records ⇒ ⇒ ⇒ and this assertion FAILED before the wave eight
+  //   (it reported eleven boundary cases).
+  assert.equal(
+    plan.byVerdict['split-transaction'] ?? 0,
+    0,
+    'no event of the audit is written in another transaction than the write it records',
+  );
   for (const item of plan.cases) {
     assert.ok(item.file.length > 0);
     assert.ok(item.line >= 1);

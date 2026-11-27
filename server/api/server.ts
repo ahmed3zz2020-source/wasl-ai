@@ -623,12 +623,34 @@ export class WaslApiServer {
     detail: Record<string, unknown>,
   ): Promise<void> {
     await UnitOfWork.run(this.#pool, tenantId, async (uow) => {
-      await uow.query(
-        `insert into audit_events (tenant_id, actor_id, session_id, operation, result, code, detail)
-         values ($1,$2,$3,$4,$5,$6,$7::jsonb)`,
-        [tenantId, actorId, sessionId, operation, result, code, JSON.stringify(detail)],
-      );
+      await this.#auditIn(uow, actorId, sessionId, operation, result, code, detail);
     });
+  }
+
+  /**
+   * ⭐⭐⭐ WAVE 8 (w8-8) — THE AUDIT INSIDE THE TRANSACTION OF THE WRITE.
+   * ⭐⭐ The same statement as `#audit`, but it writes through the unit
+   * ⭐⭐ of work of the caller ⇒ ⇒ ⇒ the event and the write it records
+   * ⭐⭐ commit together (or they roll back together).
+   * ⛔ The tenant is the one of the unit of work ⇒ ⇒ ⇒ never the one
+   * ⛔ that travelled with the event.
+   * ⭐⭐⭐ The proposal of this change is the one of the wave six ⇒ ⇒ ⇒
+   * ⭐⭐⭐ and the guard that measures it is `tools/audit-transaction-check.ts`.
+   */
+  async #auditIn(
+    uow: UnitOfWork,
+    actorId: string,
+    sessionId: string | null,
+    operation: string,
+    result: 'allowed' | 'denied',
+    code: string | null,
+    detail: Record<string, unknown>,
+  ): Promise<void> {
+    await uow.query(
+      `insert into audit_events (tenant_id, actor_id, session_id, operation, result, code, detail)
+       values ($1,$2,$3,$4,$5,$6,$7::jsonb)`,
+      [uow.tenantId, actorId, sessionId, operation, result, code, JSON.stringify(detail)],
+    );
   }
 
   // ------------------------------------------------------------ dispatch
@@ -1430,9 +1452,9 @@ export class WaslApiServer {
          returning id, display_name, data_class, created_at`,
         [id, context.session.tenantId, displayName, dataClass],
       );
+      await this.#auditIn(uow, context.session.actorId, context.session.sessionId, 'customer.create', 'allowed', null, { id });
       return result.rows[0] ?? null;
     });
-    await this.#audit(context.session.tenantId, context.session.actorId, context.session.sessionId, 'customer.create', 'allowed', null, { id });
     return { status: 201, body: { ok: true, customer: row } };
   }
 
@@ -1486,9 +1508,9 @@ export class WaslApiServer {
           }
           await persistBundle(uow, bundle);
         }
+        await this.#auditIn(uow, context.session.actorId, context.session.sessionId, 'conversation.create', 'allowed', null, { ref });
         return inserted.rows[0] ?? null;
       });
-      await this.#audit(context.session.tenantId, context.session.actorId, context.session.sessionId, 'conversation.create', 'allowed', null, { ref });
       return { status: 201, body: { ok: true, conversation: created } };
     } catch (error) {
       // ⭐ A rejection by the core is a business answer, not a broken
@@ -1588,9 +1610,9 @@ export class WaslApiServer {
           throw new Error(`message_${outbound.status}`);
         }
         await persistBundle(uow, bundle);
+        await this.#auditIn(uow, context.session.actorId, context.session.sessionId, 'conversation.write', 'allowed', null, { target: ref });
         return { inbound: inbound.message, outbound: outbound.status === 'accepted' ? outbound.message : null };
       });
-      await this.#audit(context.session.tenantId, context.session.actorId, context.session.sessionId, 'conversation.write', 'allowed', null, { target: ref });
       return {
         status: 201,
         body: {
@@ -1692,9 +1714,9 @@ export class WaslApiServer {
           { reason: asString(body['reason']) ?? '', ...(memory ? { expectedVersion: memory.version } : {}) },
         );
         await persistBundle(uow, bundle);
+        await this.#auditIn(uow, context.session.actorId, context.session.sessionId, 'conversation.state.update', 'allowed', null, { target: ref, to });
         return updated;
       });
-      await this.#audit(context.session.tenantId, context.session.actorId, context.session.sessionId, 'conversation.state.update', 'allowed', null, { target: ref, to });
       return { status: 200, body: { ok: true, conversation: view } };
     } catch (error) {
       // ⭐ A rejection by the core is a business answer, not a broken
@@ -1767,9 +1789,9 @@ export class WaslApiServer {
           { reason: asString(body['reason']) ?? '' },
         );
         await persistBundle(uow, bundle);
+        await this.#auditIn(uow, context.session.actorId, context.session.sessionId, 'conversation.assign', 'allowed', null, { target: ref, assignee });
         return updated;
       });
-      await this.#audit(context.session.tenantId, context.session.actorId, context.session.sessionId, 'conversation.assign', 'allowed', null, { target: ref, assignee });
       return { status: 200, body: { ok: true, conversation: view } };
     } catch (error) {
       // ⭐ A rejection by the core is a business answer, not a broken
@@ -2217,18 +2239,10 @@ export class WaslApiServer {
             asString(body['reason']) ?? 'the ticket was created',
           ],
         );
+        await this.#auditIn(uow, context.session.actorId, context.session.sessionId, 'ticket.create', 'allowed', null, { ref });
         const row = await readTicket(uow, context.session.tenantId, ref, this.#ticketScope(context));
         return { row, created: true };
       });
-      await this.#audit(
-        context.session.tenantId,
-        context.session.actorId,
-        context.session.sessionId,
-        'ticket.create',
-        'allowed',
-        null,
-        { ref },
-      );
       return {
         status: created.created ? 201 : 200,
         body: { ok: true, ticket: created.row, created: created.created },
@@ -2425,6 +2439,7 @@ export class WaslApiServer {
             asString(body['reason']) ?? 'the ticket was changed',
           ],
         );
+        await this.#auditIn(uow, context.session.actorId, context.session.sessionId, operation, 'allowed', null, { ref });
         const row = await readTicket(uow, context.session.tenantId, ref, this.#ticketScope(context));
         return { kind: 'ok' as const, row };
       });
@@ -2466,15 +2481,6 @@ export class WaslApiServer {
           body: { ok: false, error: { code: 'subject_invalid', message: 'the subject is not valid' } },
         };
       }
-      await this.#audit(
-        context.session.tenantId,
-        context.session.actorId,
-        context.session.sessionId,
-        operation,
-        'allowed',
-        null,
-        { ref },
-      );
       return { status: 200, body: { ok: true, ticket: outcome.row } };
     } catch (error) {
       if (error instanceof TicketStateError) {
@@ -2728,9 +2734,13 @@ export class WaslApiServer {
       };
     }
 
-    const outcome = await UnitOfWork.run(this.#pool, context.session.tenantId, (uow) =>
-      updateCustomer(uow, context.session.tenantId, customerId, patch),
-    );
+    const outcome = await UnitOfWork.run(this.#pool, context.session.tenantId, async (uow) => {
+      const written = await updateCustomer(uow, context.session.tenantId, customerId, patch);
+      if (written.status === 'updated') {
+        await this.#auditIn(uow, context.session.actorId, context.session.sessionId, 'crm.customer.update', 'allowed', null, { target: customerId, fields: changed });
+      }
+      return written;
+    });
     if (outcome.status === 'not_found') {
       await this.#audit(
         context.session.tenantId,
@@ -2773,15 +2783,6 @@ export class WaslApiServer {
         },
       };
     }
-    await this.#audit(
-      context.session.tenantId,
-      context.session.actorId,
-      context.session.sessionId,
-      'crm.customer.update',
-      'allowed',
-      null,
-      { target: customerId, fields: changed },
-    );
     return { status: 200, body: { ok: true, customer: outcome.customer, changed: changed } };
   }
 
@@ -3005,17 +3006,9 @@ export class WaslApiServer {
           throw new Error(`message_${outcome.status}`);
         }
         await persistBundle(uow, bundle);
+        await this.#auditIn(uow, context.session.actorId, context.session.sessionId, 'inbox.reply', 'allowed', null, { target: ref });
         return outcome.message;
       });
-      await this.#audit(
-        context.session.tenantId,
-        context.session.actorId,
-        context.session.sessionId,
-        'inbox.reply',
-        'allowed',
-        null,
-        { target: ref },
-      );
       return { status: 201, body: { ok: true, message: stored, sent: false } };
     } catch (error) {
       if (shouldInvalidate(error)) this.#invalidate(context.session.tenantId);
@@ -3065,14 +3058,15 @@ export class WaslApiServer {
       return { status: 403, body: { ok: false, error: { code: decision.code, message: decision.reason } } };
     }
     const body = asRecord(parseJson(await readBody(req)));
-    const policy = await UnitOfWork.run(this.#pool, context.session.tenantId, async (uow) =>
-      upsertRetentionPolicy(uow, context.session.tenantId, {
+    const policy = await UnitOfWork.run(this.#pool, context.session.tenantId, async (uow) => {
+      const written = await upsertRetentionPolicy(uow, context.session.tenantId, {
         dataClass: asString(body['data_class']) as DataClass,
         retentionDays: Number(body['retention_days'] ?? 0),
         onCancel: body['on_cancel'] === 'delete' ? 'delete' : 'retain',
-      }),
-    );
-    await this.#audit(context.session.tenantId, context.session.actorId, context.session.sessionId, 'retention.write', 'allowed', null, { data_class: policy.dataClass });
+      });
+      await this.#auditIn(uow, context.session.actorId, context.session.sessionId, 'retention.write', 'allowed', null, { data_class: written.dataClass });
+      return written;
+    });
     return { status: 200, body: { ok: true, policy } };
   }
 
@@ -3095,10 +3089,11 @@ export class WaslApiServer {
     }
     const body = asRecord(parseJson(await readBody(req)));
     const scope = asString(body['scope']) ?? 'tenant_data';
-    const preview = await UnitOfWork.run(this.#pool, context.session.tenantId, (uow) =>
-      previewDeletion(uow, context.session.tenantId, context.session.actorId, scope),
-    );
-    await this.#audit(context.session.tenantId, context.session.actorId, context.session.sessionId, 'privacy.delete.preview', 'allowed', null, { scope });
+    const preview = await UnitOfWork.run(this.#pool, context.session.tenantId, async (uow) => {
+      const counted = await previewDeletion(uow, context.session.tenantId, context.session.actorId, scope);
+      await this.#auditIn(uow, context.session.actorId, context.session.sessionId, 'privacy.delete.preview', 'allowed', null, { scope });
+      return counted;
+    });
     return { status: 200, body: { ok: true, preview } };
   }
 

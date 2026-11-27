@@ -8,11 +8,11 @@
     "documented"
   ],
   "counts": {
-    "rows": 71,
-    "guards": 40,
-    "tools": 31,
-    "needsDatabase": 18,
-    "runnable": 31,
+    "rows": 72,
+    "guards": 42,
+    "tools": 30,
+    "needsDatabase": 17,
+    "runnable": 32,
     "skipped": 40
   },
   "guards": [
@@ -137,6 +137,31 @@
       "autoRun": "skipped",
       "skipReason": "writes the repository",
       "skipLabel": "يكتب في المستودع"
+    },
+    {
+      "id": "audit-transaction-check",
+      "name": "audit-transaction-check.ts",
+      "path": "tools/audit-transaction-check.ts",
+      "kind": "guard",
+      "packageScripts": [],
+      "protects": "It reads every `.ts` file of `server/` and of `src/` and it finds EVERY PLACE THAT WRITES AN AUDIT EVENT. For each one it answers ONE question:  IS THE EVENT WRITTEN IN THE SAME TRANSACTION AS THE WRITE  THAT IT DOCUMENTS?",
+      "blocks": "at least one event is written in ANOTHER transaction",
+      "needsDatabase": false,
+      "databaseEvidence": "a static read of the files",
+      "writesRepo": "never",
+      "requiresArgs": false,
+      "needsNetwork": false,
+      "runsDynamicProgram": false,
+      "produces": "نص و`--json` · رمز الخروج",
+      "runCommand": "node --experimental-strip-types tools/audit-transaction-check.ts --root <repo>",
+      "discovery": [
+        "documented",
+        "name-signature"
+      ],
+      "exitContract": true,
+      "autoRun": "yes",
+      "skipReason": "",
+      "skipLabel": ""
     },
     {
       "id": "audit_docs",
@@ -1125,14 +1150,14 @@
       "id": "wasl-db-rebuild",
       "name": "wasl-db-rebuild.ts",
       "path": "tools/wasl-db-rebuild.ts",
-      "kind": "tool",
+      "kind": "guard",
       "packageScripts": [
         "db:rebuild"
       ],
       "protects": "WASL AI — FOUNDATION BUILD 02 — PHASE 01 — rebuild from zero WAVE 05 (w5-4): the rebuild of the live database is explicit  The proof that the environment can be rebuilt from nothing:",
       "blocks": "رمز الخروج 1 — الحارس وجد عيباً واحداً على الأقل",
-      "needsDatabase": true,
-      "databaseEvidence": "server/db",
+      "needsDatabase": false,
+      "databaseEvidence": "a static read of the files",
       "writesRepo": "always",
       "requiresArgs": false,
       "needsNetwork": false,
@@ -1143,10 +1168,10 @@
         "documented",
         "package-script"
       ],
-      "exitContract": false,
+      "exitContract": true,
       "autoRun": "skipped",
-      "skipReason": "needs a live database or service (server/db)",
-      "skipLabel": "يحتاج قاعدة بيانات حيّة أو خدمة (server/db)"
+      "skipReason": "writes the repository",
+      "skipLabel": "يكتب في المستودع"
     },
     {
       "id": "wasl-db-restore",
