@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "levels": {
+    "warn": "warning"
+  },
+  "events": {
+    "login_failed": "severe"
+  }
+}

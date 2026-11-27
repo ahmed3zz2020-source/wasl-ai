@@ -52,7 +52,7 @@
       </div>
     </header>
 
-    <p class="notice" id="login-notice" hidden></p>
+    <p class="notice" id="login-notice" hidden role="status" aria-live="polite"></p>
 
     <!-- ⭐⭐⭐ M-120: the banner of the loss of the connection. -->
     <p class="notice offline" id="offline-banner" hidden role="status" aria-live="polite">
@@ -81,13 +81,13 @@
       <div class="panes">
         <section class="pane list" aria-label="قائمة العملاء">
           <header class="pane-head">
-            <h2>العملاء</h2>
+            <h2 id="customer-list-heading">العملاء</h2>
             <span class="counter" id="list-counter"></span>
           </header>
           <div class="state-box" id="list-loading" hidden>
             <span class="spinner" aria-hidden="true"></span> جارٍ تحميل العملاء…
           </div>
-          <div class="state-box error" id="list-error" hidden>
+          <div class="state-box error" id="list-error" hidden role="alert">
             <span id="list-error-text"></span>
             <button class="ghost" id="btn-retry" type="button">أعد المحاولة</button>
           </div>
@@ -97,7 +97,7 @@
             <span id="list-empty-text">غيّر البحث لترى المزيد.</span>
             <button class="ghost" id="btn-clear-filters" type="button" hidden>امسح البحث</button>
           </div>
-          <ul class="customers" id="customer-list"></ul>
+          <ul class="customers" id="customer-list" role="listbox" aria-labelledby="customer-list-heading"></ul>
           <nav class="pagination" id="pagination" aria-label="صفحات العملاء" hidden>
             <button class="ghost" id="btn-prev" type="button">السابق</button>
             <span class="page-label" id="page-label"></span>
@@ -120,7 +120,7 @@
               </div>
             </header>
 
-            <div class="state-box error" id="profile-error" hidden></div>
+            <div class="state-box error" id="profile-error" hidden role="alert"></div>
 
             <dl class="facts" id="profile-facts"></dl>
 

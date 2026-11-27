@@ -52,7 +52,7 @@
       </div>
     </header>
 
-    <p class="notice" id="login-notice" hidden></p>
+    <p class="notice" id="login-notice" hidden role="status" aria-live="polite"></p>
 
     <!-- ⭐⭐⭐ M-125: the banner of the loss of the connection. -->
     <p class="notice offline" id="offline-banner" hidden role="status" aria-live="polite">
@@ -93,18 +93,18 @@
       <div class="panes">
         <section class="pane list" aria-label="قائمة المحادثات">
           <header class="pane-head">
-            <h2>المحادثات</h2>
+            <h2 id="conversation-list-heading">المحادثات</h2>
             <span class="counter" id="list-counter"></span>
           </header>
           <div class="state-box" id="list-loading" hidden>
             <span class="spinner" aria-hidden="true"></span> جارٍ تحميل المحادثات…
           </div>
-          <div class="state-box error" id="list-error" hidden></div>
+          <div class="state-box error" id="list-error" hidden role="alert"></div>
           <div class="state-box" id="list-empty" hidden>
             <strong>لا توجد محادثات.</strong>
             <span>غيّر البحث أو التصفية لترى المزيد.</span>
           </div>
-          <ul class="conversations" id="conversation-list"></ul>
+          <ul class="conversations" id="conversation-list" role="listbox" aria-labelledby="conversation-list-heading"></ul>
           <!-- ⭐⭐ M-78: the pages are real ⇒ no conversation disappears. -->
           <nav class="pagination" id="pagination" aria-label="صفحات المحادثات" hidden>
             <button class="ghost" id="btn-prev" type="button">السابق</button>
@@ -149,7 +149,7 @@
               </label>
             </div>
 
-            <div class="state-box error" id="thread-error" hidden></div>
+            <div class="state-box error" id="thread-error" hidden role="alert"></div>
 
             <ol class="messages" id="messages"></ol>
 

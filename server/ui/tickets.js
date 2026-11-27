@@ -413,10 +413,17 @@ function renderTickets() {
   for (const ticket of state.tickets) {
     const item = document.createElement('li');
     item.className = 'ticket';
-    if (state.selected && state.selected.ref === ticket.ref) {
+    const isSelected = Boolean(state.selected && state.selected.ref === ticket.ref);
+    if (isSelected) {
       item.classList.add('active');
     }
     item.dataset.ref = ticket.ref;
+    // ⭐⭐ wave7/a11y: the row is an option of the listbox of the page ⇒
+    // ⭐⭐ the keyboard reaches it (WCAG 2.1.1) and the screen reader
+    // ⭐⭐ says what is selected (WCAG 4.1.2) ⇒ the text does not change.
+    item.setAttribute('role', 'option');
+    item.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+    item.tabIndex = 0;
 
     const top = document.createElement('div');
     top.className = 'row-top';
@@ -481,6 +488,15 @@ function renderTickets() {
     }
 
     item.addEventListener('click', () => openTicket(ticket.ref));
+    // ⭐⭐ wave7/a11y: Enter and Space do what the click does ⇒ the row
+    // ⭐⭐ opens with the keyboard (WCAG 2.1.1) and the click stays as it is.
+    // ⭐⭐ the button of the assignment keeps its own keys (`event.target`).
+    item.addEventListener('keydown', (event) => {
+      if (event.target !== item) return;
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      openTicket(ticket.ref);
+    });
     list.appendChild(item);
   }
 }

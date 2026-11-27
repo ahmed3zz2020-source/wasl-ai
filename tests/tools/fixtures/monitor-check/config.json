@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "levels": {
+    "info": "normal",
+    "warn": "warning",
+    "error": "critical"
+  },
+  "events": {
+    "login_failed": "critical",
+    "login_platform_saturated": "warning"
+  },
+  "duration_ms": {
+    "warning": 500,
+    "critical": 2000
+  }
+}

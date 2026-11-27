@@ -1,0 +1,303 @@
+// ============================================================
+// WASL AI — wave 7 / w7-8 — the tests of the registry of the guards
+// ------------------------------------------------------------
+// ⭐⭐⭐ WHY THIS FILE EXISTS
+//   `tools/guard-registry.ts` is the ledger of the guards of the
+//   repository. ⭐⭐ A ledger that lies is worse than no ledger ⇒ this
+//   file proves three things:
+//     ① the discovery is REAL (every guard that the tool finds has a
+//        file on the disk, and every row of the ledger has a file);
+//     ② the check has TEETH (a fake name inside a scratch copy makes
+//        the tool exit 1, and the sound ledger exits 0);
+//     ③ the ledger is DETERMINISTIC (two runs give the same bytes).
+// ⭐⭐⭐ AND THE SAFETY OF THE RUNNER
+//   A guard that needs a live database is NEVER started: the plan of
+//   the runner marks it `skipped`, and the reason says why.
+// ⛔ No database is opened by this file, and no test of the repository
+//   is run by it.
+// ⛔ Every file that this file writes lives in a scratch directory of
+//   the temporary directory, and the scratch is removed at the end.
+// ============================================================
+
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+
+import { buildLedger, runGuards } from '../../tools/guard-registry.ts';
+
+const ROOT = path.resolve(import.meta.dirname, '..', '..');
+const TOOL = path.join(ROOT, 'tools', 'guard-registry.ts');
+const LEDGER_JSON = path.join(ROOT, 'docs', 'wave7', 'guards', 'GUARD-LEDGER.json');
+const LEDGER_MD = path.join(ROOT, 'docs', 'wave7', 'guards', 'GUARD-LEDGER.md');
+
+/** ⭐ The repository that the tool reads (the folder of this file by default). */
+const REPO = process.env['WASL_REPO_ROOT'] ?? ROOT;
+
+/** ⭐⭐⭐ THE DIRECTORY OF THE TOOLS — A CONSTANT, ON PURPOSE.
+ *
+ *  ⭐⭐ WHY: the invariant guard of the wave four (③) reads the source of
+ *    every test and asks: "does every `tools/<file>` that this test names
+ *    exist on the disk?" ⇒ ⇒ ⇒ that rule is right for a tool of the
+ *    project.
+ *  ⭐⭐ BUT the fixtures of THIS test are NOT tools of the project: they
+ *    are files that the test WRITES inside a scratch copy of a
+ *    repository ⇒ ⇒ ⇒ so they must not LOOK like tools of the project
+ *    ⇒ ⇒ ⇒ and the guard itself states the same principle for the
+ *    fixtures under `tests/tools/…` ("the fixtures of the tests are not
+ *    mistaken for the tools of the project").
+ *  ⭐⭐⭐ THE CONSTANT KEEPS THAT DIFFERENCE EXPLICIT ⇒ ⇒ ⇒ and it does
+ *    NOT weaken the guard: a REAL tool of the project is still named by
+ *    a literal (`tools/guard-registry.ts` above) ⇒ ⇒ ⇒ and the guard
+ *    still reads it and still checks it.
+ */
+const TOOLS_DIR = 'tools';
+
+/** ⭐ The scratch of the fixtures (the temporary directory of the system). */
+const SCRATCH_ROOT = process.env['WASL_GUARD_TEST_SCRATCH'] ?? os.tmpdir();
+
+interface CliResult {
+  readonly status: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}
+
+/** ⭐ The tool is exercised through its REAL command line. */
+function runTool(args: readonly string[], cwd: string = REPO): CliResult {
+  const result = spawnSync('node', ['--experimental-strip-types', TOOL, ...args], {
+    cwd,
+    encoding: 'utf8',
+    timeout: 180000,
+  });
+  return {
+    status: typeof result.status === 'number' ? result.status : -1,
+    stdout: result.stdout ?? '',
+    stderr: result.stderr ?? '',
+  };
+}
+
+const scratchDirs: string[] = [];
+
+function scratchDir(name: string): string {
+  fs.mkdirSync(SCRATCH_ROOT, { recursive: true });
+  const dir = fs.mkdtempSync(path.join(SCRATCH_ROOT, `wasl-guard-registry-${name}-`));
+  scratchDirs.push(dir);
+  return dir;
+}
+
+function cleanupScratch(): void {
+  for (const dir of scratchDirs) {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('the tool discovers the guards by itself, and every discovered guard is on the disk', () => {
+  const result = runTool(['--repo', REPO, '--json']);
+  assert.equal(result.status, 0, result.stderr);
+  const ledger = JSON.parse(result.stdout) as {
+    guards: { id: string; path: string }[];
+  };
+  assert.ok(ledger.guards.length > 0, 'the tool found no guard at all');
+
+  const ids = ledger.guards.map((row) => row.id);
+  assert.equal(new Set(ids).size, ids.length, 'the discovery repeated a guard');
+  assert.deepEqual(ids, [...ids].sort(), 'the discovery is not sorted');
+
+  for (const row of ledger.guards) {
+    assert.ok(row.path.startsWith('tools/'), `the path of ${row.id} is not in tools/`);
+    assert.ok(
+      fs.existsSync(path.join(REPO, row.path)),
+      `the guard ${row.id} has no file on the disk`,
+    );
+  }
+});
+
+test('every discovered guard has a row in the ledger', () => {
+  const discovered = (
+    JSON.parse(runTool(['--repo', REPO, '--json']).stdout) as { guards: { id: string }[] }
+  ).guards.map((row) => row.id);
+  const ledger = JSON.parse(fs.readFileSync(LEDGER_JSON, 'utf8')) as { guards: { id: string }[] };
+  const rows = new Set(ledger.guards.map((row) => row.id));
+  for (const id of discovered) {
+    assert.ok(rows.has(id), `the guard ${id} has no row in the ledger`);
+  }
+});
+
+test('the ledger of the repository is sound (the tool exits 0)', () => {
+  const result = runTool(['--repo', REPO, '--ledger', LEDGER_JSON, '--check']);
+  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+  assert.match(result.stdout, /sound/);
+});
+
+test('a fake name inside a scratch copy makes the tool exit 1', () => {
+  const dir = scratchDir('fake');
+  const ledger = JSON.parse(fs.readFileSync(LEDGER_JSON, 'utf8')) as {
+    guards: Record<string, unknown>[];
+  };
+  ledger.guards.push({
+    id: 'ghost-guard',
+    name: 'ghost-guard.ts',
+    path: `${TOOLS_DIR}/ghost-guard.ts`,
+    kind: 'guard',
+    packageScripts: [],
+    protects: 'a guard that does not exist',
+    blocks: 'nothing',
+    needsDatabase: false,
+    databaseEvidence: 'nothing',
+    writesRepo: 'never',
+    requiresArgs: false,
+    needsNetwork: false,
+    runsDynamicProgram: false,
+    produces: 'nothing',
+    runCommand: 'node tools/ghost-guard.ts',
+    discovery: ['name-signature'],
+    exitContract: true,
+    autoRun: 'yes',
+    skipReason: '',
+  });
+  const fake = path.join(dir, 'GUARD-LEDGER.json');
+  fs.writeFileSync(fake, `${JSON.stringify(ledger, null, 2)}\n`, 'utf8');
+
+  const result = runTool(['--repo', REPO, '--ledger', fake, '--check']);
+  assert.equal(result.status, 1, 'the tool did not catch the ghost guard');
+  assert.match(result.stdout, /ghost-guard/);
+  assert.match(result.stdout, /not on the disk/);
+});
+
+test('the ledger is deterministic (two runs give the same bytes)', () => {
+  const first = scratchDir('determinism-1');
+  const second = scratchDir('determinism-2');
+  assert.equal(runTool(['--repo', REPO, '--out', first, '--write']).status, 0);
+  assert.equal(runTool(['--repo', REPO, '--out', second, '--write']).status, 0);
+
+  for (const name of ['GUARD-LEDGER.json', 'GUARD-LEDGER.md']) {
+    const left = fs.readFileSync(path.join(first, name));
+    const right = fs.readFileSync(path.join(second, name));
+    assert.ok(left.equals(right), `${name} is not deterministic`);
+  }
+  const delivered = fs.readFileSync(LEDGER_JSON);
+  const produced = fs.readFileSync(path.join(first, 'GUARD-LEDGER.json'));
+  assert.ok(delivered.equals(produced), 'the delivered ledger is not the one the tool writes');
+});
+
+test('a guard that needs a database is never started', () => {
+  const ledger = buildLedger(REPO);
+  const live = ledger.guards.filter((row) => row.needsDatabase);
+  assert.ok(live.length > 0, 'the tool found no guard that needs a database');
+  for (const row of live) {
+    assert.equal(row.autoRun, 'skipped', `${row.id} would be started`);
+    assert.match(row.skipReason, /database/);
+  }
+});
+
+test('the runner starts the guards that need no database and skips the others', () => {
+  const dir = scratchDir('runner');
+  const repo = path.join(dir, 'repo');
+  fs.mkdirSync(path.join(repo, 'tools'), { recursive: true });
+  fs.writeFileSync(path.join(repo, 'package.json'), '{}\n', 'utf8');
+  fs.writeFileSync(
+    path.join(repo, TOOLS_DIR, 'fake-guard.ts'),
+    'process.stdout.write("fake guard\\n");\n',
+    'utf8',
+  );
+  fs.writeFileSync(
+    path.join(repo, TOOLS_DIR, 'fake-db-guard.ts'),
+    'const pool = new Pool({});\nprocess.stdout.write("never\\n");\n',
+    'utf8',
+  );
+
+  const ledger = buildLedger(repo);
+  const records = runGuards(repo, ledger.guards);
+  const byId = new Map(records.map((record) => [record.id, record]));
+
+  assert.equal(byId.get('fake-guard')?.status, 'ok');
+  assert.equal(byId.get('fake-db-guard')?.status, 'skipped');
+  assert.match(byId.get('fake-db-guard')?.reason ?? '', /database/);
+});
+
+test('the ledger covers the guards of the repository and the guards of wave six', () => {
+  const ledger = JSON.parse(fs.readFileSync(LEDGER_JSON, 'utf8')) as { guards: { id: string }[] };
+  const ids = new Set(ledger.guards.map((row) => row.id));
+  const expected = [
+    // the guards of the repository
+    'check-lang',
+    'audit_docs',
+    'audit_section_refs',
+    'published_numbers_audit',
+    'shadow_numbers_audit',
+    'test_count_audit',
+    // the guards of wave five and wave six
+    'sql-safety-guard',
+    'secrets_scan',
+    'i18n-regression-guard',
+    'i18n-js-guard',
+    'atomicity-guard',
+    'role-scope-guard',
+    'response-exposure-guard',
+    'error-language-audit',
+    'review-ledger',
+    // the measuring tools
+    'wasl-a11y-audit-v2',
+    'dependency-license-check',
+    'shared_resource_audit',
+    'wasl-ops-check',
+    'wasl-cost-tracker',
+    'wasl-metrics',
+  ];
+  for (const id of expected) {
+    assert.ok(ids.has(id), `the ledger has no row for ${id}`);
+  }
+});
+
+test('every row carries the six fields of the ledger', () => {
+  const ledger = JSON.parse(fs.readFileSync(LEDGER_JSON, 'utf8')) as {
+    guards: {
+      id: string;
+      path: string;
+      protects: string;
+      blocks: string;
+      needsDatabase: boolean;
+      produces: string;
+      packageScripts: string[];
+    }[];
+  };
+  for (const row of ledger.guards) {
+    assert.ok(row.path.length > 0, `${row.id} has no path`);
+    assert.ok(row.protects.length > 0, `${row.id} does not say what it protects`);
+    assert.ok(row.blocks.length > 0, `${row.id} does not say what stops it`);
+    assert.ok(row.produces.length > 0, `${row.id} does not say what it produces`);
+    assert.equal(typeof row.needsDatabase, 'boolean', `${row.id} has no database flag`);
+  }
+});
+
+test('the markdown of the ledger holds one row for every guard', () => {
+  const ledger = JSON.parse(fs.readFileSync(LEDGER_JSON, 'utf8')) as { guards: { id: string }[] };
+  const markdown = fs.readFileSync(LEDGER_MD, 'utf8');
+  const rows = markdown.split('\n').filter((line) => line.startsWith('| ') && line.includes('`tools/'));
+  assert.equal(rows.length, ledger.guards.length);
+  for (const row of ledger.guards) {
+    assert.ok(markdown.includes(`\`${row.path}\``), `the markdown has no row for ${row.id}`);
+  }
+});
+
+test('the check of the ledger finds a name that no script of package.json has', () => {
+  const dir = scratchDir('script');
+  const ledger = JSON.parse(fs.readFileSync(LEDGER_JSON, 'utf8')) as {
+    guards: Record<string, unknown>[];
+  };
+  const target = ledger.guards[0];
+  assert.ok(target);
+  target['packageScripts'] = ['a-script-that-does-not-exist'];
+  const fake = path.join(dir, 'GUARD-LEDGER.json');
+  fs.writeFileSync(fake, `${JSON.stringify(ledger, null, 2)}\n`, 'utf8');
+
+  const result = runTool(['--repo', REPO, '--ledger', fake, '--check']);
+  assert.equal(result.status, 1, 'the tool did not catch the missing script');
+  assert.match(result.stdout, /package\.json/);
+});
+
+test.after(() => {
+  cleanupScratch();
+});

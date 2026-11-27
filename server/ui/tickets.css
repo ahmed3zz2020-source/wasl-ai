@@ -17,11 +17,11 @@
   --line: #e2e7ef;
   --line-strong: #cbd5e1;
   --text: #16202e;
-  --text-muted: #66748a;
+  --text-muted: #5d6a7e;
   --accent: #0f766e;
   --accent-soft: #d6f2ee;
   --accent-ink: #0b544e;
-  --warn: #b45309;
+  --warn: #b25209;
   --warn-soft: #fdf0d5;
   --danger: #b42318;
   --danger-soft: #fde4e2;
@@ -901,7 +901,7 @@ li.ticket .meta {
   flex-wrap: wrap;
   margin-top: 6px;
   font-size: 0.82rem;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 /* ⭐⭐ The badge of the priority (the state badge has its own colors). */
@@ -913,7 +913,7 @@ li.ticket .meta {
   font-size: 0.75rem;
   border: 1px solid var(--line);
   background: var(--surface-2);
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .priority-badge[data-priority="high"] {
@@ -970,7 +970,7 @@ li.activity .meta {
   flex-wrap: wrap;
   margin-top: 4px;
   font-size: 0.8rem;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 /* ⭐⭐ The form of the creation (below the panes). */

@@ -678,10 +678,17 @@ function renderConversations() {
   for (const conversation of state.conversations) {
     const item = document.createElement('li');
     item.className = 'conversation';
-    if (state.selected && state.selected.ref === conversation.ref) {
+    const isSelected = Boolean(state.selected && state.selected.ref === conversation.ref);
+    if (isSelected) {
       item.classList.add('active');
     }
     item.dataset.ref = conversation.ref;
+    // ⭐⭐ wave7/a11y: the row is an option of the listbox of the page ⇒
+    // ⭐⭐ the keyboard reaches it (WCAG 2.1.1) and the screen reader
+    // ⭐⭐ says what is selected (WCAG 4.1.2) ⇒ the text does not change.
+    item.setAttribute('role', 'option');
+    item.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+    item.tabIndex = 0;
 
     const top = document.createElement('div');
     top.className = 'row-top';
@@ -714,6 +721,14 @@ function renderConversations() {
     item.appendChild(preview);
     item.appendChild(meta);
     item.addEventListener('click', () => openConversation(conversation.ref));
+    // ⭐⭐ wave7/a11y: Enter and Space do what the click does ⇒ the row
+    // ⭐⭐ opens with the keyboard (WCAG 2.1.1) and the click stays as it is.
+    item.addEventListener('keydown', (event) => {
+      if (event.target !== item) return;
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      openConversation(conversation.ref);
+    });
     list.appendChild(item);
   }
 }
