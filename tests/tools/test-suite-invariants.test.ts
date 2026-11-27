@@ -22,6 +22,10 @@
 //      namespace share the same rows of the database ⇒ ⇒ ⇒ and the
 //      detector finds the collision (the fixture proves it) ⇒ ⇒ ⇒ and
 //      the report names the collision that the audit found.
+//   ⑦ ⭐⭐⭐ THE FOLDER OF THE TOOLS IS THE ONE OF THE ROOT: a folder
+//      that is named `tools` and that lives INSIDE another folder is
+//      NOT the folder of the tools ⇒ ⇒ ⇒ and the detector proves both
+//      directions (the fixture of ⑦ proves it).
 //
 // ⛔ NO DATABASE, NO SERVER, NO NETWORK.
 //   ⭐ The whole file reads files ⇒ ⇒ ⇒ it can run while the
@@ -119,11 +123,57 @@ const STATIC_IMPORT = /^\s*(?:import|export)\b[^\n]*?\bfrom\s*['"]([^'"]+)['"]/g
 /** ⭐⭐ A dynamic import of the form `import('...')`. */
 const DYNAMIC_IMPORT = /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
 
-/** ⭐⭐ A join of the shape `join(ROOT, 'tools', 'name.ts')`. */
-const JOIN_TOOLS = /join\([^)]*?['"]tools['"]\s*,\s*['"]([^'"]+)['"]/g;
+/**
+* ⭐⭐ A call of the shape `join(<base>, <segment>, …)`.
+* ⭐⭐ WHY THE WHOLE CALL: the rule must know WHICH folder the segment
+* `tools` belongs to ⇒ ⇒ ⇒ and the folder that comes BEFORE it decides
+* the question ⇒ ⇒ ⇒ and `join(root, 'tests', 'tools', 'x.ts')` is the
+* folder of the tests ⇒ ⇒ ⇒ and NOT the folder of the tools of the root.
+*/
+const JOIN_CALL = /\bjoin\(([^()]*)\)/g;
 
 /** ⭐⭐ A plain string that STARTS with `tools/`. */
 const TOOLS_STRING = /['"](tools\/[^'"]+)['"]/g;
+
+/**
+* ⭐⭐ Splits the arguments of a call into their parts.
+* ⭐⭐ A quoted string KEEPS its quotes ⇒ ⇒ ⇒ and the caller sees the
+* shape of every part ⇒ ⇒ ⇒ and a part that is not a string is not a
+* path segment.
+*/
+function splitArguments(list: string): string[] {
+  const parts: string[] = [];
+  let current = '';
+  let quote = '';
+  for (const character of list) {
+    if (quote) {
+      current += character;
+      if (character === quote) quote = '';
+      continue;
+    }
+    if (character === "'" || character === '"') {
+      quote = character;
+      current += character;
+      continue;
+    }
+    if (character === ',') {
+      parts.push(current.trim());
+      current = '';
+      continue;
+    }
+    current += character;
+  }
+  if (current.trim() !== '') parts.push(current.trim());
+  return parts;
+}
+
+/** ⭐⭐ The value of a part (null when the part is not a quoted string). */
+function quotedValue(part: string): string | null {
+  const first = part[0];
+  if (first !== "'" && first !== '"') return null;
+  if (part.length < 2 || part[part.length - 1] !== first) return null;
+  return part.slice(1, -1);
+}
 
 const TOOL_EXTENSIONS = ['.ts', '.py', '.mjs', '.js'];
 
@@ -232,9 +282,19 @@ function toolsUsedBy(root: string, file: string): string[] {
     }
   }
 
-  for (const match of text.matchAll(JOIN_TOOLS)) {
-    const name = match[1] ?? '';
-    if (isToolName(name)) used.add(`tools/${name}`);
+  // ⭐⭐ THE FOLDER OF THE TOOLS MUST BE THE ONE OF THE ROOT.
+  // ⭐⭐ THE SEGMENT THAT COMES BEFORE `tools` DECIDES:
+  //   `join(root, 'tools', 'x.ts')`         ⇒ `tools` is the FIRST segment ⇒ it is the root.
+  //   `join(here, '..', '..', 'tools', 'x')` ⇒ `..` goes UP ⇒ it can be the root.
+  //   `join(root, 'tests', 'tools', 'x.ts')` ⇒ a folder comes before ⇒ it is NOT the root.
+  for (const match of text.matchAll(JOIN_CALL)) {
+    const parts = splitArguments(match[1] ?? '');
+    for (let index = 0; index < parts.length; index += 1) {
+      if (quotedValue(parts[index] ?? '') !== 'tools') continue;
+      if (index > 1 && quotedValue(parts[index - 1] ?? '') !== '..') continue;
+      const name = quotedValue(parts[index + 1] ?? '');
+      if (name && isToolName(name)) used.add(`tools/${name}`);
+    }
   }
 
   for (const match of text.matchAll(TOOLS_STRING)) {
@@ -360,6 +420,7 @@ test('FOUNDATION 96) the invariants of the test suite (W4-6)', async (t) => {
     const root = ROOT;
     assert.ok(root, 'the root of the tree was not found');
     const missing: string[] = [];
+    const distinct = new Set<string>();
     let used = 0;
     for (const file of testFilesOnDisk(root)) {
       // ⭐⭐ THE DETECTOR ITSELF IS EXEMPT: it carries the PATTERNS
@@ -367,11 +428,15 @@ test('FOUNDATION 96) the invariants of the test suite (W4-6)', async (t) => {
       if (file === DETECTOR_PATH) continue;
       for (const tool of toolsUsedBy(root, file)) {
         used += 1;
+        distinct.add(tool);
         if (!fs.existsSync(path.join(root, tool))) {
           missing.push(`${tool} (used by ${file})`);
         }
       }
     }
+    t.diagnostic(
+      `the test files that were read: ${testFilesOnDisk(root).length} · the references to the tools of the root: ${used} · the tools themselves: ${distinct.size} · the ones that are missing on the disk: ${missing.length}`,
+    );
     assert.deepEqual(
       missing,
       [],
@@ -486,5 +551,42 @@ test('FOUNDATION 96) the invariants of the test suite (W4-6)', async (t) => {
       typeof scripts['test'] === 'string',
       'the script `test` does not exist ⇒ the tree is not a project',
     );
+  });
+
+  await t.test('⭐⭐⭐ ⑦ the detector reads the tools of the ROOT and not the folders that carry the same name', () => {
+    // ⭐⭐ THE POSITIVE: the tool of the root is STILL found ⇒ ⇒ ⇒ and
+    // ⭐⭐ the rule did not lose its teeth.
+    // ⭐⭐ THE NEGATIVE: a folder that is named `tools` and that lives
+    // ⭐⭐ INSIDE another folder is NOT the folder of the tools ⇒ ⇒ ⇒ and
+    // ⭐⭐ the detector must stay quiet about it.
+    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'wasl-w46-tools-'));
+    try {
+      const probe = path.join(scratch, 'probe.test.ts');
+      fs.writeFileSync(
+        probe,
+        [
+          "const direct = path.join(root, 'tools', 'direct.ts');",
+          "const above = path.join(here, '..', '..', 'tools', 'above.ts');",
+          "const nested = path.join(root, 'tests', 'tools', 'nested.test.ts');",
+          '',
+        ].join('\n'),
+        'utf8',
+      );
+      const found = toolsUsedBy(scratch, 'probe.test.ts');
+      assert.ok(
+        found.includes('tools/direct.ts'),
+        `the detector lost the tool of the root: ${found.join(', ')}`,
+      );
+      assert.ok(
+        found.includes('tools/above.ts'),
+        `the detector lost the tool that is above: ${found.join(', ')}`,
+      );
+      assert.ok(
+        !found.some((item) => item.includes('nested')),
+        `the detector called a folder of the tests a tool of the root: ${found.join(', ')}`,
+      );
+    } finally {
+      fs.rmSync(scratch, { recursive: true, force: true });
+    }
   });
 });
