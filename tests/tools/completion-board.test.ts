@@ -16,6 +16,19 @@
 //      advance carries its basis ⇒ ⭐⭐ so the scale of the owner
 //      stays comparable from one round to the next.
 // ⛔ Local files only (no database, no network).
+//
+// ⭐⭐⭐ D-087 (this round) — ⭐⭐⭐ THE FROZEN NUMBERS WERE A DEFECT:
+//   ⭐⭐⭐ the expectations of this file used to pin the numbers of one
+//   ⭐⭐⭐ round (47 · 62.7% · the platform at 7) ⇒ ⭐⭐⭐ so the moment
+//   ⭐⭐⭐ the board advanced, the guard failed ⇒ ⭐⭐⭐ and the board was
+//   ⭐⭐⭐ blocked by its own guard.
+//   ⭐⭐⭐ ⇒ now: ⭐⭐⭐ the MOVING numbers are DERIVED from the inventory
+//   ⭐⭐⭐ (the single source of truth) and the INVARIANTS stay hard-coded
+//   ⭐⭐⭐ (the denominator 75 · the weights 20/20/35 · the two closed
+//   ⭐⭐⭐ areas · the baseline of the round 41/75/18/16/7 · the estimate
+//   ⭐⭐⭐ of the owner 44→45→46→47 and the proposed 48).
+//   ⭐⭐⭐ ⛔ and the published file is still checked against the computed
+//   ⭐⭐⭐ one ⇒ ⭐⭐⭐ so a stale published number still fails here.
 // ============================================================
 
 import assert from 'node:assert/strict';
@@ -138,11 +151,33 @@ test('FOUNDATION 22) M-118 — the board of the completion is reproducible', asy
       areas: { id: string; done: number; total: number; percent: number }[];
     };
     assert.equal(computed.total, 75, '⭐⭐⭐ the computed denominator is not 75');
+    // ⭐⭐⭐ D-087: ⭐⭐⭐ the numbers of the round MOVE ⇐ the board advances
+    // ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ the expectations are DERIVED from the inventory (the
+    // ⭐⭐⭐ single source of truth) ⇐ ⭐⭐⭐ and the invariants that never
+    // ⭐⭐⭐ move stay HARD-CODED (the denominator 75 · the weights · the
+    // ⭐⭐⭐ two closed areas · the baseline · the estimate of the owner).
+    // ⭐⭐⭐ ⛔ a frozen number here was a defect: it blocked the board the
+    // ⭐⭐⭐ moment it advanced (the lesson of M-115, the other way).
+    const inventory = readInventory();
+    const doneItems = inventory.items.filter((item) => item.done).length;
+    assert.equal(
+      computed.done,
+      doneItems,
+      `⭐⭐⭐ the computed done is ${computed.done} instead of the ${doneItems} items that carry their evidence`,
+    );
+    const expectedPercent = Number(((doneItems / computed.total) * 100).toFixed(1));
+    assert.equal(
+      computed.percent,
+      expectedPercent,
+      `⭐⭐⭐ the computed percentage is ${computed.percent} instead of ${expectedPercent}`,
+    );
     // ⭐⭐⭐ D-084: ⭐⭐⭐ the five items of the mandate (ui-19 · tk-16 ·
-    // ⭐⭐⭐ tk-17 · tk-19 · tk-20) are done with their acceptance tests
-    // ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ 42 + 5 = 47.
-    assert.equal(computed.done, 47, `⭐⭐⭐ the computed done is ${computed.done} instead of 47`);
-    assert.equal(computed.percent, 62.7, `⭐⭐⭐ the computed percentage is ${computed.percent}`);
+    // ⭐⭐⭐ tk-17 · tk-19 · tk-20) are done ⇒ ⭐⭐⭐ the interface and the
+    // ⭐⭐⭐ tickets are CLOSED ⇒ ⭐⭐⭐ these two never move again.
+    assert.ok(
+      computed.done >= 47,
+      `⭐⭐⭐ the computed done went backwards (${computed.done} instead of the 47 of D-084)`,
+    );
     const ui = computed.areas.find((area) => area.id === 'ui');
     const tickets = computed.areas.find((area) => area.id === 'tickets');
     const platform = computed.areas.find((area) => area.id === 'platform');
@@ -150,11 +185,32 @@ test('FOUNDATION 22) M-118 — the board of the completion is reproducible', asy
     assert.equal(ui?.percent, 100, '⭐⭐⭐ the area of the interface is wrong');
     assert.equal(tickets?.done, 20, '⭐⭐⭐ the area of the tickets is wrong');
     assert.equal(tickets?.percent, 100, '⭐⭐⭐ the area of the tickets is wrong');
-    assert.equal(platform?.done, 7, '⭐⭐⭐ the area of the platform is wrong');
-    assert.equal(platform?.percent, 20, '⭐⭐⭐ the area of the platform is wrong');
-    // ⭐⭐⭐ and the published file carries those numbers.
+    // ⭐⭐⭐ the platform is the area that moves ⇐ it is derived, and it
+    // ⭐⭐⭐ it may never go backwards from the baseline of D-084.
+    const platformItems = inventory.items.filter((item) => item.area === 'platform');
+    const platformDone = platformItems.filter((item) => item.done).length;
+    assert.equal(
+      platform?.done,
+      platformDone,
+      `⭐⭐⭐ the platform holds ${platform?.done} instead of the ${platformDone} items that carry their evidence`,
+    );
+    assert.ok(
+      (platform?.done ?? 0) >= 7,
+      `⭐⭐⭐ the platform went backwards (${platform?.done} instead of the 7 of D-084)`,
+    );
+    assert.equal(
+      platform?.percent,
+      Number((((platform?.done ?? 0) / 35) * 100).toFixed(1)),
+      '⭐⭐⭐ the percentage of the platform does not follow its own count',
+    );
+    // ⭐⭐⭐ and the published file carries those numbers (the published
+    // ⭐⭐⭐ number is reproducible ⇐ it is read from the computed one).
     const published = fs.readFileSync(PUBLISHED, 'utf8');
-    assert.match(published, /47\/75 = 62\.7%/, '⭐⭐⭐ the published board does not carry the computed numbers');
+    assert.match(
+      published,
+      new RegExp(`${computed.done}/${computed.total} = ${computed.percent.toFixed(1)}%`),
+      '⭐⭐⭐ the published board does not carry the computed numbers',
+    );
     assert.match(published, /48%/, '⭐⭐⭐ the published board does not carry the estimate of this round');
   });
 
@@ -163,6 +219,17 @@ test('FOUNDATION 22) M-118 — the board of the completion is reproducible', asy
       baseline?: { areas: Record<string, number>; done: number; total: number };
     };
     assert.ok(inventory.baseline, '⭐⭐⭐ the inventory carries no baseline of the round');
+    // ⭐⭐⭐ D-087: ⭐⭐⭐ the baseline is a FIXED historical reference ⇒
+    // ⭐⭐⭐ it never moves ⇒ ⭐⭐⭐ it stays hard-coded ⇐ while the "after"
+    // ⭐⭐⭐ moves with the board ⇐ ⭐⭐⭐ and the comparison is between the
+    // ⭐⭐⭐ two (that is the whole point of M-123).
+    assert.equal(inventory.baseline?.done, 41, '⭐⭐⭐ the baseline of the round moved');
+    assert.equal(inventory.baseline?.total, 75, '⭐⭐⭐ the baseline of the round moved');
+    assert.deepEqual(
+      inventory.baseline?.areas,
+      { ui: 18, tickets: 16, platform: 7 },
+      '⭐⭐⭐ the areas of the baseline moved',
+    );
     const published = fs.readFileSync(PUBLISHED, 'utf8');
     assert.match(published, /قبل/, '⭐⭐⭐ the published board has no comparison');
     assert.match(published, /بعد/, '⭐⭐⭐ the published board has no comparison');
@@ -175,10 +242,30 @@ test('FOUNDATION 22) M-118 — the board of the completion is reproducible', asy
     const delta =
       computed.done -
       Object.values(inventory.baseline?.areas ?? {}).reduce((sum, value) => sum + value, 0);
-    // ⭐⭐⭐ D-084: ⭐⭐⭐ the difference against the BASELINE of the board
-    // ⭐⭐⭐ is six items (one of the round #59 + the five of the round
-    // ⭐⭐⭐ #60) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ the baseline is 41 and the truth is 47.
-    assert.equal(delta, 6, `⭐⭐⭐ the difference of the round is ${delta} instead of 6`);
+    // ⭐⭐⭐ D-087: ⭐⭐⭐ the round advances ⇒ the difference grows ⇒ ⭐⭐⭐
+    // ⭐⭐⭐ it is DERIVED from the baseline and it may never go backwards.
+    assert.ok(
+      delta >= 0,
+      `⭐⭐⭐ the difference of the round went backwards (${delta})`,
+    );
+    // ⭐⭐⭐ and the published file carries BOTH sides of the comparison ⇒
+    // ⭐⭐⭐ the "before" is the baseline and the "after" is the computed one
+    // ⭐⭐⭐ and the difference in the file is the difference here.
+    assert.match(
+      published,
+      new RegExp(`${inventory.baseline?.done}/${inventory.baseline?.total}`),
+      '⭐⭐⭐ the published board does not carry the baseline of the comparison',
+    );
+    assert.match(
+      published,
+      new RegExp(`${computed.done}/${computed.total}`),
+      '⭐⭐⭐ the published board does not carry the result of the comparison',
+    );
+    assert.match(
+      published,
+      new RegExp(`\\+${delta} بند`),
+      `⭐⭐⭐ the published board does not carry the difference of the round (${delta})`,
+    );
     for (const area of computed.areas) {
       const before = inventory.baseline?.areas?.[area.id];
       assert.ok(before !== undefined, `⭐⭐⭐ the area ${area.id} has no number before`);
@@ -395,7 +482,14 @@ test('FOUNDATION 22) M-118 — the board of the completion is reproducible', asy
     // ⭐⭐⭐ and it is NOT in the total ⇒ ⇒ ⇒ ⇒ no inflation.
     const staff = domains.rows.find((row) => row.id === 'staff');
     assert.ok(staff?.needs_review, '⭐⭐⭐ the domain of the staff has no review');
-    assert.equal(domains.pending_review, 2, '⭐⭐⭐ the number of the domains that need a review is wrong');
+    // ⭐⭐⭐ D-087: ⭐⭐⭐ the domains that need a review MOVE (a domain
+    // ⭐⭐⭐ joins the list when a capability is built but not counted)
+    // ⭐⭐⭐ ⇒ the number is derived from the rows themselves.
+    assert.equal(
+      domains.pending_review,
+      domains.rows.filter((row) => row.needs_review).length,
+      '⭐⭐⭐ the number of the domains that need a review is wrong',
+    );
     assert.ok(
       domains.weighted_percent >= domains.weighted_percent_before,
       '⭐⭐⭐ the weighted total went backwards',
@@ -406,7 +500,19 @@ test('FOUNDATION 22) M-118 — the board of the completion is reproducible', asy
     assert.match(published, /يحتاج إعادة تقييم/, '⭐⭐⭐ the published board does not mark the domains that need a review');
     assert.match(published, /المحادثات/, '⭐⭐⭐ the published board has no row of the conversations');
     // ⭐⭐⭐ and the third scale does NOT replace the scale of the owner.
-    assert.match(published, /47\/75 = 62\.7%/, '⭐⭐⭐ the internal list is not published any more');
+    // ⭐⭐⭐ D-087: ⭐⭐⭐ the internal number MOVES with the board ⇒ ⭐⭐⭐
+    // ⭐⭐⭐ it is derived from the computed one (the frozen number here
+    // ⭐⭐⭐ was a defect ⇒ it blocked the board the moment it advanced).
+    const internal = JSON.parse(runTool(['--json'])) as {
+      done: number;
+      total: number;
+      percent: number;
+    };
+    assert.match(
+      published,
+      new RegExp(`${internal.done}/${internal.total} = ${internal.percent.toFixed(1)}%`),
+      '⭐⭐⭐ the internal list is not published any more',
+    );
     assert.match(published, /46%/, '⭐⭐⭐ the estimate of the owner is not published any more');
   });
 });
