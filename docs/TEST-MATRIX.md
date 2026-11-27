@@ -39,17 +39,16 @@
 > **1226 + 322 + 139 + 16 = 1703** = the number of `npm test` exactly
 > (1702 of the 1703 pass and **1 is SKIPPED**: the dynamic Docker drill,
 > see §6).
-> ⭐⭐ **The +160 of this round are the acceptance tests of the two
-> waves that were merged before this measurement** ⇒ ⇒ ⇒ the eight new
-> files of the wave eight are in the `unit` group only
-> (`tests/tools/audit-transaction-check.test.ts` ·
-> `tests/tools/ci-guards-parity.test.ts` ·
-> `tests/tools/db-backup-vault.test.ts` ·
-> `tests/tools/db-rebuild-seal.test.ts` ·
-> `tests/tools/i18n-wiring.test.ts` ·
-> `tests/tools/openapi-export-bundle.test.ts` ·
-> `tests/tools/owner-decision-pack-keys.test.ts` ·
-> `tests/tools/restore-drill-source.test.ts`) ⇒ ⇒ ⇒ ⇒ they read the
+> ⭐⭐ **The +71 of this round are the acceptance tests of the wave nine**
+> ⇒ ⇒ ⇒ the eight new files of the wave nine are in the `unit` group only
+> (`tests/tools/a11y-dashboard.test.ts` ·
+> `tests/tools/a11y-lang-rule.test.ts` ·
+> `tests/tools/idempotency-check.test.ts` ·
+> `tests/tools/time-contract-check.test.ts` ·
+> `tests/tools/pagination-check.test.ts` ·
+> `tests/tools/review-packet.test.ts` ·
+> `tests/tools/owner-choice-cost.test.ts` ·
+> `tests/tools/review-signature.test.ts`) ⇒ ⇒ ⇒ ⇒ they read the
 > tree and the files and they touch no database ⇒ ⇒ ⇒ ⇒ ⇒ the other
 > three groups did not move.
 > ⭐⭐ **The tool fails when a published number is not the measured one**
