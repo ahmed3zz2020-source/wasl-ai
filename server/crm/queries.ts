@@ -12,10 +12,9 @@
 //     `conversation.list` and `conversation.read` to read, and
 //     `customer.manage` to edit (the owner and the supervisor — the
 //     core grants it to nobody else).
-//   ⭐ The scope of the ROLE is applied here, and it is the scope the
-//     core already approved for the work queue (see `agent-queue.ts`):
-//     an AGENT reaches the customers of the conversations that are
-//     assigned to them, and nothing else.
+//   ⭐ The scope of the ROLE is applied here, and it is the scope the core
+//     already approved for the work queue (see `agent-queue.ts`): an AGENT
+//     reaches the customers of the conversations assigned to them, nothing else.
 // ⛔ It never accepts a tenant id from the client: the tenant comes
 //   from the trusted context, and the row level security of the tables
 //   is the second wall.
@@ -23,6 +22,7 @@
 // ============================================================
 
 import type { UnitOfWork } from '../db/unit-of-work.ts';
+import { assertRoleScopeColumn, type RoleScopeColumn } from '../role-scope.ts';
 
 /** ⭐ The scope of the employee that asks (the rule of the work queue). */
 export interface CrmScope {
@@ -59,10 +59,9 @@ export interface CrmCustomerRow {
 }
 
 /**
- * ⭐⭐ The scope of the ROLE (the rule of the core work queue).
- * ⭐ An AGENT reaches only the customers that have a conversation
- *   assigned to them ⇒ ⭐ the CRM of an agent never shows a customer
- *   that nobody gave them.
+ * ⭐⭐ The scope of the ROLE (the rule of the core work queue): an AGENT
+ *   reaches only the customers that have a conversation assigned to them
+ *   ⇒ ⭐ the CRM of an agent never shows a customer that nobody gave them.
  * ⭐⭐ D-072 / M-83: the scope has TWO parts and BOTH are needed:
  *   ⭐ (١) WHICH customers the agent sees (`exists …`), and
  *   ⭐ (٢) WHICH conversations of those customers count for them
@@ -72,6 +71,7 @@ export interface CrmCustomerRow {
  *      employee.
  * ⭐⭐ The owner, the supervisor and the viewer keep the scope of the
  *   core: the whole company (no clause at all).
+ * ⭐⭐⭐ W6-2: the name of the column comes from the closed list of `server/role-scope.ts`.
  */
 interface CrmScopeSql {
   /** ⭐ The filter of the list of the customers. */
@@ -82,8 +82,10 @@ interface CrmScopeSql {
 
 function scopeClause(
   scope: { role: string; actorId: string },
+  column: RoleScopeColumn,
   add: (value: unknown) => string,
 ): CrmScopeSql {
+  assertRoleScopeColumn(column);
   if (scope.role !== 'agent') return { where: null, assignee: null };
   const assignee = add(scope.actorId);
   return {
@@ -91,18 +93,16 @@ function scopeClause(
       select 1 from conversations c
        where c.tenant_id = cu.tenant_id
          and c.customer_id = cu.id
-         and c.assignee_actor_id = ${assignee}
+         and ${column} = ${assignee}
     )`,
     assignee,
   };
 }
 
 /**
- * ⭐⭐ The list of the customers of a company.
- * ⭐ The count of the conversations and the date of the last
- *   interaction come from the messages themselves, so the list is a
- *   view of the REAL activity and not a field somebody forgets to
- *   maintain.
+ * ⭐⭐ The list of the customers of a company: the count of the conversations
+ *   and the date of the last interaction come from the messages themselves, so
+ *   the list is a view of the REAL activity and not a field somebody forgets.
  */
 export async function listCustomers(
   uow: UnitOfWork,
@@ -116,7 +116,7 @@ export async function listCustomers(
     return `$${values.length}`;
   };
 
-  const scope = scopeClause({ role: filters.role, actorId: filters.actorId }, add);
+  const scope = scopeClause({ role: filters.role, actorId: filters.actorId }, 'c.assignee_actor_id', add);
   if (scope.where) {
     conditions.push(scope.where);
   }
@@ -214,7 +214,7 @@ export async function readCustomer(
     values.push(value);
     return `$${values.length}`;
   };
-  const scopeSql = scopeClause(scope, add);
+  const scopeSql = scopeClause(scope, 'c.assignee_actor_id', add);
   if (scopeSql.where) {
     conditions.push(scopeSql.where);
   }

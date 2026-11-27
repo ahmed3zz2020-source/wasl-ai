@@ -20,45 +20,58 @@
 
 const $ = (id) => document.getElementById(id);
 
+// ⭐⭐⭐ wave 6 (w6-4): the text of this page comes from the table of
+// ⭐⭐⭐ the strings (src/i18n/strings.ts) ⇒ every call carries the KEY
+// ⭐⭐⭐ and the Arabic of today as the default ⇒ the output of the page
+// ⭐⭐⭐ does NOT change (byte for byte) ⇒ the day the table is loaded,
+// ⭐⭐⭐ one key is enough to change the text.
+const t = (key, fallback, vars) => {
+  const runtime = globalThis.WASL_I18N;
+  if (runtime && typeof runtime.t === 'function') return runtime.t(key, fallback, vars);
+  if (!vars) return fallback;
+  return fallback.replace(/\{([a-zA-Z0-9_.]+)\}/g, (whole, name) =>
+    vars[name] === undefined ? whole : String(vars[name]));
+};
+
 const STATE_LABELS = {
-  new: 'جديدة',
-  open: 'مفتوحة',
-  assigned: 'مُسندة',
-  pending: 'معلّقة',
-  resolved: 'تم الحل',
-  closed: 'مغلقة',
-  owner: 'مالك',
-  supervisor: 'مشرف',
-  agent: 'موظف',
-  viewer: 'قارئ',
+  new: t('shared.state.new', 'جديدة'),
+  open: t('shared.state.open', 'مفتوحة'),
+  assigned: t('shared.state.assigned', 'مُسندة'),
+  pending: t('shared.state.pending', 'معلّقة'),
+  resolved: t('shared.state.resolved', 'تم الحل'),
+  closed: t('shared.state.closed', 'مغلقة'),
+  owner: t('shared.role.owner', 'مالك'),
+  supervisor: t('shared.role.supervisor', 'مشرف'),
+  agent: t('shared.role.agent', 'موظف'),
+  viewer: t('shared.role.viewer', 'قارئ'),
 };
 
 // ⭐⭐ D-073: the labels of the tickets (the states of the module).
 const TICKET_STATE_LABELS = {
-  open: 'مفتوحة',
-  in_progress: 'قيد التنفيذ',
-  resolved: 'تم الحل',
-  closed: 'مغلقة',
+  open: t('shared.state.open', 'مفتوحة'),
+  in_progress: t('shared.state.inProgress', 'قيد التنفيذ'),
+  resolved: t('shared.state.resolved', 'تم الحل'),
+  closed: t('shared.state.closed', 'مغلقة'),
 };
 
 const TICKET_PRIORITY_LABELS = {
-  low: 'منخفضة',
-  normal: 'عادية',
-  high: 'عالية',
-  urgent: 'عاجلة',
+  low: t('shared.priority.low', 'منخفضة'),
+  normal: t('shared.priority.normal', 'عادية'),
+  high: t('shared.priority.high', 'عالية'),
+  urgent: t('shared.priority.urgent', 'عاجلة'),
 };
 
 const ERROR_LABELS = {
-  capability_missing: 'لا تملك صلاحية تنفيذ هذا الإجراء.',
-  customer_not_found: 'العميل غير موجود أو خارج نطاق صلاحياتك.',
-  customer_version_conflict: 'العميل اتعدّل من موظف تاني. افتح الملف تاني قبل ما تحفظ.',
-  name_invalid: 'الاسم غير صالح.',
-  email_invalid: 'البريد الإلكتروني غير صالح.',
-  phone_invalid: 'رقم الهاتف غير صالح.',
-  version_required: 'الملف لازم يتفتح تاني قبل الحفظ.',
-  nothing_to_change: 'مفيش حاجة تتغيّر.',
-  network_error: 'تعذّر الاتصال بالخادم. تحقق من الاتصال ثم أعد المحاولة.',
-  session_expired: 'انتهت الجلسة. سجّل الدخول من جديد.',
+  capability_missing: t('shared.error.capabilityMissing', 'لا تملك صلاحية تنفيذ هذا الإجراء.'),
+  customer_not_found: t('crm.error.customerNotFound', 'العميل غير موجود أو خارج نطاق صلاحياتك.'),
+  customer_version_conflict: t('crm.error.customerConflict', 'العميل اتعدّل من موظف تاني. افتح الملف تاني قبل ما تحفظ.'),
+  name_invalid: t('crm.error.nameInvalid', 'الاسم غير صالح.'),
+  email_invalid: t('crm.error.emailInvalid', 'البريد الإلكتروني غير صالح.'),
+  phone_invalid: t('crm.error.phoneInvalid', 'رقم الهاتف غير صالح.'),
+  version_required: t('crm.error.versionRequired', 'الملف لازم يتفتح تاني قبل الحفظ.'),
+  nothing_to_change: t('crm.error.nothingToChange', 'مفيش حاجة تتغيّر.'),
+  network_error: t('shared.error.network', 'تعذّر الاتصال بالخادم. تحقق من الاتصال ثم أعد المحاولة.'),
+  session_expired: t('shared.error.sessionExpired', 'انتهت الجلسة. سجّل الدخول من جديد.'),
 };
 
 const SESSION_KEY = 'wasl_session_v1';
@@ -284,7 +297,7 @@ async function loadCustomers(options = {}) {
   if (!answer.ok) {
     // ⭐⭐⭐ M-120: the connection with the server is gone.
     if (answer.status === 0) setOffline(true);
-    $('list-error-text').textContent = errorMessage(answer.body, 'تعذّر تحميل العملاء.');
+    $('list-error-text').textContent = errorMessage(answer.body, t('crm.error.listLoad', 'تعذّر تحميل العملاء.'));
     $('list-error').hidden = false;
     $('list-empty').hidden = true;
     return;
@@ -296,7 +309,7 @@ async function loadCustomers(options = {}) {
   renderCustomers();
   renderPagination();
   renderEmptyState();
-  $('list-counter').textContent = `${state.total} عميل`;
+  $('list-counter').textContent = t('crm.list.counter', '{total} عميل', { total: state.total });
 }
 
 /** ⭐⭐⭐ M-120: the empty state says WHY the list is empty. */
@@ -307,10 +320,10 @@ function renderEmptyState() {
     return;
   }
   const filtered = $('filter-query').value.trim() !== '';
-  $('list-empty-title').textContent = filtered ? 'لا توجد نتائج للبحث ده.' : 'لا يوجد عملاء بعد.';
+  $('list-empty-title').textContent = filtered ? t('crm.list.emptyFilteredTitle', 'لا توجد نتائج للبحث ده.') : t('crm.list.emptyTitleYet', 'لا يوجد عملاء بعد.');
   $('list-empty-text').textContent = filtered
-    ? 'جرّب كلمة تانية أو امسح البحث.'
-    : 'أول ما يتسجل عميل هيظهر هنا.';
+    ? t('crm.list.emptyFilteredText', 'جرّب كلمة تانية أو امسح البحث.')
+    : t('crm.list.emptyTextFirstCustomer', 'أول ما يتسجل عميل هيظهر هنا.');
   $('btn-clear-filters').hidden = !filtered;
   box.hidden = false;
 }
@@ -334,16 +347,16 @@ function renderCustomers() {
     top.className = 'row-top';
     const name = document.createElement('span');
     name.className = 'name';
-    name.textContent = customer.display_name ?? 'عميل بلا اسم';
+    name.textContent = customer.display_name ?? t('crm.list.anonymousCustomer', 'عميل بلا اسم');
     top.appendChild(name);
 
     const meta = document.createElement('div');
     meta.className = 'meta';
     const conversations = document.createElement('span');
-    conversations.textContent = `${customer.conversation_count} محادثة`;
+    conversations.textContent = t('crm.list.conversationCount', '{count} محادثة', { count: customer.conversation_count });
     meta.appendChild(conversations);
     const last = document.createElement('span');
-    last.textContent = `آخر تفاعل: ${formatTime(customer.last_interaction_at)}`;
+    last.textContent = t('crm.list.lastInteraction', 'آخر تفاعل: {time}', { time: formatTime(customer.last_interaction_at) });
     last.title = formatAbsolute(customer.last_interaction_at);
     meta.appendChild(last);
     if (customer.email) {
@@ -363,7 +376,7 @@ function renderPagination() {
   const pages = Math.max(1, Math.ceil(state.total / state.pageSize));
   const bar = $('pagination');
   bar.hidden = pages <= 1;
-  $('page-label').textContent = `صفحة ${state.page + 1} من ${pages}`;
+  $('page-label').textContent = t('shared.pagination.pageOf', 'صفحة {page} من {pages}', { page: state.page + 1, pages: pages });
   $('btn-prev').disabled = state.page <= 0;
   $('btn-next').disabled = state.page + 1 >= pages;
 }
@@ -427,7 +440,7 @@ async function openCustomer(customerId) {
   if (seq !== state.profileSeq) return;
   if (!answer.ok) {
     if (answer.status === 0) setOffline(true);
-    $('profile-error').textContent = errorMessage(answer.body, 'تعذّر فتح ملف العميل.');
+    $('profile-error').textContent = errorMessage(answer.body, t('crm.profile.openFailed', 'تعذّر فتح ملف العميل.'));
     $('profile-error').hidden = false;
     $('profile-name').textContent = '—';
     return;
@@ -437,7 +450,7 @@ async function openCustomer(customerId) {
   state.profileCustomer = customer;
   state.mayManage = answer.body.may_manage === true;
 
-  $('profile-name').textContent = customer.display_name ?? 'عميل بلا اسم';
+  $('profile-name').textContent = customer.display_name ?? t('crm.list.anonymousCustomer', 'عميل بلا اسم');
   $('profile-id').textContent = customer.id ?? '';
 
   renderFacts(customer);
@@ -483,12 +496,12 @@ function renderFacts(customer) {
   const facts = $('profile-facts');
   facts.textContent = '';
   const rows = [
-    ['الاسم', customer.display_name ?? '—'],
-    ['البريد الإلكتروني', customer.email || '—'],
-    ['رقم الهاتف', customer.phone || '—'],
-    ['التصنيف', customer.data_class ?? '—'],
-    ['آخر تفاعل', customer.last_interaction_at ? formatAbsolute(customer.last_interaction_at) : '—'],
-    ['آخر تعديل', customer.updated_at ? formatAbsolute(customer.updated_at) : '—'],
+    [t('crm.fact.name', 'الاسم'), customer.display_name ?? '—'],
+    [t('crm.edit.email', 'البريد الإلكتروني'), customer.email || '—'],
+    [t('crm.edit.phone', 'رقم الهاتف'), customer.phone || '—'],
+    [t('crm.fact.classification', 'التصنيف'), customer.data_class ?? '—'],
+    [t('crm.fact.lastInteraction', 'آخر تفاعل'), customer.last_interaction_at ? formatAbsolute(customer.last_interaction_at) : '—'],
+    [t('tickets.detail.updated', 'آخر تعديل'), customer.updated_at ? formatAbsolute(customer.updated_at) : '—'],
   ];
   for (const [label, value] of rows) {
     const term = document.createElement('dt');
@@ -520,10 +533,10 @@ function renderConversations(conversations) {
     const meta = document.createElement('div');
     meta.className = 'meta';
     const count = document.createElement('span');
-    count.textContent = `${conversation.message_count} رسالة`;
+    count.textContent = t('shared.count.messages', '{count} رسالة', { count: conversation.message_count });
     meta.appendChild(count);
     const last = document.createElement('span');
-    last.textContent = `آخر نشاط: ${formatTime(conversation.last_message_at ?? conversation.updated_at)}`;
+    last.textContent = t('crm.conversation.lastActivity', 'آخر نشاط: {time}', { time: formatTime(conversation.last_message_at ?? conversation.updated_at) });
     meta.appendChild(last);
     item.appendChild(meta);
 
@@ -538,7 +551,7 @@ function renderConversations(conversations) {
     const open = document.createElement('a');
     open.className = 'ghost link small';
     open.href = `/ui/inbox.html?conversation=${encodeURIComponent(conversation.ref ?? '')}`;
-    open.textContent = 'افتح المحادثة';
+    open.textContent = t('shared.conversation.openLink', 'افتح المحادثة');
     item.appendChild(open);
     list.appendChild(item);
   }
@@ -556,7 +569,7 @@ function renderTickets(tickets, openCount) {
   list.textContent = '';
   const rows = Array.isArray(tickets) ? tickets : [];
   $('tickets-empty').hidden = rows.length > 0;
-  $('tickets-counter').textContent = `${Number(openCount ?? 0)} مفتوحة من ${rows.length}`;
+  $('tickets-counter').textContent = t('crm.tickets.counter', '{open} مفتوحة من {total}', { open: Number(openCount ?? 0), total: rows.length });
   const link = $('link-new-ticket');
   const customerId = state.selected?.id ?? '';
   if (customerId) {
@@ -589,11 +602,11 @@ function renderTickets(tickets, openCount) {
     ref.textContent = ticket.ref ?? '';
     meta.appendChild(ref);
     const priority = document.createElement('span');
-    priority.textContent = `الأولوية: ${TICKET_PRIORITY_LABELS[ticket.priority] ?? ticket.priority ?? '—'}`;
+    priority.textContent = t('crm.ticket.priorityLine', 'الأولوية: {priority}', { priority: TICKET_PRIORITY_LABELS[ticket.priority] ?? ticket.priority ?? '—' });
     meta.appendChild(priority);
     if (ticket.assignee_actor_id) {
       const assignee = document.createElement('span');
-      assignee.textContent = `مُسنَد إلى ${ticket.assignee_actor_id}`;
+      assignee.textContent = t('shared.assignee.assignedTo', 'مُسنَد إلى {assignee}', { assignee: ticket.assignee_actor_id });
       meta.appendChild(assignee);
     }
     item.appendChild(meta);
@@ -601,7 +614,7 @@ function renderTickets(tickets, openCount) {
     const open = document.createElement('a');
     open.className = 'ghost link small';
     open.href = `/ui/tickets.html?ticket=${encodeURIComponent(ticket.ref ?? '')}`;
-    open.textContent = 'افتح التذكرة';
+    open.textContent = t('crm.ticket.openLink', 'افتح التذكرة');
     item.appendChild(open);
     list.appendChild(item);
   }
@@ -629,8 +642,8 @@ async function saveCustomer(event) {
     // ⭐⭐⭐ M-120: the customer is still loading ⇒ ⇒ ⇒ there is nothing
     // ⭐⭐⭐ M-120 to save ⇒ ⇒ ⇒ (and the page NEVER writes a customer
     // ⭐⭐⭐ M-120 that is not on the screen).
-    $('edit-note').textContent = 'ملف العميل لسه بيتحمّل — استنى ثانية وحاول تاني.';
-    toast('ملف العميل لسه بيتحمّل — استنى ثانية وحاول تاني.', true);
+    $('edit-note').textContent = t('crm.edit.stillLoading', 'ملف العميل لسه بيتحمّل — استنى ثانية وحاول تاني.');
+    toast(t('crm.edit.stillLoading', 'ملف العميل لسه بيتحمّل — استنى ثانية وحاول تاني.'), true);
     return;
   }
 
@@ -647,10 +660,10 @@ async function saveCustomer(event) {
     email !== (customer.email ?? '') ||
     phone !== (customer.phone ?? '');
   if (!changed) {
-    toast('مفيش تغيير.');
+    toast(t('crm.toast.nothingChanged', 'مفيش تغيير.'));
     return;
   }
-  if (!window.confirm('هل تريد حفظ التعديل على بيانات العميل؟')) {
+  if (!window.confirm(t('crm.edit.confirm', 'هل تريد حفظ التعديل على بيانات العميل؟'))) {
     return;
   }
 
@@ -668,10 +681,10 @@ async function saveCustomer(event) {
       await openCustomer(selected.id);
       return;
     }
-    toast(errorMessage(answer.body, 'تعذّر حفظ التعديل.'), true);
+    toast(errorMessage(answer.body, t('shared.error.saveFailed', 'تعذّر حفظ التعديل.')), true);
     return;
   }
-  toast('تم حفظ بيانات العميل.');
+  toast(t('crm.toast.saved', 'تم حفظ بيانات العميل.'));
   state.profileCustomer = answer.body.customer ?? null;
   await openCustomer(selected.id);
   await loadCustomers();
@@ -687,7 +700,7 @@ async function login() {
   const answer = await api('POST', '/api/session', payload);
   const notice = $('login-notice');
   if (!answer.ok) {
-    notice.textContent = errorMessage(answer.body, 'تعذّر تسجيل الدخول.');
+    notice.textContent = errorMessage(answer.body, t('shared.error.loginFailed', 'تعذّر تسجيل الدخول.'));
     notice.hidden = false;
     return;
   }
@@ -807,7 +820,7 @@ async function boot() {
     return;
   }
   const notice = $('login-notice');
-  notice.textContent = 'سجّل الدخول من صندوق الوارد أو من هنا.';
+  notice.textContent = t('shared.login.fromInboxOrHere', 'سجّل الدخول من صندوق الوارد أو من هنا.');
   notice.hidden = false;
 }
 

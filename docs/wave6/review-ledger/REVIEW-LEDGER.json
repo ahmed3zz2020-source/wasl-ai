@@ -1,0 +1,2175 @@
+{
+  "schema": "wasl.review-ledger/1",
+  "ledger": {
+    "item": "pf-24",
+    "title": "دفتر مراجعة الكود — البند pf-24",
+    "purpose": "ورقة توقيع: كل سطر سطر واحد من قائمة مراجعة قائمة فعلاً، ودليله على القرص، وخانتان فارغتان للمراجع والحكم.",
+    "item_closes_by": "توقيع — لا كود (docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:213)",
+    "verdict_values": [
+      "مقبول",
+      "مرفوض",
+      "مؤجَّل"
+    ],
+    "empty_by_design": "خانتا المراجع والحكم فارغتان في كل سطر ⇒ فالحكم قرار المراجع وحده",
+    "sources": [
+      {
+        "doc": "docs/quality-pilot-package/code-review-findings.md",
+        "role": "قائمة المراجعة الأولى"
+      },
+      {
+        "doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+        "role": "قائمة المراجعة الثانية"
+      },
+      {
+        "doc": "docs/wave3/code-review/findings.json",
+        "role": "قائمة المراجعة الثانية بصيغة آلة"
+      },
+      {
+        "doc": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md",
+        "role": "المراجعة الشاملة — البوابات والتناقضات"
+      },
+      {
+        "doc": "docs/wave3/open-items/OPEN-ITEMS-ANALYSIS.md",
+        "role": "تحليل البنود المفتوحة — بند pf-24"
+      },
+      {
+        "doc": "docs/wave3/board-reconciliation/BOARD-RECONCILIATION.md",
+        "role": "لوحة المطابقة"
+      },
+      {
+        "doc": "docs/CHATGPT-REVIEW-LOG.md",
+        "role": "سجل الردود"
+      },
+      {
+        "doc": "docs/GPT-REVIEW-062-REQUEST.md",
+        "role": "أحدث طلب مراجعة"
+      }
+    ]
+  },
+  "groups": [
+    {
+      "id": "G1",
+      "title": "قائمة المراجعة الأولى — الملاحظات التسع",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 25,
+      "purpose": "كل سطر = ملاحظة واحدة من جدول الملاحظات في أول قائمة مراجعة."
+    },
+    {
+      "id": "G2",
+      "title": "قائمة المراجعة الأولى — ما لم أجد فيه مشكلة (فحص بعين ناقدة)",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 164,
+      "purpose": "كل سطر = مجال فُحص في المراجعة الأولى ولم يُوجد فيه عيب."
+    },
+    {
+      "id": "G3",
+      "title": "قائمة المراجعة الأولى — ما الذي يحتاج توقيع المالك",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 202,
+      "purpose": "كل سطر = قرارٌ يبقى للقارئ من المراجعة الأولى."
+    },
+    {
+      "id": "G4",
+      "title": "قائمة المراجعة الثانية — الملاحظات التسع",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 29,
+      "purpose": "كل سطر = ملاحظة واحدة من جدول الملاحظات في ثاني قائمة مراجعة."
+    },
+    {
+      "id": "G5",
+      "title": "قائمة المراجعة الثانية — ما تحققت منه ووجدته نظيفاً",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 449,
+      "purpose": "كل سطر = قسم من أقسام النظافة في المراجعة الثانية."
+    },
+    {
+      "id": "G6",
+      "title": "قائمة المراجعة الثانية — ملاحظات المراجعة السابقة",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 547,
+      "purpose": "كل سطر = ملاحظة من المراجعة الأولى: إما ما زالت مفتوحة أو أُصلحت وتأكد إصلاحها."
+    },
+    {
+      "id": "G7",
+      "title": "قائمة المراجعة الثانية — أسئلة لا تأكيد",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 564,
+      "purpose": "كل سطر = سؤال بقي بلا إجابة في المراجعة الثانية."
+    },
+    {
+      "id": "G8",
+      "title": "المراجعة الشاملة — بوابات المراجعة السبع",
+      "source_doc": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md",
+      "source_line": 43,
+      "purpose": "كل سطر = بوابة واحدة من مراجعة البوابات السبع."
+    },
+    {
+      "id": "G9",
+      "title": "المراجعة الشاملة — التناقضات الستّة",
+      "source_doc": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md",
+      "source_line": 27,
+      "purpose": "كل سطر = تناقض ورد في جدول التناقضات الستّة."
+    },
+    {
+      "id": "G10",
+      "title": "البند pf-24 نفسه — القائم والناقص ودليل الإغلاق",
+      "source_doc": "docs/wave3/open-items/OPEN-ITEMS-ANALYSIS.md",
+      "source_line": 228,
+      "purpose": "كل سطر = واقعة واحدة عن بند pf-24 نفسه."
+    }
+  ],
+  "rows": [
+    {
+      "id": "RV-001",
+      "group": "G1",
+      "title": "ملاحظة ١ — رسالة خطأ PostgreSQL الخام تصل للعميل",
+      "severity": "متوسطة",
+      "status_in_source": "مؤكد (مقيس)",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 25,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 520
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 234
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 226
+        }
+      ],
+      "verify": "افتح server/api/server.ts:520 و server/api/server.ts:234 و server/api/server.ts:226 ⇒ وتأكد أن السلوك المذكور ما زال كما هو ⇒ ثم اقرأ شرح الملاحظة في docs/quality-pilot-package/code-review-findings.md:39",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-002",
+      "group": "G1",
+      "title": "ملاحظة ٢ — سجل التدقيق غير مقيَّد بنطاق الدور",
+      "severity": "متوسطة",
+      "status_in_source": "مؤكد (مقيس)",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 26,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 1139
+        },
+        {
+          "path": "src/core/capability.ts",
+          "line": 87
+        }
+      ],
+      "verify": "افتح server/api/server.ts:1139 و src/core/capability.ts:87 ⇒ وتأكد أن السلوك المذكور ما زال كما هو ⇒ ثم اقرأ شرح الملاحظة في docs/quality-pilot-package/code-review-findings.md:53",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-003",
+      "group": "G1",
+      "title": "ملاحظة ٣ — القارئ (viewer) يقرأ نص رسائل كل العملاء",
+      "severity": "متوسطة",
+      "status_in_source": "مؤكد (مقيس)",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 27,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 2268
+        },
+        {
+          "path": "server/crm/queries.ts",
+          "line": 154
+        }
+      ],
+      "verify": "افتح server/api/server.ts:2268 و server/crm/queries.ts:154 ⇒ وتأكد أن السلوك المذكور ما زال كما هو ⇒ ثم اقرأ شرح الملاحظة في docs/quality-pilot-package/code-review-findings.md:66",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-004",
+      "group": "G1",
+      "title": "ملاحظة ٤ — limit و offset بلا فحص رقمي في مسارين من ثلاثة",
+      "severity": "متوسطة",
+      "status_in_source": "مؤكد (مقيس)",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 28,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 1632
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 2557
+        },
+        {
+          "path": "server/tickets/queries.ts",
+          "line": 211
+        }
+      ],
+      "verify": "افتح server/api/server.ts:1632 و server/api/server.ts:2557 و server/tickets/queries.ts:211 ⇒ وتأكد أن السلوك المذكور ما زال كما هو ⇒ ثم اقرأ شرح الملاحظة في docs/quality-pilot-package/code-review-findings.md:79",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-005",
+      "group": "G1",
+      "title": "ملاحظة ٥ — كلمة مرور دور المالك ترجع لكلمة مرور دور التطبيق",
+      "severity": "منخفضة",
+      "status_in_source": "مؤكد (قراءة)",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 29,
+      "evidence": [
+        {
+          "path": "server/config.ts",
+          "line": 157
+        },
+        {
+          "path": "server/config.ts",
+          "line": 150
+        }
+      ],
+      "verify": "افتح server/config.ts:157 و server/config.ts:150 ⇒ وتأكد أن السلوك المذكور ما زال كما هو ⇒ ثم اقرأ شرح الملاحظة في docs/quality-pilot-package/code-review-findings.md:93",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-006",
+      "group": "G1",
+      "title": "ملاحظة ٦ — app.actor_id ثابت على system في كل معاملة",
+      "severity": "منخفضة",
+      "status_in_source": "مؤكد (قراءة)",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 30,
+      "evidence": [
+        {
+          "path": "server/db/unit-of-work.ts",
+          "line": 89
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 485
+        }
+      ],
+      "verify": "افتح server/db/unit-of-work.ts:89 و server/api/server.ts:485 ⇒ وتأكد أن السلوك المذكور ما زال كما هو ⇒ ثم اقرأ شرح الملاحظة في docs/quality-pilot-package/code-review-findings.md:106",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-007",
+      "group": "G1",
+      "title": "ملاحظة ٧ — نقطة الصحة تنشر سقف حد المحاولات كاملاً بلا جلسة",
+      "severity": "منخفضة",
+      "status_in_source": "مؤكد (مقيس)",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 31,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 812
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 560
+        },
+        {
+          "path": "server/auth/rate-limit.ts",
+          "line": 12
+        }
+      ],
+      "verify": "افتح server/api/server.ts:812 و server/api/server.ts:560 و server/auth/rate-limit.ts:12 ⇒ وتأكد أن السلوك المذكور ما زال كما هو ⇒ ثم اقرأ شرح الملاحظة في docs/quality-pilot-package/code-review-findings.md:119",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-008",
+      "group": "G1",
+      "title": "ملاحظة ٨ — كلمة المرور التجريبية مكتوبة داخل HTML الصفحة",
+      "severity": "منخفضة",
+      "status_in_source": "مؤكد (قراءة)",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 32,
+      "evidence": [
+        {
+          "path": "server/ui/index.html",
+          "line": 34
+        },
+        {
+          "path": "server/ui/inbox.html",
+          "line": 42
+        },
+        {
+          "path": "server/ui/crm.html",
+          "line": 42
+        },
+        {
+          "path": "server/ui/tickets.html",
+          "line": 42
+        },
+        {
+          "path": "server/config.ts",
+          "line": 255
+        }
+      ],
+      "verify": "افتح server/ui/index.html:34 و server/ui/inbox.html:42 و server/ui/crm.html:42 و server/ui/tickets.html:42 و server/config.ts:255 ⇒ وتأكد أن السلوك المذكور ما زال كما هو ⇒ ثم اقرأ شرح الملاحظة في docs/quality-pilot-package/code-review-findings.md:131",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-009",
+      "group": "G1",
+      "title": "ملاحظة ٩ — سياق wasl_platform مشترك عبر دوال المنصة",
+      "severity": "منخفضة",
+      "status_in_source": "غير مؤكد (يحتاج قرار)",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 33,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 1000
+        },
+        {
+          "path": "server/auth/rate-limit.ts",
+          "line": 204
+        },
+        {
+          "path": "server/db/migrations/004_phase02_auth_hardening.sql",
+          "line": 54
+        }
+      ],
+      "verify": "افتح server/api/server.ts:1000 و server/auth/rate-limit.ts:204 و server/db/migrations/004_phase02_auth_hardening.sql:54 ⇒ وتأكد أن السلوك المذكور ما زال كما هو ⇒ ثم اقرأ شرح الملاحظة في docs/quality-pilot-package/code-review-findings.md:144",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-010",
+      "group": "G2",
+      "title": "حقن SQL — لم أجد",
+      "severity": null,
+      "status_in_source": "لم أجد",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 164,
+      "evidence": [
+        {
+          "path": "server/tickets/queries.ts",
+          "line": 205
+        },
+        {
+          "path": "server/crm/queries.ts",
+          "line": 114
+        },
+        {
+          "path": "server/inbox/queries.ts",
+          "line": 111
+        },
+        {
+          "path": "server/tickets/queries.ts",
+          "line": 215
+        },
+        {
+          "path": "server/crm/queries.ts",
+          "line": 147
+        }
+      ],
+      "verify": "افتح server/tickets/queries.ts:205 و server/crm/queries.ts:114 و server/inbox/queries.ts:111 و server/tickets/queries.ts:215 و server/crm/queries.ts:147 ⇒ وتأكد أن الحماية ما زالت قائمة ⇒ ثم اقرأ السطر 164 في docs/quality-pilot-package/code-review-findings.md",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-011",
+      "group": "G2",
+      "title": "تسريب الأسرار في الردود — لم أجد",
+      "severity": null,
+      "status_in_source": "لم أجد",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 165,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 934
+        },
+        {
+          "path": "server/auth/sessions.ts",
+          "line": 71
+        },
+        {
+          "path": "server/auth/sessions.ts",
+          "line": 158
+        },
+        {
+          "path": "server/log.ts",
+          "line": 29
+        },
+        {
+          "path": "server/log.ts",
+          "line": 52
+        }
+      ],
+      "verify": "افتح server/api/server.ts:934 و server/auth/sessions.ts:71 و server/auth/sessions.ts:158 و server/log.ts:29 و server/log.ts:52 ⇒ وتأكد أن الحماية ما زالت قائمة ⇒ ثم اقرأ السطر 165 في docs/quality-pilot-package/code-review-findings.md",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-012",
+      "group": "G2",
+      "title": "تسريب الأسرار في السجلات — لم أجد",
+      "severity": null,
+      "status_in_source": "لم أجد",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 166,
+      "evidence": [
+        {
+          "path": "server/log.ts",
+          "line": 84
+        },
+        {
+          "path": "server/log.ts",
+          "line": 76
+        }
+      ],
+      "verify": "افتح server/log.ts:84 و server/log.ts:76 ⇒ وتأكد أن الحماية ما زالت قائمة ⇒ ثم اقرأ السطر 166 في docs/quality-pilot-package/code-review-findings.md",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-013",
+      "group": "G2",
+      "title": "حدود العزل بين الشركات (RLS) — لم أجد (مقيس)",
+      "severity": null,
+      "status_in_source": "لم أجد (مقيس)",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 167,
+      "evidence": [
+        {
+          "path": "server/db/migrations/001_foundation.sql",
+          "line": 182
+        },
+        {
+          "path": "server/db/migrations/001_foundation.sql",
+          "line": 207
+        },
+        {
+          "path": "server/db/unit-of-work.ts",
+          "line": 88
+        }
+      ],
+      "verify": "افتح server/db/migrations/001_foundation.sql:182 و server/db/migrations/001_foundation.sql:207 و server/db/unit-of-work.ts:88 ⇒ وتأكد أن الحماية ما زالت قائمة ⇒ ثم اقرأ السطر 167 في docs/quality-pilot-package/code-review-findings.md",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-014",
+      "group": "G2",
+      "title": "إدارة الجلسات — لم أجد (مقيس)",
+      "severity": null,
+      "status_in_source": "لم أجد (مقيس)",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 168,
+      "evidence": [
+        {
+          "path": "server/auth/sessions.ts",
+          "line": 75
+        },
+        {
+          "path": "server/auth/sessions.ts",
+          "line": 147
+        },
+        {
+          "path": "server/auth/sessions.ts",
+          "line": 206
+        },
+        {
+          "path": "server/auth/sessions.ts",
+          "line": 244
+        },
+        {
+          "path": "server/auth/sessions.ts",
+          "line": 220
+        }
+      ],
+      "verify": "افتح server/auth/sessions.ts:75 و server/auth/sessions.ts:147 و server/auth/sessions.ts:206 و server/auth/sessions.ts:244 و server/auth/sessions.ts:220 ⇒ وتأكد أن الحماية ما زالت قائمة ⇒ ثم اقرأ السطر 168 في docs/quality-pilot-package/code-review-findings.md",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-015",
+      "group": "G2",
+      "title": "كلمات المرور — لم أجد",
+      "severity": null,
+      "status_in_source": "لم أجد",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 169,
+      "evidence": [
+        {
+          "path": "server/auth/password.ts",
+          "line": 52
+        },
+        {
+          "path": "server/auth/password.ts",
+          "line": 29
+        },
+        {
+          "path": "server/auth/password.ts",
+          "line": 83
+        },
+        {
+          "path": "server/auth/password.ts",
+          "line": 102
+        },
+        {
+          "path": "server/auth/password.ts",
+          "line": 143
+        }
+      ],
+      "verify": "افتح server/auth/password.ts:52 و server/auth/password.ts:29 و server/auth/password.ts:83 و server/auth/password.ts:102 و server/auth/password.ts:143 ⇒ وتأكد أن الحماية ما زالت قائمة ⇒ ثم اقرأ السطر 169 في docs/quality-pilot-package/code-review-findings.md",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-016",
+      "group": "G2",
+      "title": "XSS في الواجهة — لم أجد",
+      "severity": null,
+      "status_in_source": "لم أجد",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 170,
+      "evidence": [
+        {
+          "path": "dashboard/worker.js",
+          "line": 75
+        },
+        {
+          "path": "dashboard/worker.js",
+          "line": 83
+        }
+      ],
+      "verify": "افتح dashboard/worker.js:75 و dashboard/worker.js:83 ⇒ وتأكد أن الحماية ما زالت قائمة ⇒ ثم اقرأ السطر 170 في docs/quality-pilot-package/code-review-findings.md",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-017",
+      "group": "G2",
+      "title": "Path traversal — لم أجد",
+      "severity": null,
+      "status_in_source": "لم أجد",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 171,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 129
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 575
+        }
+      ],
+      "verify": "افتح server/api/server.ts:129 و server/api/server.ts:575 ⇒ وتأكد أن الحماية ما زالت قائمة ⇒ ثم اقرأ السطر 171 في docs/quality-pilot-package/code-review-findings.md",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-018",
+      "group": "G2",
+      "title": "حجم الطلب — لم أجد",
+      "severity": null,
+      "status_in_source": "لم أجد",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 172,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 107
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 181
+        }
+      ],
+      "verify": "افتح server/api/server.ts:107 و server/api/server.ts:181 ⇒ وتأكد أن الحماية ما زالت قائمة ⇒ ثم اقرأ السطر 172 في docs/quality-pilot-package/code-review-findings.md",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-019",
+      "group": "G2",
+      "title": "CORS — لم أجد",
+      "severity": null,
+      "status_in_source": "لم أجد",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 173,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 550
+        }
+      ],
+      "verify": "افتح server/api/server.ts:550 ⇒ وتأكد أن الحماية ما زالت قائمة ⇒ ثم اقرأ السطر 173 في docs/quality-pilot-package/code-review-findings.md",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-020",
+      "group": "G2",
+      "title": "انتحال عنوان IP — لم أجد",
+      "severity": null,
+      "status_in_source": "لم أجد",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 174,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 264
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 258
+        },
+        {
+          "path": "server/auth/rate-limit.ts",
+          "line": 115
+        }
+      ],
+      "verify": "افتح server/api/server.ts:264 و server/api/server.ts:258 و server/auth/rate-limit.ts:115 ⇒ وتأكد أن الحماية ما زالت قائمة ⇒ ثم اقرأ السطر 174 في docs/quality-pilot-package/code-review-findings.md",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-021",
+      "group": "G2",
+      "title": "حقن الصيغ في ملف CSV — لم أجد",
+      "severity": null,
+      "status_in_source": "لم أجد",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 175,
+      "evidence": [
+        {
+          "path": "server/tickets/csv.ts",
+          "line": 28
+        }
+      ],
+      "verify": "افتح server/tickets/csv.ts:28 ⇒ وتأكد أن الحماية ما زالت قائمة ⇒ ثم اقرأ السطر 175 في docs/quality-pilot-package/code-review-findings.md",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-022",
+      "group": "G2",
+      "title": "الاستيراد من المحرك بلا سياق — لم أجد",
+      "severity": null,
+      "status_in_source": "لم أجد",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 176,
+      "evidence": [
+        {
+          "path": "server/db/unit-of-work.ts",
+          "line": 76
+        }
+      ],
+      "verify": "افتح server/db/unit-of-work.ts:76 ⇒ وتأكد أن الحماية ما زالت قائمة ⇒ ثم اقرأ السطر 176 في docs/quality-pilot-package/code-review-findings.md",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-023",
+      "group": "G2",
+      "title": "تنفيذ أوامر shell — لم أجد",
+      "severity": null,
+      "status_in_source": "لم أجد",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 177,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 1,
+          "note": "الدليل بحث سالب: النطاق الذي جرى فيه البحث هو شجرة server/ وشجرة src/core/"
+        },
+        {
+          "path": "src/core/authorization.ts",
+          "line": 1,
+          "note": "الدليل بحث سالب: النطاق الذي جرى فيه البحث هو شجرة server/ وشجرة src/core/"
+        }
+      ],
+      "verify": "افتح server/api/server.ts:1 و src/core/authorization.ts:1 ⇒ وتأكد أن الحماية ما زالت قائمة ⇒ ثم اقرأ السطر 177 في docs/quality-pilot-package/code-review-findings.md",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-024",
+      "group": "G2",
+      "title": "طبقة التفويض — لم أجد",
+      "severity": null,
+      "status_in_source": "لم أجد",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 178,
+      "evidence": [
+        {
+          "path": "src/core/authorization.ts",
+          "line": 209
+        },
+        {
+          "path": "src/core/authorization.ts",
+          "line": 245
+        },
+        {
+          "path": "src/core/authorization.ts",
+          "line": 259
+        }
+      ],
+      "verify": "افتح src/core/authorization.ts:209 و src/core/authorization.ts:245 و src/core/authorization.ts:259 ⇒ وتأكد أن الحماية ما زالت قائمة ⇒ ثم اقرأ السطر 178 في docs/quality-pilot-package/code-review-findings.md",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-025",
+      "group": "G2",
+      "title": "حد المحاولات — لم أجد",
+      "severity": null,
+      "status_in_source": "لم أجد",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 179,
+      "evidence": [
+        {
+          "path": "server/auth/rate-limit.ts",
+          "line": 262
+        }
+      ],
+      "verify": "افتح server/auth/rate-limit.ts:262 ⇒ وتأكد أن الحماية ما زالت قائمة ⇒ ثم اقرأ السطر 179 في docs/quality-pilot-package/code-review-findings.md",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-026",
+      "group": "G2",
+      "title": "إثبات الحذف — لم أجد",
+      "severity": null,
+      "status_in_source": "لم أجد",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 180,
+      "evidence": [
+        {
+          "path": "server/db/migrations/005_phase02_evidence_integrity.sql",
+          "line": 186
+        }
+      ],
+      "verify": "افتح server/db/migrations/005_phase02_evidence_integrity.sql:186 ⇒ وتأكد أن الحماية ما زالت قائمة ⇒ ثم اقرأ السطر 180 في docs/quality-pilot-package/code-review-findings.md",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-027",
+      "group": "G3",
+      "title": "هل القارئ (viewer) يرى بيانات العملاء؟",
+      "severity": null,
+      "status_in_source": "قرار مالك",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 202,
+      "evidence": [
+        {
+          "path": "server/crm/queries.ts",
+          "line": 154
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 2268
+        }
+      ],
+      "verify": "افتح server/crm/queries.ts:154 و server/api/server.ts:2268 ⇒ واقرأ القرار في docs/quality-pilot-package/code-review-findings.md:202 ⇒ ثم وقّع عليه",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-028",
+      "group": "G3",
+      "title": "هل سجل التدقيق يُقرأ بكل الشركة أم بنطاق الدور؟",
+      "severity": null,
+      "status_in_source": "قرار مالك",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 203,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 1139
+        },
+        {
+          "path": "src/core/capability.ts",
+          "line": 95
+        }
+      ],
+      "verify": "افتح server/api/server.ts:1139 و src/core/capability.ts:95 ⇒ واقرأ القرار في docs/quality-pilot-package/code-review-findings.md:203 ⇒ ثم وقّع عليه",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-029",
+      "group": "G3",
+      "title": "هل يبقى دور المنصة wasl_app أم يُفصل في الإنتاج؟",
+      "severity": null,
+      "status_in_source": "قرار مالك",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 204,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 1000
+        },
+        {
+          "path": "server/auth/rate-limit.ts",
+          "line": 204
+        }
+      ],
+      "verify": "افتح server/api/server.ts:1000 و server/auth/rate-limit.ts:204 ⇒ واقرأ القرار في docs/quality-pilot-package/code-review-findings.md:204 ⇒ ثم وقّع عليه",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-030",
+      "group": "G3",
+      "title": "هل يفصل سر دور المالك عن سر دور التطبيق؟",
+      "severity": null,
+      "status_in_source": "قرار مالك",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 205,
+      "evidence": [
+        {
+          "path": "server/config.ts",
+          "line": 157
+        }
+      ],
+      "verify": "افتح server/config.ts:157 ⇒ واقرأ القرار في docs/quality-pilot-package/code-review-findings.md:205 ⇒ ثم وقّع عليه",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-031",
+      "group": "G4",
+      "title": "R2-01 — نطاق دور الموظف غير مطبَّق على مسارات المحادثات وقائمة العملاء",
+      "severity": "عالية",
+      "status_in_source": "مؤكد (قراءة السطر)",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 29,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 1180
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 1196
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 1216
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 1234
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 1267
+        },
+        {
+          "path": "src/core/capability.ts",
+          "line": 87
+        }
+      ],
+      "verify": "افتح server/api/server.ts:1180 و server/api/server.ts:1196 و server/api/server.ts:1216 و server/api/server.ts:1234 و server/api/server.ts:1267 و src/core/capability.ts:87 ⇒ وتأكد أن العيب ما زال على حاله ⇒ ثم اقرأ شرح الملاحظة في docs/wave3/code-review/CODE-REVIEW-2.md:45",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-032",
+      "group": "G4",
+      "title": "R2-04 — إصلاح الملاحظة الثامنة السابق ناقص: سر افتراضي منشور باقٍ في ملف staging",
+      "severity": "متوسطة",
+      "status_in_source": "مؤكد (قراءة السطر)",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 30,
+      "evidence": [
+        {
+          "path": "server/config.ts",
+          "line": 98
+        },
+        {
+          "path": "server/config.ts",
+          "line": 299
+        },
+        {
+          "path": "server/db/setup.ts",
+          "line": 294
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 165
+        }
+      ],
+      "verify": "افتح server/config.ts:98 و server/config.ts:299 و server/db/setup.ts:294 و server/api/server.ts:165 ⇒ وتأكد أن العيب ما زال على حاله ⇒ ثم اقرأ شرح الملاحظة في docs/wave3/code-review/CODE-REVIEW-2.md:233",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-033",
+      "group": "G4",
+      "title": "R2-02 — تصدير التذاكر يُقصّ عند ٢٠٠ صفّ بصمت — والحارس المعلن لا يطلق",
+      "severity": "متوسطة",
+      "status_in_source": "مؤكد (قراءة السطر)",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 31,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 122
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 1831
+        },
+        {
+          "path": "server/tickets/queries.ts",
+          "line": 211
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 1789
+        }
+      ],
+      "verify": "افتح server/api/server.ts:122 و server/api/server.ts:1831 و server/tickets/queries.ts:211 و server/api/server.ts:1789 ⇒ وتأكد أن العيب ما زال على حاله ⇒ ثم اقرأ شرح الملاحظة في docs/wave3/code-review/CODE-REVIEW-2.md:136",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-034",
+      "group": "G4",
+      "title": "R2-05 — POST /api/customers يكتب فوق البيانات بصمت ويردّ دائماً ٢٠١",
+      "severity": "متوسطة",
+      "status_in_source": "مؤكد (قراءة السطر)",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 32,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 1286
+        },
+        {
+          "path": "server/db/migrations/001_foundation.sql",
+          "line": 79
+        }
+      ],
+      "verify": "افتح server/api/server.ts:1286 و server/db/migrations/001_foundation.sql:79 ⇒ وتأكد أن العيب ما زال على حاله ⇒ ثم اقرأ شرح الملاحظة في docs/wave3/code-review/CODE-REVIEW-2.md:283",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-035",
+      "group": "G4",
+      "title": "R2-06 — نطاق الحذف نص حرّ من العميل بلا مجموعة مغلقة",
+      "severity": "متوسطة",
+      "status_in_source": "مؤكد (قراءة السطر)",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 33,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 2941
+        },
+        {
+          "path": "server/policy/retention.ts",
+          "line": 357
+        },
+        {
+          "path": "server/policy/retention.ts",
+          "line": 125
+        },
+        {
+          "path": "server/db/migrations/001_foundation.sql",
+          "line": 160
+        }
+      ],
+      "verify": "افتح server/api/server.ts:2941 و server/policy/retention.ts:357 و server/policy/retention.ts:125 و server/db/migrations/001_foundation.sql:160 ⇒ وتأكد أن العيب ما زال على حاله ⇒ ثم اقرأ شرح الملاحظة في docs/wave3/code-review/CODE-REVIEW-2.md:313",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-036",
+      "group": "G4",
+      "title": "R2-03 — POST /api/conversations لا يتحقق أن العميل من الشركة نفسها",
+      "severity": "متوسطة",
+      "status_in_source": "مؤكد (قراءة السطر)",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 34,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 1308
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 1315
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 1993
+        },
+        {
+          "path": "server/db/migrations/001_foundation.sql",
+          "line": 79
+        }
+      ],
+      "verify": "افتح server/api/server.ts:1308 و server/api/server.ts:1315 و server/api/server.ts:1993 و server/db/migrations/001_foundation.sql:79 ⇒ وتأكد أن العيب ما زال على حاله ⇒ ثم اقرأ شرح الملاحظة في docs/wave3/code-review/CODE-REVIEW-2.md:174",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-037",
+      "group": "G4",
+      "title": "R2-07 — ست قراءات بلا حدّ أعلى — وثلاث قوائم بلا ترقيم",
+      "severity": "منخفضة",
+      "status_in_source": "مؤكد (قراءة السطر)",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 35,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 1268
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 1217
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 1235
+        },
+        {
+          "path": "server/inbox/queries.ts",
+          "line": 251
+        },
+        {
+          "path": "server/policy/retention.ts",
+          "line": 417
+        }
+      ],
+      "verify": "افتح server/api/server.ts:1268 و server/api/server.ts:1217 و server/api/server.ts:1235 و server/inbox/queries.ts:251 و server/policy/retention.ts:417 ⇒ وتأكد أن العيب ما زال على حاله ⇒ ثم اقرأ شرح الملاحظة في docs/wave3/code-review/CODE-REVIEW-2.md:347",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-038",
+      "group": "G4",
+      "title": "R2-08 — data_class غير معلَن يُقبَل في إنشاء العميل",
+      "severity": "منخفضة",
+      "status_in_source": "مؤكد (قراءة السطر)",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 36,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 1285
+        },
+        {
+          "path": "server/policy/retention.ts",
+          "line": 20
+        },
+        {
+          "path": "server/policy/retention.ts",
+          "line": 60
+        },
+        {
+          "path": "server/db/migrations/001_foundation.sql",
+          "line": 78
+        }
+      ],
+      "verify": "افتح server/api/server.ts:1285 و server/policy/retention.ts:20 و server/policy/retention.ts:60 و server/db/migrations/001_foundation.sql:78 ⇒ وتأكد أن العيب ما زال على حاله ⇒ ثم اقرأ شرح الملاحظة في docs/wave3/code-review/CODE-REVIEW-2.md:377",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-039",
+      "group": "G4",
+      "title": "R2-09 — تاريخ انتهاء العضوية معلَن في الواجهة وغير محمَّل من القاعدة",
+      "severity": "منخفضة",
+      "status_in_source": "مؤكد (قراءة السطر)",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 37,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 490
+        },
+        {
+          "path": "server/auth/registry.ts",
+          "line": 27
+        },
+        {
+          "path": "server/auth/registry.ts",
+          "line": 64
+        },
+        {
+          "path": "src/core/identity.ts",
+          "line": 259
+        },
+        {
+          "path": "server/db/migrations/001_foundation.sql",
+          "line": 55
+        }
+      ],
+      "verify": "افتح server/api/server.ts:490 و server/auth/registry.ts:27 و server/auth/registry.ts:64 و src/core/identity.ts:259 و server/db/migrations/001_foundation.sql:55 ⇒ وتأكد أن العيب ما زال على حاله ⇒ ثم اقرأ شرح الملاحظة في docs/wave3/code-review/CODE-REVIEW-2.md:405",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-040",
+      "group": "G5",
+      "title": "عزل الشركات",
+      "severity": null,
+      "status_in_source": "نظيف (قراءة سطر)",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 449,
+      "evidence": [
+        {
+          "path": "server/db/migrations/001_foundation.sql",
+          "line": 182
+        },
+        {
+          "path": "server/db/setup.ts",
+          "line": 71
+        },
+        {
+          "path": "server/db/unit-of-work.ts",
+          "line": 76
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 514
+        },
+        {
+          "path": "server/auth/sessions.ts",
+          "line": 206
+        },
+        {
+          "path": "server/policy/retention.ts",
+          "line": 292
+        }
+      ],
+      "verify": "افتح server/db/migrations/001_foundation.sql:182 و server/db/setup.ts:71 و server/db/unit-of-work.ts:76 و server/api/server.ts:514 و server/auth/sessions.ts:206 و server/policy/retention.ts:292 ⇒ وتأكد أن النظافة ما زالت قائمة ⇒ ثم اقرأ القسم في docs/wave3/code-review/CODE-REVIEW-2.md:449",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-041",
+      "group": "G5",
+      "title": "الحقن والاستعلامات",
+      "severity": null,
+      "status_in_source": "نظيف (قراءة سطر)",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 463,
+      "evidence": [
+        {
+          "path": "server/policy/retention.ts",
+          "line": 118
+        },
+        {
+          "path": "server/policy/retention.ts",
+          "line": 106
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 301
+        }
+      ],
+      "verify": "افتح server/policy/retention.ts:118 و server/policy/retention.ts:106 و server/api/server.ts:301 ⇒ وتأكد أن النظافة ما زالت قائمة ⇒ ثم اقرأ القسم في docs/wave3/code-review/CODE-REVIEW-2.md:463",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-042",
+      "group": "G5",
+      "title": "عقد الخطأ",
+      "severity": null,
+      "status_in_source": "نظيف (قراءة سطر)",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 471,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 266
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 286
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 313
+        },
+        {
+          "path": "server/log.ts",
+          "line": 29
+        },
+        {
+          "path": "server/log.ts",
+          "line": 52
+        },
+        {
+          "path": "server/log.ts",
+          "line": 15
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 594
+        }
+      ],
+      "verify": "افتح server/api/server.ts:266 و server/api/server.ts:286 و server/api/server.ts:313 و server/log.ts:29 و server/log.ts:52 و server/log.ts:15 و server/api/server.ts:594 ⇒ وتأكد أن النظافة ما زالت قائمة ⇒ ثم اقرأ القسم في docs/wave3/code-review/CODE-REVIEW-2.md:471",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-043",
+      "group": "G5",
+      "title": "هوية الفاعل والتدقيق",
+      "severity": null,
+      "status_in_source": "نظيف (قراءة سطر)",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 480,
+      "evidence": [
+        {
+          "path": "server/auth/sessions.ts",
+          "line": 244
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 567
+        },
+        {
+          "path": "server/db/unit-of-work.ts",
+          "line": 89
+        },
+        {
+          "path": "src/core/authorization.ts",
+          "line": 216
+        },
+        {
+          "path": "src/core/capability.ts",
+          "line": 140
+        }
+      ],
+      "verify": "افتح server/auth/sessions.ts:244 و server/api/server.ts:567 و server/db/unit-of-work.ts:89 و src/core/authorization.ts:216 و src/core/capability.ts:140 ⇒ وتأكد أن النظافة ما زالت قائمة ⇒ ثم اقرأ القسم في docs/wave3/code-review/CODE-REVIEW-2.md:480",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-044",
+      "group": "G5",
+      "title": "السباقات",
+      "severity": null,
+      "status_in_source": "نظيف (قراءة سطر)",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 488,
+      "evidence": [
+        {
+          "path": "server/db/repositories/persistence.ts",
+          "line": 171
+        },
+        {
+          "path": "server/db/repositories/persistence.ts",
+          "line": 280
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 1393
+        },
+        {
+          "path": "server/tickets/queries.ts",
+          "line": 300
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 466
+        }
+      ],
+      "verify": "افتح server/db/repositories/persistence.ts:171 و server/db/repositories/persistence.ts:280 و server/api/server.ts:1393 و server/tickets/queries.ts:300 و server/api/server.ts:466 ⇒ وتأكد أن النظافة ما زالت قائمة ⇒ ثم اقرأ القسم في docs/wave3/code-review/CODE-REVIEW-2.md:488",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-045",
+      "group": "G5",
+      "title": "وحدة المعرفة",
+      "severity": null,
+      "status_in_source": "نظيف (قراءة سطر)",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 497,
+      "evidence": [
+        {
+          "path": "server/knowledge/index-builder.ts",
+          "line": 34
+        },
+        {
+          "path": "server/knowledge/index-builder.ts",
+          "line": 56
+        },
+        {
+          "path": "server/knowledge/parser.ts",
+          "line": 56
+        },
+        {
+          "path": "server/knowledge/retriever.ts",
+          "line": 94
+        },
+        {
+          "path": "server/knowledge/answer.ts",
+          "line": 53
+        }
+      ],
+      "verify": "افتح server/knowledge/index-builder.ts:34 و server/knowledge/index-builder.ts:56 و server/knowledge/parser.ts:56 و server/knowledge/retriever.ts:94 و server/knowledge/answer.ts:53 ⇒ وتأكد أن النظافة ما زالت قائمة ⇒ ثم اقرأ القسم في docs/wave3/code-review/CODE-REVIEW-2.md:497",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-046",
+      "group": "G5",
+      "title": "المتصفح",
+      "severity": null,
+      "status_in_source": "نظيف (قراءة سطر)",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 509,
+      "evidence": [
+        {
+          "path": "server/ui/crm.js",
+          "line": 540
+        },
+        {
+          "path": "server/ui/inbox.js",
+          "line": 906
+        },
+        {
+          "path": "server/ui/tickets.js",
+          "line": 961
+        },
+        {
+          "path": "server/ui/inbox.js",
+          "line": 122
+        },
+        {
+          "path": "server/ui/tickets.js",
+          "line": 840
+        }
+      ],
+      "verify": "افتح server/ui/crm.js:540 و server/ui/inbox.js:906 و server/ui/tickets.js:961 و server/ui/inbox.js:122 و server/ui/tickets.js:840 ⇒ وتأكد أن النظافة ما زالت قائمة ⇒ ثم اقرأ القسم في docs/wave3/code-review/CODE-REVIEW-2.md:509",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-047",
+      "group": "G5",
+      "title": "الأسرار",
+      "severity": null,
+      "status_in_source": "نظيف (قراءة سطر)",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 518,
+      "evidence": [
+        {
+          "path": "server/config.ts",
+          "line": 168
+        },
+        {
+          "path": "server/config.ts",
+          "line": 281
+        },
+        {
+          "path": "server/auth/sessions.ts",
+          "line": 71
+        },
+        {
+          "path": "server/auth/password.ts",
+          "line": 26
+        },
+        {
+          "path": "server/db/migrations/001_foundation.sql",
+          "line": 289
+        }
+      ],
+      "verify": "افتح server/config.ts:168 و server/config.ts:281 و server/auth/sessions.ts:71 و server/auth/password.ts:26 و server/db/migrations/001_foundation.sql:289 ⇒ وتأكد أن النظافة ما زالت قائمة ⇒ ثم اقرأ القسم في docs/wave3/code-review/CODE-REVIEW-2.md:518",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-048",
+      "group": "G5",
+      "title": "المدخلات",
+      "severity": null,
+      "status_in_source": "نظيف (قراءة سطر)",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 525,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 216
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 198
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 2536
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 1957
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 1971
+        },
+        {
+          "path": "server/tickets/states.ts",
+          "line": 21
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 353
+        }
+      ],
+      "verify": "افتح server/api/server.ts:216 و server/api/server.ts:198 و server/api/server.ts:2536 و server/api/server.ts:1957 و server/api/server.ts:1971 و server/tickets/states.ts:21 و server/api/server.ts:353 ⇒ وتأكد أن النظافة ما زالت قائمة ⇒ ثم اقرأ القسم في docs/wave3/code-review/CODE-REVIEW-2.md:525",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-049",
+      "group": "G5",
+      "title": "ما لم تتحقق منه (حدود صريحة)",
+      "severity": null,
+      "status_in_source": "نظيف (قراءة سطر)",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 534,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 1,
+          "note": "المجال الذي جرى الفحص فيه"
+        }
+      ],
+      "verify": "افتح server/api/server.ts:1 ⇒ وتأكد أن النظافة ما زالت قائمة ⇒ ثم اقرأ القسم في docs/wave3/code-review/CODE-REVIEW-2.md:534",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-050",
+      "group": "G6",
+      "title": "ملاحظة ٢ — سجل التدقيق غير مقيَّد بنطاق الدور (ما زالت مفتوحة)",
+      "severity": null,
+      "status_in_source": "ما زالت مفتوحة — قرار مالك",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 547,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 1252
+        },
+        {
+          "path": "src/core/capability.ts",
+          "line": 95
+        }
+      ],
+      "verify": "افتح server/api/server.ts:1252 و src/core/capability.ts:95 ⇒ واقرأ حالة الملاحظة في docs/wave3/code-review/CODE-REVIEW-2.md:547 ⇒ ثم وقّع: مفتوحة أم مغلقة",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-051",
+      "group": "G6",
+      "title": "ملاحظة ٣ — القارئ يقرأ نص رسائل العملاء (ما زالت مفتوحة)",
+      "severity": null,
+      "status_in_source": "ما زالت مفتوحة — قرار مالك",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 548,
+      "evidence": [
+        {
+          "path": "server/crm/queries.ts",
+          "line": 154
+        }
+      ],
+      "verify": "افتح server/crm/queries.ts:154 ⇒ واقرأ حالة الملاحظة في docs/wave3/code-review/CODE-REVIEW-2.md:548 ⇒ ثم وقّع: مفتوحة أم مغلقة",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-052",
+      "group": "G6",
+      "title": "ملاحظة ٩ — سياق wasl_platform المشترك (ما زالت مفتوحة)",
+      "severity": null,
+      "status_in_source": "ما زالت مفتوحة — قرار مالك",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 549,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 1113
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 1150
+        },
+        {
+          "path": "server/auth/rate-limit.ts",
+          "line": 204
+        }
+      ],
+      "verify": "افتح server/api/server.ts:1113 و server/api/server.ts:1150 و server/auth/rate-limit.ts:204 ⇒ واقرأ حالة الملاحظة في docs/wave3/code-review/CODE-REVIEW-2.md:549 ⇒ ثم وقّع: مفتوحة أم مغلقة",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-053",
+      "group": "G6",
+      "title": "ملاحظة تسريب نص المحرك للعميل (أُصلحت)",
+      "severity": null,
+      "status_in_source": "أُصلحت — الإصلاح سار",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 553,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 616
+        }
+      ],
+      "verify": "افتح server/api/server.ts:616 ⇒ واقرأ حالة الملاحظة في docs/wave3/code-review/CODE-REVIEW-2.md:553 ⇒ ثم وقّع: مفتوحة أم مغلقة",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-054",
+      "group": "G6",
+      "title": "ملاحظة فحص limit و offset (أُصلحت)",
+      "severity": null,
+      "status_in_source": "أُصلحت — الإصلاح سار",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 554,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 301
+        }
+      ],
+      "verify": "افتح server/api/server.ts:301 ⇒ واقرأ حالة الملاحظة في docs/wave3/code-review/CODE-REVIEW-2.md:554 ⇒ ثم وقّع: مفتوحة أم مغلقة",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-055",
+      "group": "G6",
+      "title": "ملاحظة سقوط سر المالك إلى سر التطبيق (أُصلحت)",
+      "severity": null,
+      "status_in_source": "أُصلحت — الإصلاح سار",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 555,
+      "evidence": [
+        {
+          "path": "server/config.ts",
+          "line": 168
+        }
+      ],
+      "verify": "افتح server/config.ts:168 ⇒ واقرأ حالة الملاحظة في docs/wave3/code-review/CODE-REVIEW-2.md:555 ⇒ ثم وقّع: مفتوحة أم مغلقة",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-056",
+      "group": "G6",
+      "title": "ملاحظة كتابة app.actor_id على system (أُصلحت)",
+      "severity": null,
+      "status_in_source": "أُصلحت — الإصلاح سار",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 556,
+      "evidence": [
+        {
+          "path": "server/db/unit-of-work.ts",
+          "line": 88
+        }
+      ],
+      "verify": "افتح server/db/unit-of-work.ts:88 ⇒ واقرأ حالة الملاحظة في docs/wave3/code-review/CODE-REVIEW-2.md:556 ⇒ ثم وقّع: مفتوحة أم مغلقة",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-057",
+      "group": "G6",
+      "title": "ملاحظة نشر عتبات الحماية في نقطة الصحة (أُصلحت)",
+      "severity": null,
+      "status_in_source": "أُصلحت — الإصلاح سار",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 557,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 923
+        }
+      ],
+      "verify": "افتح server/api/server.ts:923 ⇒ واقرأ حالة الملاحظة في docs/wave3/code-review/CODE-REVIEW-2.md:557 ⇒ ثم وقّع: مفتوحة أم مغلقة",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-058",
+      "group": "G6",
+      "title": "ملاحظة الكلمة التجريبية داخل HTML (أُصلحت ناقصاً — انظر R2-04)",
+      "severity": null,
+      "status_in_source": "أُصلحت ناقصاً",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 558,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 165
+        }
+      ],
+      "verify": "افتح server/api/server.ts:165 ⇒ واقرأ حالة الملاحظة في docs/wave3/code-review/CODE-REVIEW-2.md:558 ⇒ ثم وقّع: مفتوحة أم مغلقة",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-059",
+      "group": "G7",
+      "title": "هل GET /api/customers و GET /api/conversations* جزء من السطح العام المتعاقد عليه؟",
+      "severity": null,
+      "status_in_source": "سؤال بلا تأكيد",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 564,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 1180,
+          "note": "نطاق البحث الذي لوحظ فيه السؤال"
+        },
+        {
+          "path": "server/ui/inbox.js",
+          "line": 1,
+          "note": "نطاق البحث الذي لوحظ فيه السؤال"
+        }
+      ],
+      "verify": "افتح server/api/server.ts:1180 و server/ui/inbox.js:1 ⇒ واقرأ السؤال في docs/wave3/code-review/CODE-REVIEW-2.md:564 ⇒ الجواب يُكتب في خانة الملاحظة",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-060",
+      "group": "G7",
+      "title": "هل يجب أن يكون scope مجموعة مغلقة في القاعدة أم في التطبيق؟",
+      "severity": null,
+      "status_in_source": "سؤال بلا تأكيد",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 565,
+      "evidence": [
+        {
+          "path": "server/policy/retention.ts",
+          "line": 357
+        }
+      ],
+      "verify": "افتح server/policy/retention.ts:357 ⇒ واقرأ السؤال في docs/wave3/code-review/CODE-REVIEW-2.md:565 ⇒ الجواب يُكتب في خانة الملاحظة",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-061",
+      "group": "G7",
+      "title": "هل سيُوصل مستودع المعرفة بمسار المحادثة؟",
+      "severity": null,
+      "status_in_source": "سؤال بلا تأكيد",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 566,
+      "evidence": [
+        {
+          "path": "server/knowledge/retriever.ts",
+          "line": 94,
+          "note": "نطاق البحث الذي لوحظ فيه السؤال"
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 1,
+          "note": "نطاق البحث الذي لوحظ فيه السؤال"
+        }
+      ],
+      "verify": "افتح server/knowledge/retriever.ts:94 و server/api/server.ts:1 ⇒ واقرأ السؤال في docs/wave3/code-review/CODE-REVIEW-2.md:566 ⇒ الجواب يُكتب في خانة الملاحظة",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-062",
+      "group": "G7",
+      "title": "هل يريد المالك select * في تصدير الخصوصية؟",
+      "severity": null,
+      "status_in_source": "سؤال بلا تأكيد",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 567,
+      "evidence": [
+        {
+          "path": "server/policy/retention.ts",
+          "line": 417
+        }
+      ],
+      "verify": "افتح server/policy/retention.ts:417 ⇒ واقرأ السؤال في docs/wave3/code-review/CODE-REVIEW-2.md:567 ⇒ الجواب يُكتب في خانة الملاحظة",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-063",
+      "group": "G8",
+      "title": "البوابة ١ — القانون والخصوصية",
+      "severity": null,
+      "status_in_source": "بوابة",
+      "source_doc": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md",
+      "source_line": 43,
+      "evidence": [
+        {
+          "path": "LEGAL-ACCEPTANCE.md",
+          "line": 1
+        },
+        {
+          "path": "DECISION-REGISTER.md",
+          "line": 1
+        }
+      ],
+      "verify": "اقرأ البوابة في docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:43 ⇒ ثم افتح الملفات المذكورة فيها ⇒ ووقّع على ما هو قائم وما ينقص",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-064",
+      "group": "G8",
+      "title": "البوابة ٢ — الاستضافة والنشر",
+      "severity": null,
+      "status_in_source": "بوابة",
+      "source_doc": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md",
+      "source_line": 55,
+      "evidence": [
+        {
+          "path": "server/api/server.ts",
+          "line": 1
+        },
+        {
+          "path": "dashboard/worker.js",
+          "line": 1
+        }
+      ],
+      "verify": "اقرأ البوابة في docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:55 ⇒ ثم افتح الملفات المذكورة فيها ⇒ ووقّع على ما هو قائم وما ينقص",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-065",
+      "group": "G8",
+      "title": "البوابة ٣ — الدخول والصلاحيات",
+      "severity": null,
+      "status_in_source": "بوابة",
+      "source_doc": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md",
+      "source_line": 68,
+      "evidence": [
+        {
+          "path": "server/auth/sessions.ts",
+          "line": 1
+        },
+        {
+          "path": "server/db/migrations/001_foundation.sql",
+          "line": 182
+        }
+      ],
+      "verify": "اقرأ البوابة في docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:68 ⇒ ثم افتح الملفات المذكورة فيها ⇒ ووقّع على ما هو قائم وما ينقص",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-066",
+      "group": "G8",
+      "title": "البوابة ٤ — واتساب",
+      "severity": null,
+      "status_in_source": "بوابة",
+      "source_doc": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md",
+      "source_line": 81,
+      "evidence": [
+        {
+          "path": "docs/DR-8-WHATSAPP-DECISION-CARD.md",
+          "line": 1
+        },
+        {
+          "path": "docs/DR-5-DR-8-SEARCH-REPORT.md",
+          "line": 1
+        }
+      ],
+      "verify": "اقرأ البوابة في docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:81 ⇒ ثم افتح الملفات المذكورة فيها ⇒ ووقّع على ما هو قائم وما ينقص",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-067",
+      "group": "G8",
+      "title": "البوابة ٥ — الذكاء والمعرفة",
+      "severity": null,
+      "status_in_source": "بوابة",
+      "source_doc": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md",
+      "source_line": 94,
+      "evidence": [
+        {
+          "path": "src/core/capability.ts",
+          "line": 1
+        },
+        {
+          "path": "src/core/authorization.ts",
+          "line": 1
+        }
+      ],
+      "verify": "اقرأ البوابة في docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:94 ⇒ ثم افتح الملفات المذكورة فيها ⇒ ووقّع على ما هو قائم وما ينقص",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-068",
+      "group": "G8",
+      "title": "البوابة ٦ — النسخ الاحتياطي والتشغيل",
+      "severity": null,
+      "status_in_source": "بوابة",
+      "source_doc": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md",
+      "source_line": 107,
+      "evidence": [
+        {
+          "path": "server/policy/retention.ts",
+          "line": 1
+        },
+        {
+          "path": "server/db/unit-of-work.ts",
+          "line": 1
+        }
+      ],
+      "verify": "اقرأ البوابة في docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:107 ⇒ ثم افتح الملفات المذكورة فيها ⇒ ووقّع على ما هو قائم وما ينقص",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-069",
+      "group": "G8",
+      "title": "البوابة ٧ — تجربة أول عميل",
+      "severity": null,
+      "status_in_source": "بوابة",
+      "source_doc": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md",
+      "source_line": 120,
+      "evidence": [
+        {
+          "path": "tests/acceptance-journey.test.ts",
+          "line": 1
+        },
+        {
+          "path": "server/api/server.ts",
+          "line": 1
+        }
+      ],
+      "verify": "اقرأ البوابة في docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:120 ⇒ ثم افتح الملفات المذكورة فيها ⇒ ووقّع على ما هو قائم وما ينقص",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-070",
+      "group": "G9",
+      "title": "التناقض ١ — عرض 48% باعتبارها معتمدة",
+      "severity": null,
+      "status_in_source": "تناقض مصحَّح",
+      "source_doc": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md",
+      "source_line": 27,
+      "evidence": [
+        {
+          "path": "docs/COMPLETION-BOARD.md",
+          "line": 1
+        },
+        {
+          "path": "docs/completion-board.json",
+          "line": 1
+        }
+      ],
+      "verify": "اقرأ صف التناقض في docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:27 ⇒ ثم افتح الملفات المذكورة ⇒ ووقّع: ما زال التناقض أم لا",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-071",
+      "group": "G9",
+      "title": "التناقض ٢ — اختلاف بين CURRENT-STATE واللوحة",
+      "severity": null,
+      "status_in_source": "تناقض مصحَّح",
+      "source_doc": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md",
+      "source_line": 28,
+      "evidence": [
+        {
+          "path": "CURRENT-STATE.md",
+          "line": 1
+        },
+        {
+          "path": "docs/COMPLETION-BOARD.md",
+          "line": 1
+        }
+      ],
+      "verify": "اقرأ صف التناقض في docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:28 ⇒ ثم افتح الملفات المذكورة ⇒ ووقّع: ما زال التناقض أم لا",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-072",
+      "group": "G9",
+      "title": "التناقض ٣ — مراجع commit قديمة في حزمة الإقلاع",
+      "severity": null,
+      "status_in_source": "تناقض مصحَّح",
+      "source_doc": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md",
+      "source_line": 29,
+      "evidence": [
+        {
+          "path": "docs/LAUNCH-SLICE-DECISION-PACK.md",
+          "line": 1
+        }
+      ],
+      "verify": "اقرأ صف التناقض في docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:29 ⇒ ثم افتح الملفات المذكورة ⇒ ووقّع: ما زال التناقض أم لا",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-073",
+      "group": "G9",
+      "title": "التناقض ٤ — خلط اكتمال الوظائف بالجاهزية التجارية",
+      "severity": null,
+      "status_in_source": "تناقض مصحَّح",
+      "source_doc": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md",
+      "source_line": 30,
+      "evidence": [
+        {
+          "path": "docs/LAUNCH-SLICE-DECISION-PACK.md",
+          "line": 1
+        },
+        {
+          "path": "CURRENT-STATE.md",
+          "line": 1
+        }
+      ],
+      "verify": "اقرأ صف التناقض في docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:30 ⇒ ثم افتح الملفات المذكورة ⇒ ووقّع: ما زال التناقض أم لا",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-074",
+      "group": "G9",
+      "title": "التناقض ٥ — التناقض في مقارنة المجالات الاثني عشر",
+      "severity": null,
+      "status_in_source": "تناقض مصحَّح",
+      "source_doc": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md",
+      "source_line": 31,
+      "evidence": [
+        {
+          "path": "docs/completion-board.json",
+          "line": 1
+        }
+      ],
+      "verify": "اقرأ صف التناقض في docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:31 ⇒ ثم افتح الملفات المذكورة ⇒ ووقّع: ما زال التناقض أم لا",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-075",
+      "group": "G9",
+      "title": "التناقض ٦ — صف مشوّه في سجل القرارات المفتوحة",
+      "severity": null,
+      "status_in_source": "تناقض مصحَّح",
+      "source_doc": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md",
+      "source_line": 32,
+      "evidence": [
+        {
+          "path": "docs/OPEN-DECISIONS.md",
+          "line": 1
+        }
+      ],
+      "verify": "اقرأ صف التناقض في docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:32 ⇒ ثم افتح الملفات المذكورة ⇒ ووقّع: ما زال التناقض أم لا",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-076",
+      "group": "G10",
+      "title": "البند pf-24 ودليل إغلاقه: توقيع المالك على القائمة سطراً سطراً",
+      "severity": null,
+      "status_in_source": "البند مفتوح — ينقصه التوقيع",
+      "source_doc": "docs/wave3/open-items/OPEN-ITEMS-ANALYSIS.md",
+      "source_line": 228,
+      "evidence": [
+        {
+          "path": "docs/wave3/open-items/OPEN-ITEMS-ANALYSIS.md",
+          "line": 228
+        },
+        {
+          "path": "docs/wave3/code-review/findings.json",
+          "line": 1
+        },
+        {
+          "path": "docs/quality-pilot-package/code-review-findings.md",
+          "line": 14
+        }
+      ],
+      "verify": "اقرأ بند pf-24 في docs/wave3/open-items/OPEN-ITEMS-ANALYSIS.md:228 ⇒ ثم افتح docs/wave3/code-review/findings.json ⇒ وقّع على القائمة",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-077",
+      "group": "G10",
+      "title": "قائمة المراجعة الأولى: تسع ملاحظات موثّقة بالأدلة",
+      "severity": null,
+      "status_in_source": "قائمة مكتوبة",
+      "source_doc": "docs/quality-pilot-package/code-review-findings.md",
+      "source_line": 14,
+      "evidence": [
+        {
+          "path": "docs/quality-pilot-package/code-review-findings.md",
+          "line": 14
+        },
+        {
+          "path": "docs/quality-pilot-package/code-review-findings.md",
+          "line": 25
+        }
+      ],
+      "verify": "افتح docs/quality-pilot-package/code-review-findings.md:14 ⇒ وتأكد أن عدد الملاحظات في السطر هو عدد صفوف الجدول في docs/quality-pilot-package/code-review-findings.md:25",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-078",
+      "group": "G10",
+      "title": "قائمة المراجعة الثانية: تسع ملاحظات موثّقة بالأدلة",
+      "severity": null,
+      "status_in_source": "قائمة مكتوبة",
+      "source_doc": "docs/wave3/code-review/CODE-REVIEW-2.md",
+      "source_line": 14,
+      "evidence": [
+        {
+          "path": "docs/wave3/code-review/CODE-REVIEW-2.md",
+          "line": 14
+        },
+        {
+          "path": "docs/wave3/code-review/CODE-REVIEW-2.md",
+          "line": 29
+        },
+        {
+          "path": "docs/wave3/code-review/findings.json",
+          "line": 1
+        }
+      ],
+      "verify": "افتح docs/wave3/code-review/CODE-REVIEW-2.md:14 ⇒ وتأكد أن عدد الملاحظات هو عدد صفوف الجدول في docs/wave3/code-review/CODE-REVIEW-2.md:29 ⇒ وعنده عدد الكائنات في docs/wave3/code-review/findings.json",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    },
+    {
+      "id": "RV-079",
+      "group": "G10",
+      "title": "تعارض في عدد الملاحظات: مصدران يقولان ٩ ووثيقة واحدة تقول ١٨",
+      "severity": null,
+      "status_in_source": "تعارض رقمي — المصدران هما المرجع",
+      "source_doc": "docs/wave3/board-reconciliation/BOARD-RECONCILIATION.md",
+      "source_line": 156,
+      "evidence": [
+        {
+          "path": "docs/wave3/board-reconciliation/BOARD-RECONCILIATION.md",
+          "line": 156
+        },
+        {
+          "path": "docs/quality-pilot-package/code-review-findings.md",
+          "line": 14
+        },
+        {
+          "path": "docs/wave3/code-review/findings.json",
+          "line": 1
+        }
+      ],
+      "verify": "افتح docs/wave3/board-reconciliation/BOARD-RECONCILIATION.md:156 ⇒ وقارن ما فيه ب docs/quality-pilot-package/code-review-findings.md:14 ⇒ والعدّ على docs/wave3/code-review/findings.json",
+      "reviewer": "",
+      "verdict": "",
+      "note": ""
+    }
+  ]
+}

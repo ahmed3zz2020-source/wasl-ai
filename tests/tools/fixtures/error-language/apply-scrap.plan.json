@@ -1,0 +1,47 @@
+{
+  "schema": "wasl.error-language/1",
+  "file": "server/api/server.ts",
+  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "note": "a SCRAP of the table of the proposal — the sha256 does NOT match the file of the scrap ⇒ the apply tool MUST refuse (exit 1) and write nothing",
+  "counts": {
+    "user_facing": 1,
+    "internal_only": 0,
+    "technical": 0,
+    "unclassified": 0
+  },
+  "totals": {
+    "sites": 1,
+    "translate": 1,
+    "keep": 0,
+    "exclude": 0,
+    "unclassified": 0,
+    "withoutProposal": 0
+  },
+  "sites": [
+    {
+      "line": 13,
+      "classification": "user_facing",
+      "current": "the scrap is required",
+      "proposed_ar": "الخردة مطلوبة",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "file": "server/api/server.ts",
+      "answer_line": 13,
+      "route": null,
+      "scope": "handler",
+      "reach": "browser",
+      "form": "prose",
+      "code": "'scrap_code'",
+      "status": 400,
+      "is_arabic": false,
+      "action": "translate",
+      "applicable": true,
+      "source_file": "server/api/server.ts",
+      "reason": "نصّ إنجليزي يصل إلى المستخدم — يُقترح نصّ عربي",
+      "expression": "'the scrap is required'",
+      "variants": ["the scrap is required"],
+      "proposed_ar_variants": ["الخردة مطلوبة"],
+      "span_start": 742,
+      "span_end": 765
+    }
+  ]
+}

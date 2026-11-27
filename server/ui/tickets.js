@@ -22,43 +22,56 @@
 
 const $ = (id) => document.getElementById(id);
 
+// ⭐⭐⭐ wave 6 (w6-4): the text of this page comes from the table of
+// ⭐⭐⭐ the strings (src/i18n/strings.ts) ⇒ every call carries the KEY
+// ⭐⭐⭐ and the Arabic of today as the default ⇒ the output of the page
+// ⭐⭐⭐ does NOT change (byte for byte) ⇒ the day the table is loaded,
+// ⭐⭐⭐ one key is enough to change the text.
+const t = (key, fallback, vars) => {
+  const runtime = globalThis.WASL_I18N;
+  if (runtime && typeof runtime.t === 'function') return runtime.t(key, fallback, vars);
+  if (!vars) return fallback;
+  return fallback.replace(/\{([a-zA-Z0-9_.]+)\}/g, (whole, name) =>
+    vars[name] === undefined ? whole : String(vars[name]));
+};
+
 const STATE_LABELS = {
-  open: 'مفتوحة',
-  in_progress: 'قيد التنفيذ',
-  resolved: 'تم الحل',
-  closed: 'مغلقة',
+  open: t('shared.state.open', 'مفتوحة'),
+  in_progress: t('shared.state.inProgress', 'قيد التنفيذ'),
+  resolved: t('shared.state.resolved', 'تم الحل'),
+  closed: t('shared.state.closed', 'مغلقة'),
 };
 
 const PRIORITY_LABELS = {
-  low: 'منخفضة',
-  normal: 'عادية',
-  high: 'عالية',
-  urgent: 'عاجلة',
+  low: t('shared.priority.low', 'منخفضة'),
+  normal: t('shared.priority.normal', 'عادية'),
+  high: t('shared.priority.high', 'عالية'),
+  urgent: t('shared.priority.urgent', 'عاجلة'),
 };
 
 const ROLE_LABELS = {
-  owner: 'مالك',
-  supervisor: 'مشرف',
-  agent: 'موظف',
-  viewer: 'قارئ',
+  owner: t('shared.role.owner', 'مالك'),
+  supervisor: t('shared.role.supervisor', 'مشرف'),
+  agent: t('shared.role.agent', 'موظف'),
+  viewer: t('shared.role.viewer', 'قارئ'),
 };
 
 const ERROR_LABELS = {
-  capability_missing: 'لا تملك صلاحية تنفيذ هذا الإجراء.',
-  ticket_not_found: 'التذكرة غير موجودة أو خارج نطاق صلاحياتك.',
-  ticket_conflict: 'التذكرة اتعدّلت من موظف تاني. افتحها تاني قبل ما تحفظ.',
-  ticket_operation_unknown: 'العملية دي غير معرّفة في سياسات التذاكر.',
-  transition_not_allowed: 'الانتقال ده مش مسموح في حالة التذكرة.',
-  state_invalid: 'الحالة المطلوبة مش من الحالات المسموحة.',
-  priority_invalid: 'الأولوية المطلوبة مش من الأولويات المسموحة.',
-  subject_invalid: 'العنوان مطلوب (٢٠٠ حرف على الأكثر).',
-  customer_required: 'اختر العميل اللي التذكرة دي ليه.',
-  customer_not_found: 'العميل غير موجود في هذه الشركة.',
-  conversation_not_found: 'المحادثة غير موجودة في هذه الشركة.',
-  assignee_not_in_tenant: 'الموظف المختار ليس من هذه الشركة.',
-  version_required: 'افتح التذكرة تاني قبل الحفظ.',
-  network_error: 'تعذّر الاتصال بالخادم. تحقق من الاتصال ثم أعد المحاولة.',
-  session_expired: 'انتهت الجلسة. سجّل الدخول من جديد.',
+  capability_missing: t('shared.error.capabilityMissing', 'لا تملك صلاحية تنفيذ هذا الإجراء.'),
+  ticket_not_found: t('tickets.error.ticketNotFound', 'التذكرة غير موجودة أو خارج نطاق صلاحياتك.'),
+  ticket_conflict: t('tickets.error.ticketConflict', 'التذكرة اتعدّلت من موظف تاني. افتحها تاني قبل ما تحفظ.'),
+  ticket_operation_unknown: t('tickets.error.operationUnknown', 'العملية دي غير معرّفة في سياسات التذاكر.'),
+  transition_not_allowed: t('tickets.error.transitionNotAllowed', 'الانتقال ده مش مسموح في حالة التذكرة.'),
+  state_invalid: t('tickets.error.stateInvalid', 'الحالة المطلوبة مش من الحالات المسموحة.'),
+  priority_invalid: t('tickets.error.priorityInvalid', 'الأولوية المطلوبة مش من الأولويات المسموحة.'),
+  subject_invalid: t('tickets.error.subjectInvalid', 'العنوان مطلوب (٢٠٠ حرف على الأكثر).'),
+  customer_required: t('tickets.error.customerRequired', 'اختر العميل اللي التذكرة دي ليه.'),
+  customer_not_found: t('tickets.error.customerNotFound', 'العميل غير موجود في هذه الشركة.'),
+  conversation_not_found: t('tickets.error.conversationNotFound', 'المحادثة غير موجودة في هذه الشركة.'),
+  assignee_not_in_tenant: t('shared.error.assigneeNotInTenant', 'الموظف المختار ليس من هذه الشركة.'),
+  version_required: t('tickets.error.versionRequired', 'افتح التذكرة تاني قبل الحفظ.'),
+  network_error: t('shared.error.network', 'تعذّر الاتصال بالخادم. تحقق من الاتصال ثم أعد المحاولة.'),
+  session_expired: t('shared.error.sessionExpired', 'انتهت الجلسة. سجّل الدخول من جديد.'),
 };
 
 const SESSION_KEY = 'wasl_session_v1';
@@ -308,7 +321,7 @@ async function loadTickets(options = {}) {
   if (!answer.ok) {
     // ⭐⭐ M-114: the connection with the server is gone.
     if (answer.status === 0) setOffline(true);
-    $('list-error-text').textContent = errorMessage(answer.body, 'تعذّر تحميل التذاكر.');
+    $('list-error-text').textContent = errorMessage(answer.body, t('tickets.error.listLoad', 'تعذّر تحميل التذاكر.'));
     $('list-error').hidden = false;
     $('list-empty').hidden = true;
     return;
@@ -325,7 +338,7 @@ async function loadTickets(options = {}) {
   renderPagination();
   renderEmptyState();
   renderUnassignedBadge();
-  $('list-counter').textContent = `${state.total} تذكرة`;
+  $('list-counter').textContent = t('tickets.list.counter', '{total} تذكرة', { total: state.total });
   // ⭐⭐ The rights of the server decide what the page shows.
   $('btn-new').hidden = !state.mayWrite;
   renderRightsNote();
@@ -343,8 +356,8 @@ function renderUnassignedBadge() {
   if (!button) return;
   button.setAttribute('aria-pressed', state.unassignedOnly ? 'true' : 'false');
   button.title = state.unassignedOnly
-    ? 'الطابور مفتوح — دوس تاني عشان تشوف كل التذاكر.'
-    : 'اعرض التذاكر اللي لسه ما اتأسندتش.';
+    ? t('tickets.queue.openTitle', 'الطابور مفتوح — دوس تاني عشان تشوف كل التذاكر.')
+    : t('tickets.queue.openHint', 'اعرض التذاكر اللي لسه ما اتأسندتش.');
 }
 
 /** ⭐⭐ M-114: the empty state says WHY the list is empty. */
@@ -361,17 +374,17 @@ function renderEmptyState() {
   // ⭐⭐⭐ M-119: the queue has its OWN empty state (the queue is empty
   // ⭐⭐⭐ M-119 ⇐ ⇒ the work is done ⇒ ⭐⭐⭐ it is not a failure).
   if (state.unassignedOnly) {
-    $('list-empty-title').textContent = 'مفيش تذاكر غير مُسندة.';
+    $('list-empty-title').textContent = t('tickets.list.emptyUnassignedTitle', 'مفيش تذاكر غير مُسندة.');
     $('list-empty-text').textContent =
-      'كل التذاكر في نطاقك اتأسندت. دوس «غير مُسندة» تاني عشان تشوف كل التذاكر.';
+      t('tickets.list.emptyUnassignedText', 'كل التذاكر في نطاقك اتأسندت. دوس «غير مُسندة» تاني عشان تشوف كل التذاكر.');
     $('btn-clear-filters').hidden = false;
     box.hidden = false;
     return;
   }
-  $('list-empty-title').textContent = filtered ? 'لا توجد نتائج للبحث ده.' : 'لا توجد تذاكر بعد.';
+  $('list-empty-title').textContent = filtered ? t('crm.list.emptyFilteredTitle', 'لا توجد نتائج للبحث ده.') : t('tickets.list.emptyTitleYet', 'لا توجد تذاكر بعد.');
   $('list-empty-text').textContent = filtered
-    ? 'جرّب كلمة تانية أو امسح الفلتر.'
-    : 'أول ما حد يبعت تذكرة هتظهر هنا.';
+    ? t('tickets.list.emptyFilteredText', 'جرّب كلمة تانية أو امسح الفلتر.')
+    : t('tickets.list.emptyTextFirstTicket', 'أول ما حد يبعت تذكرة هتظهر هنا.');
   $('btn-clear-filters').hidden = !filtered;
   box.hidden = false;
 }
@@ -383,7 +396,7 @@ function renderRightsNote() {
     note.hidden = true;
     return;
   }
-  note.textContent = '⛔ ما عندك صلاحية إنشاء تذاكر — زر «تذكرة جديدة» مخفي لأن الخادم مش هيسمح.';
+  note.textContent = t('tickets.rights.cannotCreate', '⛔ ما عندك صلاحية إنشاء تذاكر — زر «تذكرة جديدة» مخفي لأن الخادم مش هيسمح.');
   note.hidden = false;
 }
 
@@ -424,16 +437,16 @@ function renderTickets() {
     ref.textContent = ticket.ref ?? '';
     meta.appendChild(ref);
     const updated = document.createElement('span');
-    updated.textContent = `آخر تحديث: ${formatTime(ticket.updated_at)}`;
+    updated.textContent = t('tickets.list.updatedAt', 'آخر تحديث: {time}', { time: formatTime(ticket.updated_at) });
     updated.title = formatAbsolute(ticket.updated_at);
     meta.appendChild(updated);
     // ⭐⭐⭐ tk-16: the measurement of the first reply (⇒ ⇒ ⇒ ⇒ a real
-    // ⭐⭐⭐ tk-16 number ⇒ ⇒ ⇒ ⇒ and «بانتظار أول رد» when there is
+    // ⭐⭐⭐ tk-16 number ⇒ and the waiting label when there is
     // ⭐⭐⭐ tk-16 none ⇒ ⇒ ⇒ ⇒ — never a number that was invented).
     meta.appendChild(measurementBadge(ticket));
     if (ticket.assignee_actor_id) {
       const assignee = document.createElement('span');
-      assignee.textContent = `مُسنَد إلى ${ticket.assignee_actor_id}`;
+      assignee.textContent = t('shared.assignee.assignedTo', 'مُسنَد إلى {assignee}', { assignee: ticket.assignee_actor_id });
       meta.appendChild(assignee);
     }
     item.appendChild(meta);
@@ -448,7 +461,7 @@ function renderTickets() {
       assign.className = 'ghost small assign-button';
       assign.type = 'button';
       assign.dataset.assign = ticket.ref;
-      assign.textContent = 'إسناد…';
+      assign.textContent = t('tickets.action.assign', 'إسناد…');
       assign.addEventListener('click', (event) => {
         event.stopPropagation();
         // ⭐⭐⭐ M-121: ⭐⭐⭐ the fields of the assignment appear ONLY
@@ -476,7 +489,7 @@ function renderPagination() {
   const pages = Math.max(1, Math.ceil(state.total / state.pageSize));
   const bar = $('pagination');
   bar.hidden = pages <= 1;
-  $('page-label').textContent = `صفحة ${state.page + 1} من ${pages}`;
+  $('page-label').textContent = t('shared.pagination.pageOf', 'صفحة {page} من {pages}', { page: state.page + 1, pages: pages });
   $('btn-prev').disabled = state.page <= 0;
   $('btn-next').disabled = state.page + 1 >= pages;
 }
@@ -547,7 +560,7 @@ async function openTicket(ref) {
   // ⭐⭐⭐ (the screen shows the ticket that was asked for LAST).
   if (seq !== state.detailSeq) return false;
   if (!answer.ok) {
-    $('detail-error').textContent = errorMessage(answer.body, 'تعذّر فتح التذكرة.');
+    $('detail-error').textContent = errorMessage(answer.body, t('tickets.detail.openFailed', 'تعذّر فتح التذكرة.'));
     $('detail-error').hidden = false;
     $('detail-subject').textContent = '—';
     // ⭐⭐⭐ M-121: the opening FAILED ⇒ ⇒ ⇒ `false` ⇒ ⇒ ⇒ and the
@@ -599,7 +612,7 @@ function renderDetailRightsNote() {
     note.hidden = true;
     return;
   }
-  note.textContent = '⛔ ما عندك صلاحية تعديل التذاكر — نموذج التعديل مخفي لأن الخادم مش هيسمح.';
+  note.textContent = t('tickets.rights.cannotEdit', '⛔ ما عندك صلاحية تعديل التذاكر — نموذج التعديل مخفي لأن الخادم مش هيسمح.');
   note.hidden = false;
 }
 
@@ -629,24 +642,24 @@ function closeDetail() {
 // ------------------------------------------------------------
 // ⭐⭐⭐ They come from the data that ALREADY EXISTS (the database) ⇒ ⇒
 // ⭐⭐⭐ ⇒ and nothing is invented ⇒ ⇒ ⇒ ⇒ (⇒ ⇒ ⇒ ⇒ when there is
-// ⭐⭐⭐ nothing to measure the answer is «غير متاح» — NOT a zero).
+// ⭐⭐⭐ nothing to measure the answer is the not-available label — NOT a zero).
 // ⭐⭐⭐ ⭐ AND THERE IS NO TARGET IN THE PROJECT ⇒ ⇒ ⇒ ⇒ ⇒ the page
 // ⭐⭐⭐ shows the MEASUREMENT and says that the target is a decision
 // ⭐⭐⭐ of the commercial slice (⇒ ⇒ ⇒ ⇒ it is not guessed here).
 // ============================================================
 function formatMinutes(value) {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return 'غير متاح';
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return t('tickets.measure.notAvailable', 'غير متاح');
   const total = Math.max(0, Math.round(Number(value)));
-  if (total < 60) return `${new Intl.NumberFormat('ar-EG').format(total)} دقيقة`;
+  if (total < 60) return t('tickets.measure.minutes', '{minutes} دقيقة', { minutes: new Intl.NumberFormat('ar-EG').format(total) });
   if (total < 60 * 24) {
     const hours = Math.floor(total / 60);
     const rest = total % 60;
     const hoursText = new Intl.NumberFormat('ar-EG').format(hours);
-    if (rest === 0) return `${hoursText} ساعة`;
-    return `${hoursText} ساعة و${new Intl.NumberFormat('ar-EG').format(rest)} دقيقة`;
+    if (rest === 0) return t('tickets.measure.hours', '{hours} ساعة', { hours: hoursText });
+    return t('tickets.measure.hoursAndMinutes', '{hours} ساعة و{minutes} دقيقة', { hours: hoursText, minutes: new Intl.NumberFormat('ar-EG').format(rest) });
   }
   const days = Math.floor(total / (60 * 24));
-  return `${new Intl.NumberFormat('ar-EG').format(days)} يوم`;
+  return t('tickets.measure.days', '{days} يوم', { days: new Intl.NumberFormat('ar-EG').format(days) });
 }
 
 /** ⭐⭐⭐ tk-16: the measurements of the ticket on the screen. */
@@ -657,13 +670,13 @@ function renderMeasurements(ticket) {
   list.textContent = '';
   const rows = [
     [
-      'زمن أول رد',
+      t('tickets.measure.firstResponse', 'زمن أول رد'),
       ticket.first_response_minutes === null || ticket.first_response_minutes === undefined
-        ? 'غير متاح'
+        ? t('tickets.measure.notAvailable', 'غير متاح')
         : formatMinutes(ticket.first_response_minutes),
     ],
-    ['عمر التذكرة', formatMinutes(ticket.age_minutes)],
-    ['آخر نشاط', formatMinutes(ticket.idle_minutes)],
+    [t('tickets.measure.ticketAge', 'عمر التذكرة'), formatMinutes(ticket.age_minutes)],
+    [t('tickets.measure.lastActivity', 'آخر نشاط'), formatMinutes(ticket.idle_minutes)],
   ];
   for (const [label, value] of rows) {
     const item = document.createElement('li');
@@ -680,7 +693,7 @@ function renderMeasurements(ticket) {
   const note = $('measurements-note');
   if (note) {
     note.textContent =
-      'القياسات مقيسة من البيانات الموجودة — مفيش هدف متفق عليه في المشروع، والهدف قرار تجاري.';
+      t('tickets.measure.note', 'القياسات مقيسة من البيانات الموجودة — مفيش هدف متفق عليه في المشروع، والهدف قرار تجاري.');
   }
   block.hidden = false;
 }
@@ -691,13 +704,13 @@ function measurementBadge(ticket) {
   badge.className = 'measure-badge';
   const first = ticket.first_response_minutes;
   if (first === null || first === undefined) {
-    badge.textContent = ticket.conversation_ref ? 'بانتظار أول رد' : 'بلا محادثة';
-    badge.title = 'مفيش رد أول بعد — أو مفيش محادثة مرتبطة بالتذكرة';
+    badge.textContent = ticket.conversation_ref ? t('tickets.measure.waitingFirstReply', 'بانتظار أول رد') : t('tickets.measure.noConversation', 'بلا محادثة');
+    badge.title = t('tickets.measure.waitingHint', 'مفيش رد أول بعد — أو مفيش محادثة مرتبطة بالتذكرة');
     badge.dataset.state = 'waiting';
     return badge;
   }
-  badge.textContent = `أول رد: ${formatMinutes(first)}`;
-  badge.title = 'الزمن بين إنشاء التذكرة وأول رد على محادثتها';
+  badge.textContent = t('tickets.measure.firstReplyValue', 'أول رد: {value}', { value: formatMinutes(first) });
+  badge.title = t('tickets.measure.firstReplyHint', 'الزمن بين إنشاء التذكرة وأول رد على محادثتها');
   badge.dataset.state = 'done';
   return badge;
 }
@@ -714,23 +727,23 @@ function measurementBadge(ticket) {
 const TICKET_TEMPLATES = [
   {
     id: 'contacted',
-    label: 'تم التواصل',
-    text: 'تم التواصل مع العميل وتم الاتفاق على خطوة تالية للمتابعة.',
+    label: t('tickets.templates.contacted.label', 'تم التواصل'),
+    text: t('tickets.templates.contacted.text', 'تم التواصل مع العميل وتم الاتفاق على خطوة تالية للمتابعة.'),
   },
   {
     id: 'waiting_customer',
-    label: 'بانتظار العميل',
-    text: 'بانتظار رد العميل — المتابعة بعد وصول رده.',
+    label: t('tickets.templates.waitingCustomer.label', 'بانتظار العميل'),
+    text: t('tickets.templates.waitingCustomer.text', 'بانتظار رد العميل — المتابعة بعد وصول رده.'),
   },
   {
     id: 'need_info',
-    label: 'مطلوب تفاصيل',
-    text: 'تم طلب تفاصيل إضافية من العميل (رقم الطلب ووقت حدوث المشكلة).',
+    label: t('tickets.templates.needInfo.label', 'مطلوب تفاصيل'),
+    text: t('tickets.templates.needInfo.text', 'تم طلب تفاصيل إضافية من العميل (رقم الطلب ووقت حدوث المشكلة).'),
   },
   {
     id: 'resolved',
-    label: 'تم الحل',
-    text: 'تم حل الطلب بالكامل ولا يحتاج متابعة إضافية.',
+    label: t('shared.state.resolved', 'تم الحل'),
+    text: t('tickets.templates.resolved.text', 'تم حل الطلب بالكامل ولا يحتاج متابعة إضافية.'),
   },
 ];
 
@@ -776,8 +789,8 @@ function writeTicketTemplate(template) {
   const confirm = $('ticket-templates-confirm');
   if (confirm) confirm.hidden = true;
   const note = $('edit-note');
-  if (note) note.textContent = 'العبارة اتكتبت في الوصف — دوس «حفظ التعديل» لتثبيتها.';
-  toast('العبارة الجاهزة اتكتبت في الوصف — لسه لازم تحفظ.');
+  if (note) note.textContent = t('tickets.templates.writtenNote', 'العبارة اتكتبت في الوصف — دوس «حفظ التعديل» لتثبيتها.');
+  toast(t('tickets.templates.writtenToast', 'العبارة الجاهزة اتكتبت في الوصف — لسه لازم تحفظ.'));
 }
 
 function clearPendingTicketTemplate() {
@@ -809,7 +822,7 @@ async function exportTickets() {
     if (priority) params.set('priority', priority);
     const answer = await api('GET', `/api/tickets/export?${params.toString()}`);
     if (!answer.ok) {
-      toast(errorMessage(answer.body, 'تعذّر تصدير التذاكر.'), true);
+      toast(errorMessage(answer.body, t('tickets.error.exportFailed', 'تعذّر تصدير التذاكر.')), true);
       return;
     }
     // ⭐⭐⭐ tk-19: the file is made in the browser from the answer ⇒ ⇒ ⇒ ⇒
@@ -823,7 +836,7 @@ async function exportTickets() {
     anchor.click();
     anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
-    toast('الملف اتحمّل.');
+    toast(t('tickets.toast.fileDownloaded', 'الملف اتحمّل.'));
   } finally {
     if (button) button.disabled = false;
   }
@@ -893,7 +906,7 @@ function renderReminders() {
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'ghost small';
-    remove.textContent = 'امسح';
+    remove.textContent = t('tickets.reminders.remove', 'امسح');
     remove.addEventListener('click', () => {
       const rest = readReminders().filter((entry) => entry.id !== reminder.id);
       writeReminders(rest);
@@ -913,7 +926,7 @@ function saveReminder(event) {
   if (!ref) return;
   const due = $('reminder-due').value;
   if (!due) {
-    toast('اختار وقت المتابعة.', true);
+    toast(t('tickets.reminders.dueRequired', 'اختار وقت المتابعة.'), true);
     return;
   }
   const ticket = state.detailTicket;
@@ -929,21 +942,21 @@ function saveReminder(event) {
   $('reminder-form').hidden = true;
   $('reminder-note').value = '';
   renderReminders();
-  toast('التذكير اتحفظ على جهازك — مفيش أي إشعار برّه.');
+  toast(t('tickets.reminders.savedToast', 'التذكير اتحفظ على جهازك — مفيش أي إشعار برّه.'));
 }
 
 function renderFacts(ticket) {
   const facts = $('detail-facts');
   facts.textContent = '';
   const rows = [
-    ['العميل', ticket.customer_name ?? ticket.customer_id ?? '—'],
-    ['الحالة', STATE_LABELS[ticket.state] ?? ticket.state ?? '—'],
-    ['الأولوية', PRIORITY_LABELS[ticket.priority] ?? ticket.priority ?? '—'],
-    ['المُسنَد إليه', ticket.assignee_actor_id ?? 'غير مُسندة'],
-    ['المحادثة المرتبطة', ticket.conversation_ref ?? '—'],
-    ['أُنشئت', ticket.created_at ? formatAbsolute(ticket.created_at) : '—'],
-    ['آخر تعديل', ticket.updated_at ? formatAbsolute(ticket.updated_at) : '—'],
-    ['الوصف', ticket.description || '—'],
+    [t('tickets.create.customer', 'العميل'), ticket.customer_name ?? ticket.customer_id ?? '—'],
+    [t('tickets.filter.state', 'الحالة'), STATE_LABELS[ticket.state] ?? ticket.state ?? '—'],
+    [t('tickets.filter.priority', 'الأولوية'), PRIORITY_LABELS[ticket.priority] ?? ticket.priority ?? '—'],
+    [t('tickets.edit.assignee', 'المُسنَد إليه'), ticket.assignee_actor_id ?? t('tickets.toolbar.unassigned', 'غير مُسندة')],
+    [t('tickets.detail.conversation', 'المحادثة المرتبطة'), ticket.conversation_ref ?? '—'],
+    [t('tickets.detail.created', 'أُنشئت'), ticket.created_at ? formatAbsolute(ticket.created_at) : '—'],
+    [t('tickets.detail.updated', 'آخر تعديل'), ticket.updated_at ? formatAbsolute(ticket.updated_at) : '—'],
+    [t('tickets.description', 'الوصف'), ticket.description || '—'],
   ];
   for (const [label, value] of rows) {
     const term = document.createElement('dt');
@@ -959,7 +972,7 @@ function renderFacts(ticket) {
     const anchor = document.createElement('a');
     anchor.className = 'ghost link small';
     anchor.href = `/ui/inbox.html?conversation=${encodeURIComponent(ticket.conversation_ref)}`;
-    anchor.textContent = 'افتح المحادثة';
+    anchor.textContent = t('shared.conversation.openLink', 'افتح المحادثة');
     link.appendChild(anchor);
     facts.appendChild(document.createElement('dt'));
     facts.appendChild(link);
@@ -984,7 +997,7 @@ function renderEdit(ticket) {
     select.textContent = '';
     const none = document.createElement('option');
     none.value = '';
-    none.textContent = 'غير مُسندة';
+    none.textContent = t('tickets.toolbar.unassigned', 'غير مُسندة');
     select.appendChild(none);
     for (const agent of state.agents) {
       const option = document.createElement('option');
@@ -1035,9 +1048,9 @@ function renderChanges(changes) {
 }
 
 const OPERATION_LABELS = {
-  'ticket.create': 'إنشاء التذكرة',
-  'ticket.update': 'تعديل التذكرة',
-  'ticket.assign': 'إسناد التذكرة',
+  'ticket.create': t('tickets.create.submit', 'إنشاء التذكرة'),
+  'ticket.update': t('tickets.edit.heading', 'تعديل التذكرة'),
+  'ticket.assign': t('tickets.activity.assignTicket', 'إسناد التذكرة'),
 };
 
 // ------------------------------------------------------------ the edit
@@ -1049,8 +1062,8 @@ async function saveTicket(event) {
     // ⭐⭐⭐ M-116 to save ⇒ ⇒ ⇒ and the page says so out loud (it
     // ⭐⭐⭐ M-116 never writes a ticket that is not on the screen).
     const note = $('edit-note');
-    note.textContent = 'التذكرة لسه بتتحمّل — استنى ثانية وحاول تاني.';
-    toast('التذكرة لسه بتتحمّل — استنى ثانية وحاول تاني.', true);
+    note.textContent = t('tickets.edit.stillLoading', 'التذكرة لسه بتتحمّل — استنى ثانية وحاول تاني.');
+    toast(t('tickets.edit.stillLoading', 'التذكرة لسه بتتحمّل — استنى ثانية وحاول تاني.'), true);
     return;
   }
   const subject = $('edit-subject').value.trim();
@@ -1077,10 +1090,10 @@ async function saveTicket(event) {
       await openTicket(ticket.ref);
       return;
     }
-    toast(errorMessage(answer.body, 'تعذّر حفظ التعديل.'), true);
+    toast(errorMessage(answer.body, t('shared.error.saveFailed', 'تعذّر حفظ التعديل.')), true);
     return;
   }
-  toast('تم حفظ تعديلات التذكرة.');
+  toast(t('tickets.toast.saved', 'تم حفظ تعديلات التذكرة.'));
   await openTicket(ticket.ref);
   await loadTickets();
 }
@@ -1136,10 +1149,10 @@ async function createTicket(event) {
 
   const answer = await api('POST', '/api/tickets', payload);
   if (!answer.ok) {
-    toast(errorMessage(answer.body, 'تعذّر إنشاء التذكرة.'), true);
+    toast(errorMessage(answer.body, t('tickets.error.createFailed', 'تعذّر إنشاء التذكرة.')), true);
     return;
   }
-  toast('تم إنشاء التذكرة.');
+  toast(t('tickets.toast.created', 'تم إنشاء التذكرة.'));
   $('create-form').reset();
   $('create-block').hidden = true;
   await loadTickets({ resetPage: true });
@@ -1157,7 +1170,7 @@ async function login() {
   const answer = await api('POST', '/api/session', payload);
   const notice = $('login-notice');
   if (!answer.ok) {
-    notice.textContent = errorMessage(answer.body, 'تعذّر تسجيل الدخول.');
+    notice.textContent = errorMessage(answer.body, t('shared.error.loginFailed', 'تعذّر تسجيل الدخول.'));
     notice.hidden = false;
     return;
   }
@@ -1382,7 +1395,7 @@ async function boot() {
     return;
   }
   const notice = $('login-notice');
-  notice.textContent = 'سجّل الدخول من صندوق الوارد أو من هنا.';
+  notice.textContent = t('shared.login.fromInboxOrHere', 'سجّل الدخول من صندوق الوارد أو من هنا.');
   notice.hidden = false;
 }
 

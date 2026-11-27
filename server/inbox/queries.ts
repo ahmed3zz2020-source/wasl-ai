@@ -17,11 +17,11 @@
 // ⛔ The scope of the ROLE is applied here, and it is the scope the
 //   core already approved for the work queue (see `agent-queue.ts`):
 //   ⭐ an AGENT sees the conversations that are assigned to them,
-//   ⭐ the owner and the supervisor see the whole company,
-//   ⭐ the viewer sees the company but may not change anything.
+//   ⭐ the owner, the supervisor and the viewer see the whole company.
 // ============================================================
 
 import type { UnitOfWork } from '../db/unit-of-work.ts';
+import { assertRoleScopeColumn, type RoleScopeColumn } from '../role-scope.ts';
 
 /** ⭐ The states the core knows (the closed list, never invented here). */
 export const INBOX_STATES = [
@@ -79,27 +79,27 @@ export interface InboxAgentRow {
  * ⭐⭐⭐ The scope of the ROLE — the rule of the core work queue
  *   (`src/core/agent-queue.ts` · `scopeIsOwnOnly`): an AGENT reaches
  *   the conversations that are assigned to them, and nothing else.
- * ⭐⭐ M-76: the same rule is applied to EVERY path (the list, the
- *   detail and the reply) ⇒ ⭐ **a path can never be wider than the
- *   list** ⇒ ⭐ the agent cannot reach a conversation of another
- *   employee by its reference.
- * ⛔ It is a READ of the rule of the core, not a new rule: the owner
- *   and the supervisor still reach the whole company.
+ * ⭐⭐ M-76: the same rule is applied to EVERY path ⇒ ⭐ a path can never
+ *   be wider than the list ⇒ ⭐ the agent cannot reach another employee's row.
+ * ⛔ It is a READ of the rule of the core, not a new rule.
+ * ⭐⭐⭐ W6-2: the name of the column comes from the closed list of
+ *   `server/role-scope.ts`, and the runtime check refuses every name that
+ *   leaves it.
  */
 export function roleScopeClause(
   role: string,
   actorId: string,
-  column: string,
+  column: RoleScopeColumn,
   add: (value: unknown) => string,
 ): string | null {
+  assertRoleScopeColumn(column);
   if (role !== 'agent') return null;
   return `${column} = ${add(actorId)}`;
 }
 
 /**
- * ⭐⭐ The list of the inbox.
- * ⭐ The order is the order of the work: the most recent activity
- *   first, and the reference as the tie breaker (a stable order).
+ * ⭐⭐ The list of the inbox: the most recent activity first, and the
+ *   reference as the tie breaker (a stable order).
  */
 export async function listInboxConversations(
   uow: UnitOfWork,

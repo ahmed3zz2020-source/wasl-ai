@@ -55,6 +55,22 @@ function quoteIdent(value: string): string {
  * ⭐⭐ The guard of `tools/sql-safety-guard.ts` reads this shape ⇒ ⇒ a
  * ⭐⭐ statement that is built this way is `parameterized`.
  */
+/**
+ * ⭐⭐⭐ THE TWO SHAPES OF THE STATEMENT OF A ROLE (the constants of the code).
+ *   ⭐⭐⭐ THE ALIAS IS PART OF THE CONTRACT: `select format(...)` WITHOUT
+ *   ⭐⭐⭐ `as statement` returns a column named `format` ⇒ ⇒ ⇒ and the
+ *   ⭐⭐⭐ reader of `rows[0].statement` finds `undefined` ⇒ ⇒ ⇒ and the
+ *   ⭐⭐⭐ setup of the database fails with `role_statement_not_built`.
+ *   ⭐⭐⭐ ⭐⭐⭐ THIS DEFECT WAS LATENT: it entered with the wave five
+ *   ⭐⭐⭐ ⭐⭐⭐ (the rewrite that made the secret a parameter) ⇒ ⇒ ⇒ and
+ *   ⭐⭐⭐ ⭐⭐⭐ nobody ran `npm run db:setup` after it ⇒ ⇒ ⇒ so the
+ *   ⭐⭐⭐ ⭐⭐⭐ database of the machine stayed the one of before.
+ */
+export const ROLE_STATEMENT_SQL = {
+  create: `select format('create role %I %s password %L', $1::text, $2::text, $3::text) as statement`,
+  alter: `select format('alter role %I %s password %L', $1::text, $2::text, $3::text) as statement`,
+} as const;
+
 async function roleStatement(
   client: PgClient,
   exists: boolean,
@@ -62,11 +78,13 @@ async function roleStatement(
   attrs: string,
   password: string,
 ): Promise<string> {
-  const sql = exists
-    ? `select format('alter role %I %s password %L', $1::text, $2::text, $3::text)`
-    : `select format('create role %I %s password %L', $1::text, $2::text, $3::text)`;
+  const sql = exists ? ROLE_STATEMENT_SQL.alter : ROLE_STATEMENT_SQL.create;
   const built = await client.query<{ statement: string }>(sql, [role, attrs, password]);
-  const statement = built.rows[0]?.statement;
+  const row = built.rows[0] as Record<string, unknown> | undefined;
+  // ⭐⭐⭐ The value is read from the NAMED column, and — if the name is
+  // ⭐⭐⭐ ever different — from the FIRST column ⇒ ⇒ ⇒ so a shape that
+  // ⭐⭐⭐ changes does not break the setup of the database.
+  const statement = row?.['statement'] ?? Object.values(row ?? {})[0];
   if (typeof statement !== 'string' || statement === '') {
     throw new Error('role_statement_not_built');
   }

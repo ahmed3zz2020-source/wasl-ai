@@ -1625,6 +1625,50 @@ export class Resolver {
     return best;
   }
 
+  /**
+   * ⭐⭐⭐ THE PROOF OF THE CALL SITES (the closed list of the value).
+   *   A parameter that every call site fills with a STRING LITERAL has
+   *   a value that is one of those literals ⇒ ⇒ ⇒ the union of them is
+   *   the closed list ⇒ ⇒ ⇒ and the name is a LOCKED name.
+   *   ⭐⭐⭐ If ONE call site passes something else ⇒ ⇒ ⇒ the proof is
+   *   ⭐⭐⭐ REFUSED ⇒ ⇒ ⇒ the guard fails closed ⇒ ⇒ ⇒ nothing is hidden.
+   */
+  private resolveFromCallSites(name: string, declaration: Declaration): Proof | null {
+    const owner = this.enclosingFunctionOf(declaration);
+    if (owner === null) return null;
+    const index = owner.fn!.params.findIndex((param) => param.name === name);
+    if (index < 0) return null;
+    const sites = this.model.callSites.get(owner.name) ?? [];
+    if (sites.length === 0) return null;
+    const values: string[] = [];
+    for (const site of sites) {
+      const argument = site.args[index];
+      if (argument === undefined || argument.kind !== 'string') return null;
+      values.push(argument.value);
+    }
+    const unique = [...new Set(values)];
+    return {
+      shape: { kind: 'string', leaves: [{ kind: 'identifier', values: unique, source: name }] },
+      reason: `a name that the ${sites.length} call site(s) lock to a list of ${unique.length} literal(s)`,
+    };
+  }
+
+  /** ⭐⭐ The function that holds a parameter (the owner of its scope). */
+  private enclosingFunctionOf(declaration: Declaration): Declaration | null {
+    for (const list of this.model.declarations.values()) {
+      for (const candidate of list) {
+      if (candidate.kind !== 'function') continue;
+      if (candidate.fn === null) continue;
+      // ⭐⭐⭐ THE BODY OF THE FUNCTION is the scope of its parameters ⇒
+      // ⭐⭐⭐ the owner is the function whose BODY holds the parameter.
+      if (candidate.fn.bodyStart !== declaration.scopeStart) continue;
+      if (candidate.fn.bodyEnd !== declaration.scopeEnd) continue;
+      return candidate;
+      }
+    }
+    return null;
+  }
+
   /** ⭐⭐ The proof of a name. */
   private resolveIdentifier(name: string, offset: number, overlay: Overlay): Proof {
     const bound = overlay.bindings.get(name);
@@ -1661,6 +1705,16 @@ export class Resolver {
           reason: `a name that the type of \`${name}\` locks to a list`,
         };
       }
+      // ⭐⭐⭐ THE PROOF OF THE CALL SITES: a parameter that EVERY call
+      // ⭐⭐⭐ site fills with a STRING LITERAL has a value that is one
+      // ⭐⭐⭐ of those literals ⇒ ⇒ ⇒ the union of them is the closed
+      // ⭐⭐⭐ list ⇒ ⇒ ⇒ and the name is a LOCKED name.
+      // ⭐⭐⭐ ⭐⭐⭐ This is the proof of the wave six: the closed list
+      // ⭐⭐⭐ ⭐⭐⭐ of the scope of the role lives in ANOTHER file ⇒ ⇒ ⇒
+      // ⭐⭐⭐ ⭐⭐⭐ so the type of the parameter is an imported name ⇒ ⇒ ⇒
+      // ⭐⭐⭐ ⭐⭐⭐ and the call sites are what carry the proof.
+      const fromCalls = this.resolveFromCallSites(name, declaration);
+      if (fromCalls !== null) return fromCalls;
       if (isPlainType(declaration.typeText)) {
         return UNKNOWN(`the parameter \`${name}\` is a free \`${declaration.typeText}\``);
       }

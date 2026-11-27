@@ -18,30 +18,43 @@
 
 const $ = (id) => document.getElementById(id);
 
+// ⭐⭐⭐ wave 6 (w6-4): the text of this page comes from the table of
+// ⭐⭐⭐ the strings (src/i18n/strings.ts) ⇒ every call carries the KEY
+// ⭐⭐⭐ and the Arabic of today as the default ⇒ the output of the page
+// ⭐⭐⭐ does NOT change (byte for byte) ⇒ the day the table is loaded,
+// ⭐⭐⭐ one key is enough to change the text.
+const t = (key, fallback, vars) => {
+  const runtime = globalThis.WASL_I18N;
+  if (runtime && typeof runtime.t === 'function') return runtime.t(key, fallback, vars);
+  if (!vars) return fallback;
+  return fallback.replace(/\{([a-zA-Z0-9_.]+)\}/g, (whole, name) =>
+    vars[name] === undefined ? whole : String(vars[name]));
+};
+
 const STATE_LABELS = {
-  new: 'جديدة',
-  open: 'مفتوحة',
-  assigned: 'مُسندة',
-  pending: 'معلّقة',
-  resolved: 'تم الحل',
-  closed: 'مغلقة',
+  new: t('shared.state.new', 'جديدة'),
+  open: t('shared.state.open', 'مفتوحة'),
+  assigned: t('shared.state.assigned', 'مُسندة'),
+  pending: t('shared.state.pending', 'معلّقة'),
+  resolved: t('shared.state.resolved', 'تم الحل'),
+  closed: t('shared.state.closed', 'مغلقة'),
 };
 
 /** ⭐ The messages of the declared codes (no raw technical detail). */
 const ERROR_LABELS = {
-  body_required: 'اكتب نص الرد أولًا.',
-  message_duplicate: 'تم إرسال هذه الرسالة من قبل.',
-  message_conflict: 'تم إرسال رد مشابه للتو. حدّث المحادثة قبل الإرسال.',
-  conversation_not_found: 'المحادثة غير موجودة.',
-  transition_not_allowed: 'هذه الحالة غير مسموحة من الحالة الحالية.',
-  state_terminal: 'المحادثة مغلقة ولا تقبل أي تغيير.',
-  transition_requires_assignee: 'يجب إسناد المحادثة إلى موظف أولًا.',
-  assignee_not_in_tenant: 'الموظف المختار ليس من هذه الشركة.',
-  capability_missing: 'لا تملك صلاحية تنفيذ هذا الإجراء.',
-  login_rate_limited: 'محاولات كثيرة فاشلة. انتظر قليلًا ثم حاول مجددًا.',
-  login_platform_saturated: 'خدمة الدخول مشغولة حاليًا. حاول بعد قليل.',
-  network_error: 'تعذّر الاتصال بالخادم. تحقق من الاتصال ثم أعد المحاولة.',
-  session_expired: 'انتهت الجلسة. سجّل الدخول من جديد.',
+  body_required: t('inbox.error.bodyRequired', 'اكتب نص الرد أولًا.'),
+  message_duplicate: t('inbox.error.messageDuplicate', 'تم إرسال هذه الرسالة من قبل.'),
+  message_conflict: t('inbox.error.messageConflict', 'تم إرسال رد مشابه للتو. حدّث المحادثة قبل الإرسال.'),
+  conversation_not_found: t('inbox.error.conversationNotFound', 'المحادثة غير موجودة.'),
+  transition_not_allowed: t('inbox.error.transitionNotAllowed', 'هذه الحالة غير مسموحة من الحالة الحالية.'),
+  state_terminal: t('inbox.error.stateTerminal', 'المحادثة مغلقة ولا تقبل أي تغيير.'),
+  transition_requires_assignee: t('inbox.error.transitionRequiresAssignee', 'يجب إسناد المحادثة إلى موظف أولًا.'),
+  assignee_not_in_tenant: t('shared.error.assigneeNotInTenant', 'الموظف المختار ليس من هذه الشركة.'),
+  capability_missing: t('shared.error.capabilityMissing', 'لا تملك صلاحية تنفيذ هذا الإجراء.'),
+  login_rate_limited: t('inbox.error.loginRateLimited', 'محاولات كثيرة فاشلة. انتظر قليلًا ثم حاول مجددًا.'),
+  login_platform_saturated: t('inbox.error.loginPlatformSaturated', 'خدمة الدخول مشغولة حاليًا. حاول بعد قليل.'),
+  network_error: t('shared.error.network', 'تعذّر الاتصال بالخادم. تحقق من الاتصال ثم أعد المحاولة.'),
+  session_expired: t('shared.error.sessionExpired', 'انتهت الجلسة. سجّل الدخول من جديد.'),
 };
 
 const state = {
@@ -283,7 +296,7 @@ function renderDraftRetry(ref) {
   strip.hidden = !waiting;
   if (waiting) {
     const text = $('draft-retry-text');
-    if (text) text.textContent = 'الرد اتحفظ عندك وما اتبعتش — الشبكة كانت مقفولة.';
+    if (text) text.textContent = t('inbox.draft.retryText', 'الرد اتحفظ عندك وما اتبعتش — الشبكة كانت مقفولة.');
   }
 }
 
@@ -630,7 +643,7 @@ async function loadConversations(options = {}) {
   }
 
   if (!answer.ok) {
-    $('list-error').textContent = errorMessage(answer.body, 'تعذّر تحميل المحادثات.');
+    $('list-error').textContent = errorMessage(answer.body, t('inbox.error.listLoad', 'تعذّر تحميل المحادثات.'));
     $('list-error').hidden = false;
     return;
   }
@@ -638,7 +651,7 @@ async function loadConversations(options = {}) {
   state.total = Number(answer.body.total ?? 0);
   renderConversations();
   renderPagination();
-  $('list-counter').textContent = `${state.total} محادثة`;
+  $('list-counter').textContent = t('inbox.list.counter', '{total} محادثة', { total: state.total });
   // ⭐⭐⭐ M-127: the state of the list is kept (the search · the
   // ⭐⭐⭐ M-127 filters · the page · the place) ⇒ ⇒ ⇒ ⇒ it comes back
   // ⭐⭐⭐ M-127 after a reload of the page.
@@ -650,7 +663,7 @@ function renderPagination() {
   const pages = Math.max(1, Math.ceil(state.total / state.pageSize));
   const bar = $('pagination');
   bar.hidden = pages <= 1;
-  $('page-label').textContent = `صفحة ${state.page + 1} من ${pages}`;
+  $('page-label').textContent = t('shared.pagination.pageOf', 'صفحة {page} من {pages}', { page: state.page + 1, pages: pages });
   $('btn-prev').disabled = state.page <= 0;
   $('btn-next').disabled = state.page + 1 >= pages;
 }
@@ -674,13 +687,13 @@ function renderConversations() {
     top.className = 'row-top';
     const name = document.createElement('span');
     name.className = 'name';
-    name.textContent = conversation.customer_name ?? 'محادثة بلا اسم عميل';
+    name.textContent = conversation.customer_name ?? t('inbox.list.anonymousConversation', 'محادثة بلا اسم عميل');
     top.appendChild(name);
     top.appendChild(stateBadge(conversation.state));
 
     const preview = document.createElement('div');
     preview.className = 'preview';
-    preview.textContent = conversation.last_message_body ?? 'لا توجد رسائل بعد.';
+    preview.textContent = conversation.last_message_body ?? t('inbox.list.noMessagesYet', 'لا توجد رسائل بعد.');
 
     const meta = document.createElement('div');
     meta.className = 'meta';
@@ -689,11 +702,11 @@ function renderConversations() {
     time.title = formatAbsolute(conversation.last_message_at ?? conversation.updated_at);
     meta.appendChild(time);
     const count = document.createElement('span');
-    count.textContent = `${conversation.message_count} رسالة`;
+    count.textContent = t('shared.count.messages', '{count} رسالة', { count: conversation.message_count });
     meta.appendChild(count);
     if (conversation.assignee_actor_id) {
       const assigned = document.createElement('span');
-      assigned.textContent = 'مُسندة';
+      assigned.textContent = t('shared.state.assigned', 'مُسندة');
       meta.appendChild(assigned);
     }
 
@@ -716,7 +729,7 @@ const POLL_INTERVAL_MS = 8000;
 
 function startPolling() {
   stopPolling();
-  $('thread-refresh').textContent = 'التحديث التلقائي يعمل';
+  $('thread-refresh').textContent = t('inbox.thread.autoRefresh', 'التحديث التلقائي يعمل');
   state.pollTimer = setInterval(() => {
     void pollThread();
   }, POLL_INTERVAL_MS);
@@ -759,17 +772,17 @@ async function pollThread() {
     if (state.selected?.ref !== ref) return;
     if (answer.status === 401 || answer.status === 403) {
       stopPolling();
-      $('thread-refresh').textContent = 'انتهت الجلسة. سجّل الدخول من جديد.';
+      $('thread-refresh').textContent = t('shared.error.sessionExpired', 'انتهت الجلسة. سجّل الدخول من جديد.');
       return;
     }
     if (!answer.ok) {
-      $('thread-refresh').textContent = 'تعذّر التحديث — سنحاول مرة أخرى.';
+      $('thread-refresh').textContent = t('inbox.thread.refreshFailed', 'تعذّر التحديث — سنحاول مرة أخرى.');
       return;
     }
     state.lastServerTime = answer.body.server_time ?? state.lastServerTime;
     const added = appendNewMessages(answer.body.messages ?? []);
     $('thread-refresh').textContent =
-      added > 0 ? `وصلت ${added} رسالة جديدة` : 'آخر تحديث: الآن';
+      added > 0 ? t('inbox.thread.newMessages', 'وصلت {count} رسالة جديدة', { count: added }) : t('inbox.thread.lastUpdateNow', 'آخر تحديث: الآن');
   } finally {
     state.pollBusy = false;
   }
@@ -851,14 +864,14 @@ async function openConversation(ref, options = {}) {
   if (answer.status === 0) {
     setOffline(true);
     state.retry = () => openConversation(ref, { keepScroll: true });
-    $('thread-error').textContent = errorMessage(answer.body, 'تعذّر فتح المحادثة.');
+    $('thread-error').textContent = errorMessage(answer.body, t('inbox.thread.openFailed', 'تعذّر فتح المحادثة.'));
     $('thread-error').hidden = false;
     stopPolling();
     return;
   }
   setOffline(false);
   if (!answer.ok) {
-    $('thread-error').textContent = errorMessage(answer.body, 'تعذّر فتح المحادثة.');
+    $('thread-error').textContent = errorMessage(answer.body, t('inbox.thread.openFailed', 'تعذّر فتح المحادثة.'));
     $('thread-error').hidden = false;
     $('thread-customer').textContent = '—';
     stopPolling();
@@ -874,7 +887,7 @@ async function openConversation(ref, options = {}) {
   state.mayAssign = answer.body.may_assign === true;
   renderRights();
   state.lastServerTime = answer.body.server_time ?? null;
-  $('thread-customer').textContent = conversation.customer_name ?? 'محادثة بلا اسم عميل';
+  $('thread-customer').textContent = conversation.customer_name ?? t('inbox.list.anonymousConversation', 'محادثة بلا اسم عميل');
   $('thread-ref').textContent = conversation.ref ?? '';
   const badge = $('thread-state');
   badge.textContent = STATE_LABELS[conversation.state] ?? conversation.state;
@@ -929,7 +942,7 @@ async function openConversation(ref, options = {}) {
 
   // ⭐⭐⭐ M-125: ⭐⭐⭐ the small screen shows the conversation IN THE
   // ⭐⭐⭐ M-125 PLACE of the list ⇒ ⇒ ⇒ (the list is one scroll
-  // ⭐⭐⭐ M-125 away ⇒ ⇒ ⇒ and «رجوع» brings it back).
+  // ⭐⭐⭐ M-125 away ⇒ and the back button brings it back).
   if (isSmallScreen()) {
     const scroller = $('conversation-list');
     state.listScroll = scroller ? scroller.scrollTop : 0;
@@ -945,7 +958,7 @@ function renderMessages(messages) {
   if (messages.length === 0) {
     const empty = document.createElement('li');
     empty.className = 'state-box';
-    empty.textContent = 'لا توجد رسائل في هذه المحادثة بعد.';
+    empty.textContent = t('inbox.thread.noMessagesYet', 'لا توجد رسائل في هذه المحادثة بعد.');
     list.appendChild(empty);
     return;
   }
@@ -963,7 +976,7 @@ function messageNode(message) {
   const who = document.createElement('div');
   who.className = 'who-line';
   const whoName = document.createElement('span');
-  whoName.textContent = message.direction === 'outbound' ? 'رد الموظف' : 'العميل';
+  whoName.textContent = message.direction === 'outbound' ? t('inbox.thread.employeeReply', 'رد الموظف') : t('inbox.thread.customer', 'العميل');
   const time = document.createElement('span');
   time.textContent = formatTime(message.occurred_at);
   time.title = formatAbsolute(message.occurred_at);
@@ -1061,7 +1074,7 @@ async function loadAgents() {
   select.textContent = '';
   const none = document.createElement('option');
   none.value = '';
-  none.textContent = 'بلا إسناد';
+  none.textContent = t('inbox.assignee.none', 'بلا إسناد');
   select.appendChild(none);
   for (const agent of state.agents) {
     const option = document.createElement('option');
@@ -1085,23 +1098,23 @@ async function loadAgents() {
 const QUICK_REPLIES = [
   {
     id: 'welcome',
-    label: 'ترحيب',
-    text: 'أهلاً بيك! أنا هنا عشان أساعدك في طلبك — قولي بالظبط إيه اللي محتاجه.',
+    label: t('inbox.quickReplies.welcome.label', 'ترحيب'),
+    text: t('inbox.quickReplies.welcome.text', 'أهلاً بيك! أنا هنا عشان أساعدك في طلبك — قولي بالظبط إيه اللي محتاجه.'),
   },
   {
     id: 'more_details',
-    label: 'طلب تفاصيل إضافية',
-    text: 'عشان أقدر أساعدك صح، محتاج منك تفاصيل أكتر: رقم الطلب (لو موجود) · وقت الطلب · المشكلة اللي ظهرتلك بالظبط.',
+    label: t('inbox.quickReplies.moreDetails.label', 'طلب تفاصيل إضافية'),
+    text: t('inbox.quickReplies.moreDetails.text', 'عشان أقدر أساعدك صح، محتاج منك تفاصيل أكتر: رقم الطلب (لو موجود) · وقت الطلب · المشكلة اللي ظهرتلك بالظبط.'),
   },
   {
     id: 'following_up',
-    label: 'متابعة الطلب',
-    text: 'طلبك اتسجّل عندنا وأنا بتابعه مع الفريق المسؤول — هرجعلك أول ما يتحدّث معاك.',
+    label: t('inbox.quickReplies.followingUp.label', 'متابعة الطلب'),
+    text: t('inbox.quickReplies.followingUp.text', 'طلبك اتسجّل عندنا وأنا بتابعه مع الفريق المسؤول — هرجعلك أول ما يتحدّث معاك.'),
   },
   {
     id: 'closing',
-    label: 'إغلاق الطلب',
-    text: 'تمام، طلبك اتقفل وجاهز من عندنا. لو فيه أي حاجة تانية أنا موجود في أي وقت.',
+    label: t('inbox.quickReplies.closing.label', 'إغلاق الطلب'),
+    text: t('inbox.quickReplies.closing.text', 'تمام، طلبك اتقفل وجاهز من عندنا. لو فيه أي حاجة تانية أنا موجود في أي وقت.'),
   },
 ];
 
@@ -1181,12 +1194,12 @@ function writeQuickReply(ref, template) {
     // ⭐⭐⭐ M-132 the draft of ITS OWN conversation ⇒ ⇒ ⇒ ⇒ and the
     // ⭐⭐⭐ M-132 composer of the conversation on the screen is NOT
     // ⭐⭐⭐ M-132 touched at all.
-    toast('القالب اتحفظ في مسودة محادثته هو — رجع ليها تشوفه.');
+    toast(t('inbox.quickReplies.savedToast', 'القالب اتحفظ في مسودة محادثته هو — رجع ليها تشوفه.'));
     return;
   }
   box.value = template.text;
   box.focus();
-  toast('القالب اتكتب في المربع — عدّل اللي عايزه وابعت.');
+  toast(t('inbox.quickReplies.appliedToast', 'القالب اتكتب في المربع — عدّل اللي عايزه وابعت.'));
 }
 
 /**
@@ -1216,7 +1229,7 @@ function renderComposerState(ref) {
   const button = $('btn-send');
   if (!button) return;
   button.disabled = draft.sending;
-  button.textContent = draft.sending ? 'جارٍ الإرسال…' : 'إرسال';
+  button.textContent = draft.sending ? t('inbox.composer.sending', 'جارٍ الإرسال…') : t('inbox.composer.send', 'إرسال');
 }
 
 // ------------------------------------------------------------ the actions
@@ -1318,7 +1331,7 @@ async function sendReply(event) {
         saveDraftsToStorage();
         renderDraftRetry(ref);
         if (stillOpenNow) $('reply-body').value = '';
-        toast('الرد اتحفظ — الشبكة وقعت قبل ما يوصل التأكيد. مش محتاج تبعت تاني.');
+        toast(t('inbox.toast.replySaved', 'الرد اتحفظ — الشبكة وقعت قبل ما يوصل التأكيد. مش محتاج تبعت تاني.'));
         if (stillOpenNow) await openConversation(ref);
         await loadConversations();
         return;
@@ -1330,7 +1343,7 @@ async function sendReply(event) {
       draft.pending = true;
       saveDraftsToStorage();
       renderDraftRetry(ref);
-      toast('مقدرناش نتأكد إن الرد اتحفظ — اتحفظ عندك. جرّب تاني، التكرار ممنوع.', true);
+      toast(t('inbox.toast.replyUnconfirmed', 'مقدرناش نتأكد إن الرد اتحفظ — اتحفظ عندك. جرّب تاني، التكرار ممنوع.'), true);
       return;
     }
     if (answer.status === 409) {
@@ -1341,11 +1354,11 @@ async function sendReply(event) {
       saveDraftsToStorage();
       renderDraftRetry(ref);
       if (stillOpen) $('reply-body').value = '';
-      toast('الرد كان متحفظ من قبل — مش تكرار.');
+      toast(t('inbox.toast.replyDuplicate', 'الرد كان متحفظ من قبل — مش تكرار.'));
       if (stillOpen) await openConversation(ref);
       return;
     }
-    toast(errorMessage(answer.body, 'تعذّر إرسال الرد.'), true);
+    toast(errorMessage(answer.body, t('inbox.error.replySend', 'تعذّر إرسال الرد.')), true);
     // ⭐ The reference is kept: a retry sends the SAME reply and the
     //   server refuses the duplicate instead of storing it twice.
     return;
@@ -1361,7 +1374,7 @@ async function sendReply(event) {
   saveDraftsToStorage();
   renderDraftRetry(ref);
   if (stillOpen) $('reply-body').value = '';
-  toast('تم إرسال الرد وحفظه.');
+  toast(t('inbox.toast.replySent', 'تم إرسال الرد وحفظه.'));
   if (stillOpen) await openConversation(ref);
   await loadConversations();
 }
@@ -1391,11 +1404,11 @@ async function changeState() {
   // ⭐⭐⭐ M-127 after the session changed.
   if (answer.stale) return;
   if (!answer.ok) {
-    toast(errorMessage(answer.body, 'تعذّر تغيير الحالة.'), true);
+    toast(errorMessage(answer.body, t('inbox.error.stateChange', 'تعذّر تغيير الحالة.')), true);
     await openConversation(ref);
     return;
   }
-  toast('تم تغيير حالة المحادثة.');
+  toast(t('inbox.toast.stateChanged', 'تم تغيير حالة المحادثة.'));
   await openConversation(ref);
   await loadConversations();
 }
@@ -1410,10 +1423,10 @@ async function changeAssignee() {
   // ⭐⭐⭐ M-127: the answer of an old session is dropped.
   if (answer.stale) return;
   if (!answer.ok) {
-    toast(errorMessage(answer.body, 'تعذّر إسناد المحادثة.'), true);
+    toast(errorMessage(answer.body, t('inbox.error.assign', 'تعذّر إسناد المحادثة.')), true);
     return;
   }
-  toast('تم إسناد المحادثة.');
+  toast(t('inbox.toast.assigned', 'تم إسناد المحادثة.'));
   await openConversation(ref);
   await loadConversations();
 }
@@ -1428,7 +1441,7 @@ async function login() {
   const answer = await api('POST', '/api/session', payload);
   const notice = $('login-notice');
   if (!answer.ok) {
-    notice.textContent = errorMessage(answer.body, 'تعذّر تسجيل الدخول.');
+    notice.textContent = errorMessage(answer.body, t('shared.error.loginFailed', 'تعذّر تسجيل الدخول.'));
     notice.hidden = false;
     return;
   }
@@ -1537,7 +1550,7 @@ $('btn-draft-discard').addEventListener('click', () => {
   saveDraftsToStorage();
   $('reply-body').value = '';
   renderDraftRetry(ref);
-  toast('المسودة اتمسحت.');
+  toast(t('inbox.toast.draftDiscarded', 'المسودة اتمسحت.'));
 });
 // ⭐⭐⭐ ui-19: ⭐⭐⭐ every keystroke is kept in the storage of the tab
 // ⭐⭐⭐ ui-19 ⇒ ⇒ ⇒ ⇒ a reload does not throw the text away.
@@ -1582,7 +1595,7 @@ $('state-select').addEventListener('change', () => {
 $('assign-select').addEventListener('change', () => {
   void changeAssignee();
 });
-// ⭐⭐⭐ M-125: ⭐⭐⭐ «رجوع» brings the LIST back (with its search
+// ⭐⭐⭐ M-125: ⭐⭐⭐ the back button brings the LIST back (with its search
 // ⭐⭐⭐ M-125 and its place) ⇒ ⇒ ⇒ (and it is the same on the big
 // ⭐⭐⭐ M-125 screen ⇒ ⇒ ⇒ the two screens behave the same).
 $('btn-back').addEventListener('click', () => {

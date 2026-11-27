@@ -9,6 +9,21 @@
 //   because its window expired ⭐⭐ ⇒ ⇒ ⇒ the expiry needs a runner and
 //   a row that carries its class ⭐⭐ ⇒ ⇒ ⇒ and neither is in this file
 //   ⭐⭐ ⇒ ⇒ ⇒ so the tables grow until the owner decides a window.
+// ⭐⭐⭐⭐ WAVE 6 (w6-7) — THE RUNNER IS HERE (the section at the end
+//   ⭐⭐⭐⭐ of this file) AND IT WAITS FOR THE DECISION OF THE OWNER:
+//   ⭐⭐⭐⭐   ⭐ the runner exists (the executor and its planner) ⇒ ⇒ ⇒
+//   ⭐⭐⭐⭐   ⭐ but the map of the approved windows is EMPTY by
+//   ⭐⭐⭐⭐     default ⇒ ⇒ ⇒ every call of the executor refuses and
+//   ⭐⭐⭐⭐     not one row is removed ⇒ ⇒ ⇒ so the tables STILL grow
+//   ⭐⭐⭐⭐     until the owner signs a map of windows,
+//   ⭐⭐⭐⭐   ⭐ the runner reads the map of a FILE that the owner
+//   ⭐⭐⭐⭐     signs ⇒ ⇒ ⇒ and it does NOT read the numbers of the
+//   ⭐⭐⭐⭐     table `retention_policies` (they are the synthetic ones
+//   ⭐⭐⭐⭐     of the seed) ⇒ ⇒ ⇒ a number of that table is never a
+//   ⭐⭐⭐⭐     decision,
+//   ⭐⭐⭐⭐   ⭐ the window of a CLASS is still not enforced ⇒ ⇒ ⇒ the
+//   ⭐⭐⭐⭐     rows of most tables carry no class ⇒ ⇒ ⇒ and that one
+//   ⭐⭐⭐⭐     is a decision of the owner (it needs a schema change).
 // ⭐ Cancel / deactivate / delete are three different actions:
 //   - cancel      : the subscription ends, data is retained or deleted
 //                   according to the policy of the data class
@@ -641,4 +656,676 @@ export async function exportTenantData(uow: UnitOfWork, tenantId: string): Promi
     deletionRequests: deletionRequests.rows,
     retentionPolicies: policies,
   };
+}
+
+// ============================================================
+// WASL AI — WAVE 6 (w6-7) — the executor and the planner of the
+// retention
+// ------------------------------------------------------------
+// ⭐⭐⭐ WHAT THIS SECTION IS
+//   The wave five engine CONFIGURED a window and never ENFORCED it:
+//   `retention_days` was written into `retention_policies` and read
+//   back, and NO code path of the repository removed a row because
+//   its window had expired.
+//   ⭐⭐⭐ This section adds the MISSING HALF — and it adds it in the
+//   ⭐⭐⭐ only shape that cannot remove a row by accident:
+//   ⭐⭐⭐   ① the map of the APPROVED windows is EMPTY by default ⇒ ⇒ ⇒
+//   ⭐⭐⭐      every call of the executor REFUSES and gives a clear
+//   ⭐⭐⭐      reason ⇒ ⇒ ⇒ not one row is removed,
+//   ⭐⭐⭐   ② the PLAN is the default mode of every interface ⇒ ⇒ ⇒ it
+//   ⭐⭐⭐      prints what WOULD be removed (the table · the id · the
+//   ⭐⭐⭐      end of the window · the size) and it removes NOTHING,
+//   ⭐⭐⭐   ③ the removal needs BOTH an explicit `--apply` AND a file
+//   ⭐⭐⭐      of windows that carries the signature of the owner ⇒ ⇒ ⇒
+//   ⭐⭐⭐      a missing decision can never be a removal,
+//   ⭐⭐⭐   ④ the removal of a company happens inside ONE unit of work
+//   ⭐⭐⭐      ⇒ ⇒ ⇒ a partial removal is impossible.
+// ⛔ NO MIGRATION · NO NEW COLUMN: the approved windows live in a file
+//   that the owner signs, never in the schema.
+// ⛔ THE WINDOWS ARE THE DECISION OF THE OWNER: this file decides
+//   NOTHING (the default map is empty) and the numbers of the table
+//   `retention_policies` are the SYNTHETIC ones of the seed ⇒ ⇒ ⇒ the
+//   executor does NOT read them.
+// ============================================================
+
+/**
+ * ⭐⭐⭐ THE SCHEMA OF THE FILE OF THE APPROVED WINDOWS.
+ * ⛔ The file is NOT a file of the repository: the owner signs it and
+ *   the installation keeps it outside the tree (or inside the ignored
+ *   `.local/` directory).
+ */
+export const RETENTION_WINDOWS_SCHEMA = 'wasl.retention.windows.v1';
+
+/**
+ * ⭐⭐⭐ THE CLOSED SET OF THE TABLES THAT A WINDOW MAY EXPIRE.
+ * ⭐⭐⭐ WHY A CLOSED SET: the name of the table and the name of its
+ *   ⭐⭐⭐ column reach the text of a statement ⇒ ⇒ ⇒ they must come
+ *   ⭐⭐⭐ from the code and never from the file of the owner ⇒ ⇒ ⇒ a
+ *   ⭐⭐⭐ file can never make the executor touch another table.
+ * ⛔ The tables that are NOT here are out of reach on purpose:
+ *   `tenants` · `users` · `memberships` (the deletion request owns
+ *   them) · `sessions` (the session owns its own expiry) ·
+ *   `retention_policies` (it IS the configuration) ·
+ *   `tenant_deletion_evidence` (the durable proof is never removed).
+ */
+export const RETENTION_EXPIRABLE_TABLES = [
+  'messages',
+  'conversations',
+  'customers',
+  'conversation_changes',
+  'read_audit_events',
+  'audit_events',
+  'deletion_requests',
+] as const;
+export type RetentionTableName = (typeof RETENTION_EXPIRABLE_TABLES)[number];
+
+/**
+ * ⭐⭐⭐ THE SPEC OF EVERY TABLE THAT A WINDOW MAY EXPIRE.
+ * ⭐⭐⭐ The tuple is a CONSTANT of the code ⇒ ⇒ ⇒ the name of a table
+ *   ⭐⭐⭐ and the name of a column never travel from the file of the
+ *   ⭐⭐⭐ owner ⇒ ⇒ ⇒ the guard of the safety of the SQL reads the
+ *   ⭐⭐⭐ statements of this file as constants and as parameters.
+ * ⭐ The order of the list is the order of the removal: the rows that
+ *   point at a conversation go before the conversation.
+ */
+const RETENTION_SPECS: readonly (readonly [
+  table: RetentionTableName,
+  windowColumn: string,
+  planSql: string,
+  deleteSql: string,
+])[] = [
+  [
+    'messages',
+    'stored_at',
+    `select message_ref as id,
+            stored_at as window_from,
+            stored_at + ($2::int * interval '1 day') as expires_at,
+            floor(extract(epoch from (now() - stored_at)) / 86400)::int as age_days,
+            pg_column_size(m) as size_bytes
+       from messages m
+      where tenant_id = $1
+        and stored_at <= now() - ($2::int * interval '1 day')
+      order by message_ref asc`,
+    `delete from messages m
+      where tenant_id = $1
+        and stored_at <= now() - ($2::int * interval '1 day')
+      returning message_ref as id`,
+  ],
+  [
+    'conversations',
+    'updated_at',
+    `select ref as id,
+            updated_at as window_from,
+            updated_at + ($2::int * interval '1 day') as expires_at,
+            floor(extract(epoch from (now() - updated_at)) / 86400)::int as age_days,
+            pg_column_size(c) as size_bytes
+       from conversations c
+      where tenant_id = $1
+        and updated_at <= now() - ($2::int * interval '1 day')
+      order by ref asc`,
+    `delete from conversations c
+      where tenant_id = $1
+        and updated_at <= now() - ($2::int * interval '1 day')
+      returning ref as id`,
+  ],
+  [
+    'customers',
+    'created_at',
+    `select id as id,
+            created_at as window_from,
+            created_at + ($2::int * interval '1 day') as expires_at,
+            floor(extract(epoch from (now() - created_at)) / 86400)::int as age_days,
+            pg_column_size(c) as size_bytes
+       from customers c
+      where tenant_id = $1
+        and created_at <= now() - ($2::int * interval '1 day')
+      order by id asc`,
+    `delete from customers c
+      where tenant_id = $1
+        and created_at <= now() - ($2::int * interval '1 day')
+      returning id`,
+  ],
+  [
+    'conversation_changes',
+    'occurred_at',
+    `select id::text as id,
+            occurred_at as window_from,
+            occurred_at + ($2::int * interval '1 day') as expires_at,
+            floor(extract(epoch from (now() - occurred_at)) / 86400)::int as age_days,
+            pg_column_size(c) as size_bytes
+       from conversation_changes c
+      where tenant_id = $1
+        and occurred_at <= now() - ($2::int * interval '1 day')
+      order by id asc`,
+    `delete from conversation_changes c
+      where tenant_id = $1
+        and occurred_at <= now() - ($2::int * interval '1 day')
+      returning id`,
+  ],
+  [
+    'read_audit_events',
+    'occurred_at',
+    `select id::text as id,
+            occurred_at as window_from,
+            occurred_at + ($2::int * interval '1 day') as expires_at,
+            floor(extract(epoch from (now() - occurred_at)) / 86400)::int as age_days,
+            pg_column_size(c) as size_bytes
+       from read_audit_events c
+      where tenant_id = $1
+        and occurred_at <= now() - ($2::int * interval '1 day')
+      order by id asc`,
+    `delete from read_audit_events c
+      where tenant_id = $1
+        and occurred_at <= now() - ($2::int * interval '1 day')
+      returning id`,
+  ],
+  [
+    'audit_events',
+    'occurred_at',
+    `select id::text as id,
+            occurred_at as window_from,
+            occurred_at + ($2::int * interval '1 day') as expires_at,
+            floor(extract(epoch from (now() - occurred_at)) / 86400)::int as age_days,
+            pg_column_size(c) as size_bytes
+       from audit_events c
+      where tenant_id = $1
+        and occurred_at <= now() - ($2::int * interval '1 day')
+      order by id asc`,
+    `delete from audit_events c
+      where tenant_id = $1
+        and occurred_at <= now() - ($2::int * interval '1 day')
+      returning id`,
+  ],
+  [
+    // ⭐⭐⭐ ONLY THE PENDING REQUESTS: an executed request carries the
+    //   ⭐⭐⭐ link to the durable proof of a deletion ⇒ ⇒ ⇒ it never
+    //   ⭐⭐⭐ expires here.
+    'deletion_requests',
+    'created_at',
+    `select id as id,
+            created_at as window_from,
+            created_at + ($2::int * interval '1 day') as expires_at,
+            floor(extract(epoch from (now() - created_at)) / 86400)::int as age_days,
+            pg_column_size(c) as size_bytes
+       from deletion_requests c
+      where tenant_id = $1
+        and status = 'previewed'
+        and created_at <= now() - ($2::int * interval '1 day')
+      order by id asc`,
+    `delete from deletion_requests c
+      where tenant_id = $1
+        and status = 'previewed'
+        and created_at <= now() - ($2::int * interval '1 day')
+      returning id`,
+  ],
+];
+
+/** ⭐⭐ One window of the approved file: a table and a number of days. */
+export interface ApprovedWindow {
+  readonly table: RetentionTableName;
+  readonly days: number;
+}
+
+/**
+ * ⭐⭐⭐ THE MAP OF THE APPROVED WINDOWS.
+ * ⭐⭐⭐ `approved` is FALSE by default ⇒ ⇒ ⇒ the executor refuses.
+ * ⭐ `code` is the declared reason of the refusal (the code of the
+ *   error when the executor throws).
+ */
+export interface ApprovedWindows {
+  readonly approved: boolean;
+  readonly code: string;
+  readonly reason: string;
+  readonly schema: string;
+  readonly signedBy: string;
+  readonly signedAt: string;
+  readonly signature: string;
+  readonly windows: readonly ApprovedWindow[];
+}
+
+/**
+ * ⭐⭐⭐ THE EMPTY MAP: the default of the product.
+ * ⭐⭐⭐ Nothing is approved ⇒ ⇒ ⇒ nothing can be removed.
+ * ⭐⭐⭐ The reason says it in the words of the owner.
+ */
+export const NO_APPROVED_WINDOWS: ApprovedWindows = Object.freeze({
+  approved: false,
+  code: 'retention_windows_empty',
+  reason:
+    'no approved retention windows are signed (لا توجد مدد معتمدة) — nothing was deleted',
+  schema: '',
+  signedBy: '',
+  signedAt: '',
+  signature: '',
+  windows: Object.freeze([]),
+});
+
+/** ⭐⭐ A refusal of the map (the reason and nothing else). */
+function refuseWindows(code: string, reason: string): ApprovedWindows {
+  return {
+    approved: false,
+    code,
+    reason,
+    schema: '',
+    signedBy: '',
+    signedAt: '',
+    signature: '',
+    windows: [],
+  };
+}
+
+/** ⭐⭐⭐ THE PAYLOAD THAT THE SIGNATURE COVERS. */
+export interface WindowsDigestInput {
+  readonly schema: string;
+  readonly signedBy: string;
+  readonly signedAt: string;
+  readonly windows: readonly { readonly table: string; readonly days: number }[];
+}
+
+/**
+ * ⭐⭐⭐ THE CANONICAL FORM of the payload of the signature.
+ * ⭐⭐⭐ The order of the windows does NOT matter (they are sorted) ⇒ ⇒ ⇒
+ * ⭐⭐⭐ the digest is the same for two files that say the same thing.
+ */
+export function canonicalWindowsPayload(input: WindowsDigestInput): string {
+  const rows = input.windows.map((window) => `${window.table}:${window.days}`).sort();
+  return [
+    `schema=${input.schema}`,
+    `signed_by=${input.signedBy}`,
+    `signed_at=${input.signedAt}`,
+    `windows=${rows.join('|')}`,
+  ].join('\n');
+}
+
+/**
+ * ⭐⭐⭐ THE DIGEST OF THE APPROVED WINDOWS.
+ * ⭐⭐⭐ It is a SHA-256 over the canonical payload ⇒ ⇒ ⇒ it proves
+ * ⭐⭐⭐ that the file was NOT edited after the signature was written.
+ * ⛔ It does NOT prove the identity of the signer: a digest is a
+ *   symmetric value ⇒ ⇒ ⇒ anybody who has the file can write it again.
+ *   ⭐ A real signature (a key pair) is a decision of the owner.
+ */
+export function windowsDigest(input: WindowsDigestInput): string {
+  return crypto
+    .createHash('sha256')
+    .update(canonicalWindowsPayload(input), 'utf8')
+    .digest('hex');
+}
+
+/** ⭐⭐ The shape of the file of the approved windows. */
+interface WindowsFileShape {
+  readonly schema: string;
+  readonly signedBy: string;
+  readonly signedAt: string;
+  readonly signature: string;
+  readonly windows: readonly { readonly table: string; readonly days: number }[];
+}
+
+/**
+ * ⭐⭐⭐ READ THE SHAPE of the file (the strict part).
+ * ⭐⭐⭐ It never throws: a broken file is a refusal with a reason.
+ */
+function readWindowsShape(raw: unknown): WindowsFileShape | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+  const record = raw as Record<string, unknown>;
+  const schema = typeof record['schema'] === 'string' ? record['schema'].trim() : '';
+  const signedBy = typeof record['signed_by'] === 'string' ? record['signed_by'].trim() : '';
+  const signedAt = typeof record['signed_at'] === 'string' ? record['signed_at'].trim() : '';
+  const signature = typeof record['signature'] === 'string' ? record['signature'].trim() : '';
+  const rawWindows = record['windows'];
+  if (!Array.isArray(rawWindows)) return null;
+  const windows: { table: string; days: number }[] = [];
+  for (const entry of rawWindows) {
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) return null;
+    const item = entry as Record<string, unknown>;
+    const table = typeof item['table'] === 'string' ? item['table'] : '';
+    const days = item['days'];
+    if (table === '' || typeof days !== 'number') return null;
+    windows.push({ table, days });
+  }
+  return { schema, signedBy, signedAt, signature, windows };
+}
+
+/**
+ * ⭐⭐⭐ THE DIGEST OF A FILE (the draft of the owner).
+ * ⭐⭐⭐ It is what the owner copies into the field `signature` ⇒ ⇒ ⇒
+ * ⭐⭐⭐ and it reads NOTHING from the database.
+ */
+export function digestOfWindowsFile(raw: unknown): string | null {
+  const shape = readWindowsShape(raw);
+  if (shape === null) return null;
+  return windowsDigest({
+    schema: shape.schema,
+    signedBy: shape.signedBy,
+    signedAt: shape.signedAt,
+    windows: shape.windows,
+  });
+}
+
+/**
+ * ⭐⭐⭐ READ THE APPROVED WINDOWS OF A FILE.
+ * ⭐⭐⭐ THE RULES (each of them refuses ⇒ ⇒ ⇒ nothing is removed):
+ *   ① the schema is the declared one,
+ *   ② the list of the windows is not empty,
+ *   ③ every table is inside the closed set,
+ *   ④ every window is a positive whole number of days,
+ *   ⑤ no table carries two windows,
+ *   ⑥ the file carries the name of the signer, the moment and the
+ *      signature,
+ *   ⑦ the signature is the digest of the content of the file.
+ */
+export function readApprovedWindows(raw: unknown): ApprovedWindows {
+  const shape = readWindowsShape(raw);
+  if (shape === null) {
+    return refuseWindows(
+      'retention_windows_unreadable',
+      'the file of the approved windows is not a valid document of windows',
+    );
+  }
+  if (shape.schema !== RETENTION_WINDOWS_SCHEMA) {
+    return refuseWindows(
+      'retention_windows_schema_invalid',
+      `the schema of the approved windows file is not ${RETENTION_WINDOWS_SCHEMA}`,
+    );
+  }
+  if (shape.windows.length === 0) {
+    return refuseWindows(
+      'retention_windows_empty',
+      'no approved retention windows are signed (لا توجد مدد معتمدة) — nothing was deleted',
+    );
+  }
+  const windows: ApprovedWindow[] = [];
+  const seen = new Set<string>();
+  for (const window of shape.windows) {
+    if (!(RETENTION_EXPIRABLE_TABLES as readonly string[]).includes(window.table)) {
+      return refuseWindows(
+        'retention_table_unknown',
+        `the table \`${window.table}\` is outside the closed set of the expirable tables`,
+      );
+    }
+    if (!Number.isInteger(window.days) || window.days <= 0) {
+      return refuseWindows(
+        'retention_days_invalid',
+        `the window of the table \`${window.table}\` is not a positive whole number of days`,
+      );
+    }
+    if (seen.has(window.table)) {
+      return refuseWindows(
+        'retention_windows_duplicate',
+        `the table \`${window.table}\` carries two windows`,
+      );
+    }
+    seen.add(window.table);
+    windows.push({ table: window.table as RetentionTableName, days: window.days });
+  }
+  if (shape.signedBy === '' || shape.signedAt === '' || shape.signature === '') {
+    return refuseWindows(
+      'retention_signature_missing',
+      'the file of the approved windows carries no signature of the owner',
+    );
+  }
+  const expected = windowsDigest({
+    schema: shape.schema,
+    signedBy: shape.signedBy,
+    signedAt: shape.signedAt,
+    windows,
+  });
+  if (!/^[0-9a-f]{64}$/.test(shape.signature.toLowerCase())) {
+    return refuseWindows(
+      'retention_signature_invalid',
+      'the signature of the approved windows file is not a digest',
+    );
+  }
+  if (shape.signature.toLowerCase() !== expected) {
+    return refuseWindows(
+      'retention_signature_invalid',
+      'the signature of the approved windows file does not match its content',
+    );
+  }
+  return {
+    approved: true,
+    code: 'retention_windows_ok',
+    reason: '',
+    schema: shape.schema,
+    signedBy: shape.signedBy,
+    signedAt: shape.signedAt,
+    signature: shape.signature.toLowerCase(),
+    windows,
+  };
+}
+
+/** ⭐⭐ One row of the plan: the table · the id · the end · the size. */
+export interface RetentionPlanRow {
+  readonly table: string;
+  readonly id: string;
+  readonly windowColumn: string;
+  readonly windowFrom: string;
+  readonly expiresAt: string;
+  readonly ageDays: number;
+  readonly sizeBytes: number;
+}
+
+/** ⭐⭐ The plan: what WOULD be removed (and nothing is removed). */
+export interface RetentionPlan {
+  readonly generatedAt: string;
+  readonly tenantId: string;
+  readonly approved: boolean;
+  readonly code: string;
+  readonly reason: string;
+  readonly signedBy: string;
+  readonly signedAt: string;
+  readonly signature: string;
+  readonly rows: readonly RetentionPlanRow[];
+  readonly counts: Readonly<Record<string, number>>;
+  readonly bytes: Readonly<Record<string, number>>;
+  readonly totalRows: number;
+  readonly totalBytes: number;
+}
+
+/** ⭐⭐ The outcome of a removal. */
+export interface RetentionOutcome {
+  readonly tenantId: string;
+  readonly removed: Readonly<Record<string, number>>;
+  readonly totalRows: number;
+  readonly totalBytes: number;
+  readonly signedBy: string;
+  readonly signedAt: string;
+  readonly signature: string;
+  readonly removedAt: string;
+}
+
+/** ⭐⭐⭐ THE EMPTY PLAN (the map is not approved ⇒ nothing to plan). */
+export function emptyRetentionPlan(tenantId: string, approved: ApprovedWindows): RetentionPlan {
+  return {
+    generatedAt: new Date().toISOString(),
+    tenantId,
+    approved: approved.approved,
+    code: approved.code,
+    reason: approved.reason,
+    signedBy: approved.signedBy,
+    signedAt: approved.signedAt,
+    signature: approved.signature,
+    rows: [],
+    counts: {},
+    bytes: {},
+    totalRows: 0,
+    totalBytes: 0,
+  };
+}
+
+/** ⭐⭐ The number of days of a table (undefined when it has no window). */
+function daysOf(approved: ApprovedWindows, table: RetentionTableName): number | undefined {
+  return approved.windows.find((window) => window.table === table)?.days;
+}
+
+/**
+ * ⭐⭐⭐ THE PLAN: what WOULD be removed.
+ * ⭐⭐⭐ It reads and it NEVER writes ⇒ ⇒ ⇒ it is safe to run it on a
+ * ⭐⭐⭐ live database at any moment.
+ * ⭐⭐⭐ A map that is not approved gives an EMPTY plan with the
+ * ⭐⭐⭐ reason of the refusal ⇒ ⇒ ⇒ and the query is not even sent.
+ */
+export async function planRetentionExpiry(
+  uow: UnitOfWork,
+  tenantId: string,
+  approved: ApprovedWindows,
+): Promise<RetentionPlan> {
+  if (!approved.approved) return emptyRetentionPlan(tenantId, approved);
+  const rows: RetentionPlanRow[] = [];
+  const counts: Record<string, number> = {};
+  const bytes: Record<string, number> = {};
+  let totalBytes = 0;
+  for (const [table, windowColumn, planSql] of RETENTION_SPECS) {
+    const days = daysOf(approved, table);
+    if (days === undefined) continue;
+    const result = await uow.query<{
+      id: string;
+      window_from: Date | string;
+      expires_at: Date | string;
+      age_days: number | string;
+      size_bytes: number | string;
+    }>(planSql, [tenantId, days]);
+    const tableRows: RetentionPlanRow[] = result.rows.map((row) => ({
+      table,
+      id: String(row.id),
+      windowColumn,
+      windowFrom: new Date(row.window_from).toISOString(),
+      expiresAt: new Date(row.expires_at).toISOString(),
+      ageDays: Number(row.age_days),
+      sizeBytes: Number(row.size_bytes),
+    }));
+    rows.push(...tableRows);
+    counts[table] = tableRows.length;
+    let tableBytes = 0;
+    for (const row of tableRows) tableBytes += row.sizeBytes;
+    bytes[table] = tableBytes;
+    totalBytes += tableBytes;
+  }
+  return {
+    generatedAt: new Date().toISOString(),
+    tenantId,
+    approved: true,
+    code: approved.code,
+    reason: '',
+    signedBy: approved.signedBy,
+    signedAt: approved.signedAt,
+    signature: approved.signature,
+    rows,
+    counts,
+    bytes,
+    totalRows: rows.length,
+    totalBytes,
+  };
+}
+
+/** ⭐⭐ The same list of ids (the order does not matter). */
+function sameIds(left: readonly string[], right: readonly string[]): boolean {
+  if (left.length !== right.length) return false;
+  const sortedLeft = [...left].sort();
+  const sortedRight = [...right].sort();
+  return sortedLeft.every((id, index) => id === sortedRight[index]);
+}
+
+/**
+ * ⭐⭐⭐ THE EXECUTOR: the removal of the rows whose window has expired.
+ * ⭐⭐⭐ THE CONTRACT:
+ *   ① a map that is not approved REFUSES ⇒ ⇒ ⇒ the query is not sent
+ *   ⭐⭐⭐      and not one row is removed,
+ *   ② the removal of a table happens only after the plan of that
+ *   ⭐⭐⭐      table was read ⇒ ⇒ ⇒ and the ids that the removal
+ *   ⭐⭐⭐      returned are compared with the ids of the plan ⇒ ⇒ ⇒ a
+ *   ⭐⭐⭐      difference throws and the unit of work rolls back,
+ *   ③ every removal of the call happens inside ONE unit of work ⇒ ⇒ ⇒
+ *   ⭐⭐⭐      a partial removal is impossible,
+ *   ④ the removal writes ONE audit event that carries the map, the
+ *   ⭐⭐⭐      counts and the signature of the owner.
+ */
+export async function executeRetentionExpiry(
+  uow: UnitOfWork,
+  tenantId: string,
+  approved: ApprovedWindows,
+): Promise<RetentionOutcome> {
+  if (!approved.approved) {
+    throw new PolicyError(approved.code, approved.reason);
+  }
+  const removed: Record<string, number> = {};
+  let totalRows = 0;
+  let totalBytes = 0;
+  for (const [table, , planSql, deleteSql] of RETENTION_SPECS) {
+    const days = daysOf(approved, table);
+    if (days === undefined) continue;
+    const planned = await uow.query<{ id: string; size_bytes: number | string }>(
+      planSql,
+      [tenantId, days],
+    );
+    const plannedIds = planned.rows.map((row) => String(row.id));
+    if (plannedIds.length === 0) {
+      removed[table] = 0;
+      continue;
+    }
+    const deleted = await uow.query<{ id: string }>(deleteSql, [tenantId, days]);
+    // ⭐⭐⭐ THE READER IS DEFENSIVE: the named column first ⇒ ⇒ ⇒ and the
+    // ⭐⭐⭐ first column when the name is different ⇒ ⇒ ⇒ so the promise
+    // ⭐⭐⭐ of the executor cannot break because of a name.
+    const deletedIds = deleted.rows.map((row) => {
+      const values = Object.values(row as Record<string, unknown>);
+      const named = (row as Record<string, unknown>)['id'];
+      return String(named ?? values[0]);
+    });
+    if (!sameIds(plannedIds, deletedIds)) {
+      throw new PolicyError(
+        'retention_promise_broken',
+        `the removal of the table \`${table}\` did not match the plan`,
+      );
+    }
+    removed[table] = deletedIds.length;
+    totalRows += deletedIds.length;
+    for (const row of planned.rows) totalBytes += Number(row.size_bytes);
+  }
+  const removedAt = new Date().toISOString();
+  await uow.query(
+    `insert into audit_events (tenant_id, actor_id, operation, result, code, detail)
+     values ($1,$2,'privacy.retention.execute','allowed','retention_expiry',$3::jsonb)`,
+    [
+      tenantId,
+      approved.signedBy,
+      JSON.stringify({
+        signed_by: approved.signedBy,
+        signed_at: approved.signedAt,
+        signature: approved.signature,
+        windows: approved.windows,
+        removed,
+        total_rows: totalRows,
+        total_bytes: totalBytes,
+      }),
+    ],
+  );
+  return {
+    tenantId,
+    removed,
+    totalRows,
+    totalBytes,
+    signedBy: approved.signedBy,
+    signedAt: approved.signedAt,
+    signature: approved.signature,
+    removedAt,
+  };
+}
+
+/**
+ * ⭐⭐⭐ THE ONE ENTRY POINT of the retention.
+ * ⭐⭐⭐ `planOnly` is TRUE by default ⇒ ⇒ ⇒ every interface that calls
+ * ⭐⭐⭐ this function without saying otherwise PRINTS THE PLAN AND
+ * ⭐⭐⭐ REMOVES NOTHING.
+ * ⭐⭐⭐ The removal is always a decision.
+ */
+export async function runRetention(
+  uow: UnitOfWork,
+  tenantId: string,
+  approved: ApprovedWindows,
+  options: { readonly planOnly?: boolean } = {},
+): Promise<RetentionPlan | RetentionOutcome> {
+  const planOnly = options.planOnly !== false;
+  if (planOnly) return planRetentionExpiry(uow, tenantId, approved);
+  return executeRetentionExpiry(uow, tenantId, approved);
 }

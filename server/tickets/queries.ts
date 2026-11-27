@@ -10,8 +10,7 @@
 //     is reused in the derived parts ⇒ ⭐⭐ the count of the open
 //     tickets of a customer can NEVER include a ticket of another
 //     employee ⇒ ⭐⭐ this is exactly the defect M-83 was.
-// ⭐ The owner, the supervisor and the viewer keep the scope of the
-//   core: the whole company.
+// ⭐ The owner, the supervisor and the viewer keep the scope of the core: the whole company.
 // ⛔ The company is NEVER a parameter of the caller ⇐ it is the tenant
 //   of the transaction ⇒ ⭐⭐ the isolation is the policy of the table.
 // ============================================================
@@ -19,6 +18,7 @@
 import type { UnitOfWork } from '../db/unit-of-work.ts';
 import { UnitOfWork as Work } from '../db/unit-of-work.ts';
 import type { PgPool } from '../db/pool.ts';
+import { assertRoleScopeColumn, type RoleScopeColumn } from '../role-scope.ts';
 
 export interface TicketScope {
   readonly role: string;
@@ -126,27 +126,28 @@ interface TicketScopeSql {
 }
 
 /**
- * ⭐⭐ The scope of the ROLE on the tickets.
- * ⭐ An AGENT reaches only the tickets that are assigned to them ⇒ ⭐
- *   the parameter of the assignment is returned as well ⇒ ⭐⭐ it is
- *   reused by the derived parts (the lesson of M-83).
+ * ⭐⭐ The scope of the ROLE on the tickets: an AGENT reaches only the tickets
+ *   that are assigned to them ⇒ ⭐ the parameter of the assignment is returned
+ *   as well ⇒ ⭐⭐ it is reused by the derived parts (the lesson of M-83).
+ * ⭐⭐⭐ W6-2: the name of the column comes from the closed list of
+ *   `server/role-scope.ts`, and the runtime check refuses every other name.
  */
-function scopeClause(scope: TicketScope, add: (value: unknown) => string): TicketScopeSql {
+function scopeClause(
+  scope: TicketScope,
+  column: RoleScopeColumn,
+  add: (value: unknown) => string,
+): TicketScopeSql {
+  assertRoleScopeColumn(column);
   if (scope.role !== 'agent') return { where: null, assignee: null };
   const assignee = add(scope.actorId);
-  return {
-    where: `t.assignee_actor_id = ${assignee}`,
-    assignee,
-  };
+  return { where: `${column} = ${assignee}`, assignee };
 }
 
 /**
- * ⭐⭐⭐ M-119: ⭐⭐⭐ THE CONDITIONS OF THE TICKETS — ⭐⭐⭐ ONE builder
- *   ⭐⭐⭐ for the list AND for the counters ⇒ ⭐⭐⭐ the scope of the
- *   ⭐⭐⭐ role can NEVER differ between them ⇒ ⭐⭐⭐ (the lesson of
- *   ⭐⭐⭐ M-83: the count and the list are the SAME question).
- *   ⭐⭐⭐ The `add` pushes the value and returns its placeholder ⇒ ⭐⭐⭐
- *   ⭐⭐⭐ nothing of the client reaches SQL.
+ * ⭐⭐⭐ M-119: ⭐⭐⭐ ONE builder for the list AND for the counters ⇒ ⭐⭐⭐ the
+ *   ⭐⭐⭐ scope of the role can NEVER differ between them ⇒ ⭐⭐⭐ (the lesson
+ *   ⭐⭐⭐ of M-83: the count and the list are the SAME question) ⇒ ⭐⭐⭐ and the
+ *   ⭐⭐⭐ `add` pushes the value ⇒ ⭐⭐⭐ nothing of the client reaches SQL.
  */
 function ticketConditions(
   scope: TicketScope,
@@ -155,7 +156,7 @@ function ticketConditions(
 ): string[] {
   const conditions: string[] = ['t.tenant_id = $1'];
 
-  const scoped = scopeClause(scope, add);
+  const scoped = scopeClause(scope, 't.assignee_actor_id', add);
   if (scoped.where) {
     conditions.push(scoped.where);
   }

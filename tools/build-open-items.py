@@ -1,19 +1,28 @@
 #!/usr/bin/env python3
 """============================================================
-W4-4 — باني بيانات البنود غير المنجزة (24 بنداً)
+W4-4 — باني بيانات البنود غير المنجزة (العدد من اللوحة)
 ------------------------------------------------------------
 ⭐ WHAT THIS DOES
    ① it READS the board (`docs/completion-board.json`) and keeps
-      ONLY the items whose `done` is false ⇒ ⇒ ⇒ the 24 come
+      ONLY the items whose `done` is false ⇒ the open items come
       from the single source of truth, never from a hand count;
-   ② it holds, for every one of the 24, the analysis that a human
+   ② it holds, for every open item, the analysis that a human
       wrote with a line of evidence for each claim;
    ③ it computes the DEPENDENCY GRAPH from the edges declared in
       `docs/REVIEW-060-COMPREHENSIVE-REVIEW.md` §4 (the column
-      «يعتمد على») and prints the transitive closure ⇒ ⇒ ⇒ the
+      «يعتمد على») and prints the transitive closure ⇒ the
       impact order is computed, not guessed;
    ④ it writes `open-items.json` — and NOTHING else in the
-      repository ⇒ ⇒ ⇒ the repository is never touched.
+      repository ⇒ the repository is never touched.
+
+⭐ W6-1 — the guard against the drift (the pinned deviation):
+   ⭐ the analysis must cover EXACTLY the open set of the board;
+   ⭐ a deviation (an item of the board that the analysis does not
+     cover, or an analysis of an item that is closed) is a FAILURE:
+     the tool prints the deviation and exits with the code 1;
+   ⭐ nothing is written when the guard fails;
+   ⭐ the board may be pointed elsewhere with `WASL_BOARD_INVENTORY`
+     (a scratch board) and the output folder with `WASL_OPEN_ITEMS_OUT`.
 
 ⛔ LOCAL ONLY: no network, no database, no test run.
 ============================================================
@@ -22,12 +31,30 @@ W4-4 — باني بيانات البنود غير المنجزة (24 بنداً
 from __future__ import annotations
 
 import json
+import os
+import sys
 from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REPO = Path("/workspace/wasl-ai")
-BOARD = REPO / "docs" / "completion-board.json"
+# ⭐⭐⭐ W6-1: the root is the tree that holds the tool (the same
+# ⭐⭐⭐ method as `tools/completion_board.py`) ⇒ the tool finds
+# ⭐⭐⭐ its own board wherever the tree is checked out.
+REPO = HERE.parent
+# ⭐⭐⭐ W6-1: the board may be pointed elsewhere (a scratch board
+# ⭐⭐⭐ proves the guard) ⇒ the real board is never touched.
+BOARD = Path(
+    os.environ.get("WASL_BOARD_INVENTORY", REPO / "docs" / "completion-board.json")
+)
+# ⭐⭐⭐ W6-1: the output folder may be pointed elsewhere (a run of
+# ⭐⭐⭐ a proof writes outside the repository) ⇒ the default is the
+# ⭐⭐⭐ same folder as before.
+# ⭐⭐⭐ THE OUTPUT GOES OUTSIDE THE TREE THAT GIT WATCHES:
+# ⭐⭐⭐ a tool that writes into the repository dirties it ⇒ ⇒ ⇒ and
+# ⭐⭐⭐ the wave five proved the lesson (the previews ⇒ `.local/`).
+OUT_DIR = Path(
+    os.environ.get("WASL_OPEN_ITEMS_OUT", str(REPO / ".local" / "open-items")),
+)
 
 SCHEMA_VERSION = "1.0.0"
 
@@ -169,7 +196,7 @@ ANALYSIS: dict[str, dict] = {
         "smallest_next_step": "توقيع `D-7` (سقف التكلفة الشهري) ثم ملء `unit_cost` في `.local/cost-config.json` من القالب، فتعمل أداة التدقيق بلا رفض.",
         "needs_owner_decision": True,
         "decision_number": "D-7",
-        "decision_text": "التشغيل بعد الإقلاع (ميزانية + مناوبة + تدقيق التكاليف) — التوصية: سقف تكلفة معتمد + pf-30 + من يستجيب باسمه.",
+        "decision_text": "التشغيل بعد الإقلاع (ميزانية + مناوبة + تدقيق التكاليف) — التوصية: سقف تكلفة معتمد + تدقيق التكاليف (بنده مُنجَز في اللوحة) + من يستجيب باسمه.",
         "decision_source": "docs/OWNER-DECISIONS-WAVE2.md:80 + docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:507",
         "external_dependency": "مزوّد",
         "external_detail": "اشتراكات مدفوعة (استضافة · قاعدة · هوية · تخزين) — كل واحدة تفتح بقرار الشراء.",
@@ -205,7 +232,7 @@ ANALYSIS: dict[str, dict] = {
         "smallest_next_step": "توقيع `D-7` (السقف + قناة النداء) ثم اختيار قناة من §٤ في `docs/ops-pilot-package/monitoring-design.md:75` وتوصيل الـsink بها.",
         "needs_owner_decision": True,
         "decision_number": "D-7",
-        "decision_text": "التشغيل بعد الإقلاع — التوصية: سقف تكلفة معتمد + pf-30 + من يستجيب باسمه ⇒ ما يصبح مسموحاً: إقلاع تشغيلي بانقطاع مُقاس.",
+        "decision_text": "التشغيل بعد الإقلاع — التوصية: سقف تكلفة معتمد + تدقيق التكاليف (بنده مُنجَز في اللوحة) + من يستجيب باسمه ⇒ ما يصبح مسموحاً: إقلاع تشغيلي بانقطاع مُقاس.",
         "decision_source": "docs/OWNER-DECISIONS-WAVE2.md:80 + docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:507",
         "external_dependency": "مزوّد",
         "external_detail": "اشتراك مراقبة أو سجلات مدفوعة + قناة نداء (بريد أو هاتف) — قناة التنبيه قرار مالك صريح.",
@@ -403,30 +430,11 @@ ANALYSIS: dict[str, dict] = {
         "smallest_next_step": "كتابة اسم المستجيب واسم البديل وقناة النداء في جدول المناوبة داخل `docs/operations/ON-CALL-RUNBOOK-v2.md` — ثلاثة خانات.",
         "needs_owner_decision": True,
         "decision_number": "D-7",
-        "decision_text": "التشغيل بعد الإقلاع — «سقف تكلفة معتمد + pf-30 + من يستجيب باسمه» ⇒ ما يصبح مسموحاً: إقلاع تشغيلي بانقطاع مُقاس.",
+        "decision_text": "التشغيل بعد الإقلاع — «سقف تكلفة معتمد + تدقيق التكاليف (بنده مُنجَز في اللوحة) + من يستجيب باسمه» ⇒ ما يصبح مسموحاً: إقلاع تشغيلي بانقطاع مُقاس.",
         "decision_source": "docs/OWNER-DECISIONS-WAVE2.md:80 + docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:507",
         "external_dependency": "لا شيء",
         "external_detail": "لا اعتماد خارجي — أشخاص المالك وقناة نداءه.",
         "category": "owner_decision",
-    },
-    "pf-32": {
-        "missing_exactly": "لا شيء في الكود: ملف الـOpenAPI مولَّد من الكود وحارس انحراف يعمل — والنقص تسجيله على اللوحة فقط.",
-        "exists_verdict": "yes",
-        "exists_evidence": [
-            "docs/api/openapi.yaml:1-8 — «the documented HTTP API (OpenAPI 3.1) … THIS FILE IS DERIVED FROM THE CODE, NEVER FROM A PLAN».",
-            "tools/api-spec-drift.ts:6-13 — «It compares this file with the routes the server really registers and it exits 1 with a precise diff».",
-            "tests/tools/api-spec-drift.test.ts — اختبار الحارس موجود.",
-            ".github/workflows/ci.yml:118 — «the documentation of the API matches the code» داخل مهمة `guards`.",
-            "docs/wave3/board-reconciliation/BOARD-RECONCILIATION.md:160 — كان «لا شيء (لا ملف openapi ولا swagger)» ⇒ وقد بُني بعدها في الموجة الثالثة.",
-        ],
-        "smallest_next_step": "إضافة سطر `evidence` للبند في `docs/completion-board.json` ثم `python3 tools/completion_board.py --write` — كتابة المشرف وحده.",
-        "needs_owner_decision": False,
-        "decision_number": "لا قرار",
-        "decision_text": "لا يحتاج قراراً: المراجعة الشاملة تصفه «لا يحتاج طرف ثالث متكامل».",
-        "decision_source": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:221",
-        "external_dependency": "لا شيء",
-        "external_detail": "لا اعتماد خارجي — توثيق داخلي محميّ بحارس.",
-        "category": "internal",
     },
     "pf-34": {
         "missing_exactly": "ترقية منتهية للنواة: `src/core/` مجمّد بتوجيه المالك فلا خط واحد في النواة مسموح ⇒ البند خارج النطاق لا ناقص تقنياً.",
@@ -524,9 +532,15 @@ def main() -> None:
     missing_analysis = sorted(set(open_ids) - set(ANALYSIS))
     extra_analysis = sorted(set(ANALYSIS) - set(open_ids))
     if missing_analysis or extra_analysis:
-        raise SystemExit(
-            f"the analysis does not match the board: missing={missing_analysis} extra={extra_analysis}"
+        # ⭐⭐⭐ W6-1: the deviation is a FAILURE, not a warning ⇒ the
+        # ⭐⭐⭐ code is 1 and NOTHING is written (the files of the run
+        # ⭐⭐⭐ before stay untouched).
+        message = (
+            "the analysis does not match the board: "
+            f"missing={missing_analysis} extra={extra_analysis}"
         )
+        print(f"OPEN ITEMS GUARD FAILED: {message}", file=sys.stderr)
+        sys.exit(1)
 
     # ---------------------------------------------------------------
     # ⭐ the impact graph: the transitive closure over the edges.
@@ -661,7 +675,8 @@ def main() -> None:
         "totals": totals,
     }
 
-    out = HERE / "open-items.json"
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    out = OUT_DIR / "open-items.json"
     out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     # ---------------------------------------------------------------
@@ -697,7 +712,9 @@ def main() -> None:
                 dep=record["external_dependency"]["type"],
             )
         )
-    (HERE / "items-table.md").write_text("\n".join(table_lines) + "\n", encoding="utf-8")
+    (OUT_DIR / "items-table.md").write_text(
+        "\n".join(table_lines) + "\n", encoding="utf-8"
+    )
 
     # ---------------------------------------------------------------
     # ⭐ the printed totals — the numbers the README quotes.
