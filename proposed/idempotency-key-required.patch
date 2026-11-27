@@ -1,0 +1,103 @@
+diff --git a/server/api/server.ts b/server/api/server.ts
+--- a/server/api/server.ts
++++ b/server/api/server.ts
+@@ -1444,7 +1444,13 @@
+       return { status: 400, body: { ok: false, error: { code: 'display_name_required', message: 'display_name is required' } } };
+     }
+     const dataClass = asString(body['data_class']) ?? 'standard';
+-    const id = asString(body['id']) ?? `cus_${crypto.randomBytes(6).toString('hex')}`;
++    const id = asString(body['id']);
++    if (!id) {
++      return {
++        status: 400,
++        body: { ok: false, error: { code: 'customer_id_required', message: 'id is required' } },
++      };
++    }
+     const row = await UnitOfWork.run(this.#pool, context.session.tenantId, async (uow) => {
+       const result = await uow.query(
+         `insert into customers (id, tenant_id, display_name, data_class) values ($1,$2,$3,$4)
+@@ -1465,7 +1471,13 @@
+       return { status: 403, body: { ok: false, error: { code: decision.code, message: decision.reason } } };
+     }
+     const body = asRecord(parseJson(await readBody(req)));
+-    const ref = asString(body['conversation_ref']) ?? `conv_${crypto.randomBytes(6).toString('hex')}`;
++    const ref = asString(body['conversation_ref']);
++    if (!ref) {
++      return {
++        status: 400,
++        body: { ok: false, error: { code: 'conversation_ref_required', message: 'conversation_ref is required' } },
++      };
++    }
+     const customerId = asString(body['customer_id']);
+     const message = asRecord(body['message']);
+ 
+@@ -1535,10 +1547,17 @@
+     }
+     const body = asRecord(parseJson(await readBody(req)));
+     const text = asString(body['body']);
+-    if (!text) {
+-      return { status: 400, body: { ok: false, error: { code: 'body_required', message: 'body is required' } } };
+-    }
+-    const bundle = this.#newBundle(context.session.tenantId);
++    if (!text) {
++      return { status: 400, body: { ok: false, error: { code: 'body_required', message: 'body is required' } } };
++    }
++    const messageRef = asString(body['message_ref']);
++    if (!messageRef) {
++      return {
++        status: 400,
++        body: { ok: false, error: { code: 'message_ref_required', message: 'message_ref is required' } },
++      };
++    }
++    const bundle = this.#newBundle(context.session.tenantId);
+     resetCaptures(bundle);
+ 
+     const classification = classifyJourneyMessage(text);
+@@ -1576,7 +1595,7 @@
+         }
+         const inbound = bundle.store.append(decision.context, {
+           schema_version: '1',
+-          message_ref: asString(body['message_ref']) ?? `msg_${crypto.randomBytes(8).toString('hex')}`,
++          message_ref: messageRef,
+           conversation_ref: ref,
+           declared_tenant_id: context.session.tenantId,
+           channel: 'web',
+@@ -2151,7 +2170,13 @@
+     const description = asString(body['description']) ?? '';
+     const conversationRef = asString(body['conversation_ref']);
+     const assignee = asString(body['assignee_actor_id']);
+-    const ref = asString(body['ref']) ?? `tkt_${crypto.randomBytes(6).toString('hex')}`;
++    const ref = asString(body['ref']);
++    if (!ref) {
++      return {
++        status: 400,
++        body: { ok: false, error: { code: 'ticket_ref_required', message: 'ref is required' } },
++      };
++    }
+ 
+     try {
+       const created = await UnitOfWork.run(this.#pool, context.session.tenantId, async (uow) => {
+@@ -2958,7 +2983,13 @@
+         body: { ok: false, error: { code: 'body_required', message: 'body is required' } },
+       };
+     }
+-    const clientRef = asString(body['client_message_ref']);
++    const clientRef = asString(body['client_message_ref']);
++    if (!clientRef) {
++      return {
++        status: 400,
++        body: { ok: false, error: { code: 'client_message_ref_required', message: 'client_message_ref is required' } },
++      };
++    }
+     const bundle = this.#newBundle(context.session.tenantId);
+     resetCaptures(bundle);
+ 
+@@ -2986,7 +3017,7 @@
+         }
+         const outcome = bundle.store.append(decision.context, {
+           schema_version: '1',
+-          message_ref: clientRef ?? `reply_${crypto.randomBytes(8).toString('hex')}`,
++          message_ref: clientRef,
+           conversation_ref: ref,
+           declared_tenant_id: context.session.tenantId,
+           channel: 'web',

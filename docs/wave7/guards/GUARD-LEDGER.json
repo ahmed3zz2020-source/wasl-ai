@@ -8,12 +8,12 @@
     "documented"
   ],
   "counts": {
-    "rows": 72,
-    "guards": 42,
+    "rows": 78,
+    "guards": 48,
     "tools": 30,
     "needsDatabase": 17,
-    "runnable": 32,
-    "skipped": 40
+    "runnable": 35,
+    "skipped": 43
   },
   "guards": [
     {
@@ -485,6 +485,31 @@
       "skipLabel": ""
     },
     {
+      "id": "idempotency-check",
+      "name": "idempotency-check.ts",
+      "path": "tools/idempotency-check.ts",
+      "kind": "guard",
+      "packageScripts": [],
+      "protects": "It reads the routes of `server/api/server.ts` and it finds EVERY WRITE PATH of the server, then it classifies each one: ① `guaranteed` the route converges when the request is repeated (a natural key, an explicit idempotency key, a version…",
+      "blocks": "at least one write path without a guarantee",
+      "needsDatabase": false,
+      "databaseEvidence": "a static read of the files",
+      "writesRepo": "never",
+      "requiresArgs": false,
+      "needsNetwork": false,
+      "runsDynamicProgram": false,
+      "produces": "نص و`--json` · رمز الخروج",
+      "runCommand": "node --experimental-strip-types tools/idempotency-check.ts --root <repo>",
+      "discovery": [
+        "documented",
+        "name-signature"
+      ],
+      "exitContract": true,
+      "autoRun": "yes",
+      "skipReason": "",
+      "skipLabel": ""
+    },
+    {
       "id": "insert_reply_section",
       "name": "insert_reply_section.py",
       "path": "tools/insert_reply_section.py",
@@ -630,6 +655,30 @@
       "skipLabel": ""
     },
     {
+      "id": "owner-choice-cost",
+      "name": "owner-choice-cost.ts",
+      "path": "tools/owner-choice-cost.ts",
+      "kind": "guard",
+      "packageScripts": [],
+      "protects": "It measures the price of the three decisions that wait for the owner and it prints three tables: ① the bytes of the wiring of the table of the strings, page by page: the page of `server/ui/` before and after the generator…",
+      "blocks": "رمز الخروج 2 — وسائط أو ملفات خاطئة (لم يُقَس شيء)",
+      "needsDatabase": false,
+      "databaseEvidence": "a static read of the files",
+      "writesRepo": "always",
+      "requiresArgs": false,
+      "needsNetwork": false,
+      "runsDynamicProgram": false,
+      "produces": "ملف (`--out`) · نص و`--json` · رمز الخروج",
+      "runCommand": "node --experimental-strip-types tools/owner-choice-cost.ts",
+      "discovery": [
+        "documented"
+      ],
+      "exitContract": true,
+      "autoRun": "skipped",
+      "skipReason": "writes the repository",
+      "skipLabel": "يكتب في المستودع"
+    },
+    {
       "id": "owner-decision-keys",
       "name": "owner-decision-keys.ts",
       "path": "tools/owner-decision-keys.ts",
@@ -652,6 +701,31 @@
       "autoRun": "skipped",
       "skipReason": "writes the repository",
       "skipLabel": "يكتب في المستودع"
+    },
+    {
+      "id": "pagination-check",
+      "name": "pagination-check.ts",
+      "path": "tools/pagination-check.ts",
+      "kind": "guard",
+      "packageScripts": [],
+      "protects": "It reads every `.ts` file of `server/` and of `src/` and it finds EVERY PLACE THAT ANSWERS WITH A LIST. For each one it answers TWO questions:  IS THE LIST CAPPED BY A CEILING THAT THE CLIENT CANNOT PASS?  IS THE ORDER OF THE LIST FIXED (a…",
+      "blocks": "at least one list is reported",
+      "needsDatabase": false,
+      "databaseEvidence": "a static read of the files",
+      "writesRepo": "never",
+      "requiresArgs": false,
+      "needsNetwork": false,
+      "runsDynamicProgram": false,
+      "produces": "نص و`--json` · رمز الخروج",
+      "runCommand": "node --experimental-strip-types tools/pagination-check.ts --root <repo>",
+      "discovery": [
+        "documented",
+        "name-signature"
+      ],
+      "exitContract": true,
+      "autoRun": "yes",
+      "skipReason": "",
+      "skipLabel": ""
     },
     {
       "id": "print_gpt_msg",
@@ -791,6 +865,54 @@
       "runsDynamicProgram": false,
       "produces": "ملف (`--out`) · نص · رمز الخروج",
       "runCommand": "node --experimental-strip-types tools/review-ledger.ts",
+      "discovery": [
+        "documented"
+      ],
+      "exitContract": true,
+      "autoRun": "skipped",
+      "skipReason": "writes the repository",
+      "skipLabel": "يكتب في المستودع"
+    },
+    {
+      "id": "review-packet",
+      "name": "review-packet.ts",
+      "path": "tools/review-packet.ts",
+      "kind": "guard",
+      "packageScripts": [],
+      "protects": "It reads the LOG of the repository (it never changes the tree) and it builds ONE inventory that the owner can audit: every file that the waves 7, 8 and 9 changed, the wave that changed it (the wave is read from the message of the commit),…",
+      "blocks": "at least one changed file has NO guard",
+      "needsDatabase": false,
+      "databaseEvidence": "a static read of the files",
+      "writesRepo": "always",
+      "requiresArgs": false,
+      "needsNetwork": false,
+      "runsDynamicProgram": false,
+      "produces": "ملف (`--out`) · نص · رمز الخروج",
+      "runCommand": "node --experimental-strip-types tools/review-packet.ts --root <repo>",
+      "discovery": [
+        "documented"
+      ],
+      "exitContract": true,
+      "autoRun": "skipped",
+      "skipReason": "writes the repository",
+      "skipLabel": "يكتب في المستودع"
+    },
+    {
+      "id": "review-signature",
+      "name": "review-signature.ts",
+      "path": "tools/review-signature.ts",
+      "kind": "guard",
+      "packageScripts": [],
+      "protects": "It reads the list of the findings of the review (the nine findings of `docs/wave3/code-review/findings.json`) and it makes ONE question answerable: is the signature of the owner still valid for THIS list? The list carries a FINGERPRINT…",
+      "blocks": "the signature is void, or the list changed, or the sheet is broken",
+      "needsDatabase": false,
+      "databaseEvidence": "a static read of the files",
+      "writesRepo": "always",
+      "requiresArgs": false,
+      "needsNetwork": false,
+      "runsDynamicProgram": false,
+      "produces": "ملف (`--out`) · نص و`--json` · رمز الخروج",
+      "runCommand": "node --experimental-strip-types tools/review-signature.ts --root <repo>",
       "discovery": [
         "documented"
       ],
@@ -988,6 +1110,31 @@
       "runsDynamicProgram": false,
       "produces": "نص · رمز الخروج",
       "runCommand": "python3 tools/test_count_audit.py",
+      "discovery": [
+        "documented",
+        "name-signature"
+      ],
+      "exitContract": true,
+      "autoRun": "yes",
+      "skipReason": "",
+      "skipLabel": ""
+    },
+    {
+      "id": "time-contract-check",
+      "name": "time-contract-check.ts",
+      "path": "tools/time-contract-check.ts",
+      "kind": "guard",
+      "packageScripts": [],
+      "protects": "It reads the tree of the server and it finds EVERY PLACE THAT WRITES OR READS A MOMENT OF TIME. For each one it checks the contract of the clock: the unit of a duration must be named, the zone of a moment must be explicit, and a column…",
+      "blocks": "at least one defect",
+      "needsDatabase": false,
+      "databaseEvidence": "a static read of the files",
+      "writesRepo": "never",
+      "requiresArgs": false,
+      "needsNetwork": false,
+      "runsDynamicProgram": false,
+      "produces": "نص و`--json` · رمز الخروج",
+      "runCommand": "node --experimental-strip-types tools/time-contract-check.ts --root <repo>",
       "discovery": [
         "documented",
         "name-signature"

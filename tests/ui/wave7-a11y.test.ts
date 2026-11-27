@@ -118,24 +118,57 @@ test('w7-3) the accessibility of the four pages', async (t) => {
     }
   });
 
-  // ── ③ the console of the developer keeps ONE finding: the language policy
-  await t.test('⭐⭐⭐ ③ the console keeps one finding and it is the policy of the language', () => {
+  // ── ③ the console of the developer declares the language of its text
+  await t.test('⭐⭐⭐ ③ the console declares the language of its own text and has no finding', () => {
     const dir = scratchCopy([...PAGES, ...SCRIPTS]);
     try {
       const report = auditPathsV2([dir], { root: dir });
-      assert.equal(report.findings.length, 1, 'the console keeps exactly one finding');
-      const finding = report.findings[0]!;
-      assert.equal(finding.rule, 'html-lang-not-arabic', 'the finding is the policy of the language');
-      assert.match(finding.file, /index\.html$/, 'the finding is on the console');
-      assert.equal(finding.severity, 'medium', 'the finding is not a defect of the interface');
+      assert.equal(
+        report.findings.length,
+        0,
+        `the console has no finding: ${report.findings.map((f) => `${f.file}:${f.line} ${f.rule}`).join(' · ')}`,
+      );
       assert.equal(report.bySeverity.high, 0, 'no high severity at all');
-      // ⭐⭐⭐ WHY: the rule `html-lang-content-mismatch` needs `lang="ar"`
-      // ⭐⭐⭐ and a text that is not Latin ⇒ the text of the console is
-      // ⭐⭐⭐ English and the text may not change ⇒ the two rules cannot
-      // ⭐⭐⭐ be satisfied together ⇒ the code declares the truth
-      // ⭐⭐⭐ (`lang="en"`) and the translation is a decision of the owner.
+      // ⭐⭐⭐ WHY: the text of the console is English and it says so ⇒ the
+      // ⭐⭐⭐ screen reader reads it with the right voice ⇒ and a rule
+      // ⭐⭐⭐ that accuses a truthful page teaches the team to ignore it ⇒
+      // ⭐⭐⭐ wave9/w9-2 made the rule ask the content before it reports ⇒
+      // ⭐⭐⭐ the rule got sharper, not weaker.
       const console = fs.readFileSync(path.join(UI, 'index.html'), 'utf8');
       assert.match(console, /<html lang="en" dir="rtl">/, 'the console declares the language of its text');
+    } finally {
+      removeScratch(dir);
+    }
+  });
+
+  // ── ③ bis the guard is not blind: an Arabic text under `lang="en"` is found
+  await t.test('⭐⭐⭐ ③ the guard is not blind: the Arabic text under `lang="en"` is reported', () => {
+    const dir = scratchCopy([...PAGES, ...SCRIPTS]);
+    try {
+      fs.writeFileSync(
+        path.join(dir, 'arabic-console.html'),
+        `<!doctype html>
+<html lang="en" dir="rtl">
+  <head><meta charset="utf-8" /><title>صندوق الوارد</title></head>
+  <body>
+    <header><h1>صندوق الوارد</h1></header>
+    <main>
+      <h2>الجلسة</h2>
+      <p>هذه الصفحة تتحدث مع واجهة البرمجة المحلية فقط ولا ترسل أي شيء إلى الخارج.</p>
+    </main>
+  </body>
+</html>
+`,
+        'utf8',
+      );
+      const report = auditPathsV2([dir], { root: dir });
+      const finding = report.findings.find((item) => item.rule === 'html-lang-not-arabic');
+      assert.ok(
+        finding !== undefined,
+        `the Arabic text under \`lang="en"\` was not reported: ${report.findings.map((f) => f.rule).join(', ')}`,
+      );
+      assert.match(finding.file, /arabic-console\.html$/, 'the finding is on the page that lies');
+      assert.equal(finding.severity, 'medium', 'the finding keeps the severity it had');
     } finally {
       removeScratch(dir);
     }

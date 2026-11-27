@@ -78,9 +78,17 @@ const BAD_LANDMARKS = `<!doctype html>
 </html>
 `;
 
-/** ⭐ A page that declares the wrong language and direction, in Latin text. */
+/** ⭐ A page that declares the wrong language and direction, in Arabic text. */
 const BAD_LANGUAGE = `<!doctype html>
 <html lang="en" dir="ltr">
+  <head><title>صندوق</title></head>
+  <body><main><h1>لوحة المالك</h1><p>هذه الصفحة تتحدث مع واجهة البرمجة المحلية فقط.</p></main></body>
+</html>
+`;
+
+/** ⭐ A page that declares the language of its own text ⇒ it tells the truth. */
+const TRUTHFUL_LANGUAGE = `<!doctype html>
+<html lang="en" dir="rtl">
   <head><title>Console</title></head>
   <body><main><h1>Local console</h1><p>This build talks to the local API only.</p></main></body>
 </html>
@@ -233,6 +241,14 @@ test('b4) the second accessibility pass', async (t) => {
       rulesOf(mismatch.findings).includes('html-lang-content-mismatch'),
       'the rule `html-lang-content-mismatch` did not fire',
     );
+    // ⭐⭐⭐ wave9/w9-2: the rule asks the CONTENT before it reports ⇒ a
+    // ⭐⭐⭐ page that declares `lang="en"` and writes in English tells
+    // ⭐⭐⭐ the truth to the screen reader ⇒ it is NOT reported.
+    const truthful = auditHtml(TRUTHFUL_LANGUAGE, 'fixtures/truthful-language.html', { page: true, script: null });
+    assert.ok(
+      !rulesOf(truthful.findings).includes('html-lang-not-arabic'),
+      'a page that declares the language of its own text must not be reported',
+    );
   });
 
   await t.test('⭐⭐⭐ ③ the element rules fire on the broken elements', () => {
@@ -378,12 +394,18 @@ test('b4) the second accessibility pass', async (t) => {
   await t.test('⭐⭐⭐ ⑬ the tool reads a real scope without a database', () => {
     const report = auditPaths([path.join(REPO, 'server', 'ui')], { root: REPO });
     assert.ok(report.files > 0, 'the scope was not read');
-    assert.ok(report.findings.length > 0, 'the current interface has no finding at all');
     for (const finding of report.findings) {
       assert.ok(finding.file.startsWith('server/ui/'), `the path of the finding is not relative to the root: ${finding.file}`);
       assert.ok(finding.line > 0, 'the finding names the line');
       assert.ok(finding.rule !== '', 'the finding names the rule');
     }
+    // ⭐⭐⭐ wave9/w9-2: the console of the developer declares `lang="en"`
+    // ⭐⭐⭐ and its text is English ⇒ it tells the truth.
+    // ⭐⭐⭐ So the rule of the declared language stays silent on it.
+    assert.ok(
+      !report.findings.some((finding) => finding.rule === 'html-lang-not-arabic'),
+      'the console declares the language of its own text and must not be reported',
+    );
   });
 });
 

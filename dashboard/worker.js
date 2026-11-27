@@ -91,10 +91,21 @@ function inline(s) {
     });
 }
 
+// ⭐ wave9/a11y: النص الصافي لعنوان (عنوان الجدول يسمّي الجدول).
+function plainText(s) {
+  return s
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .trim();
+}
+
 function mdToHtml(md) {
   const lines = md.split('\n');
   const out = [];
   let inCode = false, codeBuf = [], inList = false, inTable = false, tableBuf = [];
+  let lastHeading = '';
 
   const closeList = () => { if (inList) { out.push('</ul>'); inList = false; } };
   const closeTable = () => {
@@ -102,7 +113,11 @@ function mdToHtml(md) {
       const rows = tableBuf.map(r => r.split('|').map(c => c.trim()));
       const head = rows[0] || [];
       const body = rows.slice(rows.length > 1 && /^[\s|:-]+$/.test(rows[1] || '') ? 2 : 1);
-      out.push('<table><thead><tr>' + head.map(h => `<th>${inline(h)}</th>`).join('') + '</tr></thead><tbody>');
+      // ⭐ wave9/a11y: الجدول يسمّي نفسه بـcaption، وكل خلية رأس تحمل scope=col.
+      const caption = plainText(lastHeading) || 'جدول';
+      out.push(`<table><caption class="sr-only">${inline(caption)}</caption><thead><tr>`
+        + head.map(h => `<th scope="col">${inline(h)}</th>`).join('')
+        + '</tr></thead><tbody>');
       body.forEach(r => { out.push('<tr>' + r.map(c => `<td>${inline(c)}</td>`).join('') + '</tr>'); });
       out.push('</tbody></table>');
       inTable = false; tableBuf = [];
@@ -130,6 +145,7 @@ function mdToHtml(md) {
       closeList();
       const lv = Math.min(h[1].length, 6);
       const id = h[2].replace(/[^\w؀-ۿ]+/g, '-').replace(/^-|-$/g, '');
+      lastHeading = h[2];
       out.push(`<h${lv} id="${id}">${inline(h[2])}</h${lv}>`);
       continue;
     }
@@ -255,14 +271,16 @@ const CSS = `
 :root{
   --bg:#0b1020; --bg2:#111830; --card:#151d38; --card2:#1b2444;
   --fg:#eaf0ff; --fg2:#a9b6d9; --fg3:#7586ad;
-  --line:#26315a; --acc:#5b8cff; --acc2:#7ab8ff; --ok:#3ddc97; --warn:#ffc857; --bad:#ff6b81;
+  --line:#26315a; --acc:#5b8cff; --acc2:#7ab8ff; --ok:#3ddc97; --ok-ink:#3ddc97;
+  --warn:#ffc857; --bad:#ff6b81; --on-acc:#0b1020;
   --r:14px; --shadow:0 10px 30px rgba(0,0,0,.35);
 }
 @media (prefers-color-scheme: light){
   :root{
     --bg:#f6f8fd; --bg2:#eef2fb; --card:#ffffff; --card2:#f2f5fc;
-    --fg:#141a30; --fg2:#4a5675; --fg3:#7b87a5;
-    --line:#dde4f2; --acc:#2f6bff; --acc2:#0f7bc4; --ok:#0f9d63; --warn:#a06a00; --bad:#c62b45;
+    --fg:#141a30; --fg2:#4a5675; --fg3:#5f6a8a;
+    --line:#dde4f2; --acc:#2b60ea; --acc2:#0e6fae; --ok:#0f9d63; --ok-ink:#0b7a4c;
+    --warn:#8a5800; --bad:#c62b45; --on-acc:#ffffff;
     --shadow:0 8px 24px rgba(20,30,60,.10);
   }
 }
@@ -273,6 +291,12 @@ body{
   font-family:"Cairo","Noto Kufi Arabic","Segoe UI",Tahoma,system-ui,sans-serif;
   line-height:1.85; -webkit-font-smoothing:antialiased;
   padding-bottom:env(safe-area-inset-bottom);
+}
+/* ⭐ wave9/a11y: علامة التركيز للوحة المفاتيح (WCAG 2.4.7) ⇒
+   بتظهر بس لما التركيز ييجي من لوحة المفاتيح. */
+:focus-visible{
+  outline:2px solid var(--acc);
+  outline-offset:2px;
 }
 a{color:var(--acc2);text-decoration:none}
 a:hover{text-decoration:underline}
@@ -316,6 +340,15 @@ blockquote{
   margin:1em 0;padding:10px 16px;border-inline-start:4px solid var(--acc);
   background:var(--card);border-radius:0 var(--r) var(--r) 0;color:var(--fg2);
 }
+/* ⭐ wave9/a11y: عنوان الجدول مخفي بالعين ومقروء بالقارئ ⇒ نفس قاعدة server/ui. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
 table{width:100%;border-collapse:collapse;margin:1em 0;font-size:14px;display:block;overflow-x:auto}
 th,td{border:1px solid var(--line);padding:9px 11px;text-align:start;vertical-align:top}
 th{background:var(--card2);font-weight:700;color:var(--fg)}
@@ -325,7 +358,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
   border-top:1px solid var(--line);padding:16px;display:flex;gap:12px;
   justify-content:space-between;flex-wrap:wrap;color:var(--fg3);font-size:12.5px;
 }
-.live{color:var(--ok)}
+.live{color:var(--ok-ink)}
 .live::before{content:"●";margin-inline-end:5px}
 
 /* home */
@@ -341,7 +374,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
   font-size:12px;padding:5px 11px;border-radius:999px;
   background:var(--bg2);border:1px solid var(--line);color:var(--fg2);
 }
-.badge.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.badge.ok{color:var(--ok-ink);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
 .badge.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
 .badge.acc{color:var(--acc2);border-color:color-mix(in srgb,var(--acc2) 40%,transparent)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
@@ -364,7 +397,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 .filelist .path{color:var(--fg3);font-size:12px;direction:ltr}
 .copybtn{
   display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:10px;
-  background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border:0;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));color:var(--on-acc);border:0;
   font:inherit;font-weight:700;cursor:pointer;box-shadow:var(--shadow);
 }
 .copybtn:active{transform:translateY(1px)}

@@ -1559,11 +1559,30 @@ function fieldContainerOf(control: HtmlNode): HtmlNode | null {
   return control.parent;
 }
 
-/** ⭐ The language of the text does not match the language that is declared. */
-function languageMismatch(doc: HtmlDocument): boolean {
+/** ⭐ The letters of the two scripts in the text of the page. */
+function scriptCountsOf(doc: HtmlDocument): { readonly arabic: number; readonly latin: number } {
   const arabic = (doc.visibleText.match(/[\u0600-\u06FF]/g) ?? []).length;
   const latin = (doc.visibleText.match(/[A-Za-z]/g) ?? []).length;
+  return { arabic, latin };
+}
+
+/** ⭐ The language of the text does not match the language that is declared. */
+function languageMismatch(doc: HtmlDocument): boolean {
+  const { arabic, latin } = scriptCountsOf(doc);
   return latin > 20 && latin > arabic * 2;
+}
+
+/**
+ * ⭐ The text of the page is Arabic ⇒ a page that declares another
+ *   language makes the screen reader read Arabic with a foreign voice.
+ *   ⭐ This is the MIRROR of `languageMismatch` ⇒ the same threshold
+ *   ⭐ and the same two scripts ⇒ the two rules are the two faces of
+ *   ⭐ ONE truth ⇒ and neither of them accuses a page that tells the
+ *   ⭐ truth about itself.
+ */
+export function arabicContentMismatch(doc: HtmlDocument): boolean {
+  const { arabic, latin } = scriptCountsOf(doc);
+  return arabic > 20 && arabic > latin * 2;
 }
 
 /**
@@ -1620,8 +1639,16 @@ export function auditHtml(
     const lang = html.attrs['lang'];
     if (lang === undefined) {
       push('high', 'html-missing-lang', html.line, 'the page has no `lang` ⇒ a screen reader cannot choose the voice of the content', '<html>');
-    } else if (lang.trim().toLowerCase() !== 'ar') {
-      push('medium', 'html-lang-not-arabic', html.line, `the page declares \`lang="${lang}"\` ⇒ the product is Arabic-first`, '<html>');
+    } else if (lang.trim().toLowerCase() !== 'ar' && arabicContentMismatch(doc)) {
+      // ⭐⭐⭐ wave9/w9-2 — the rule asks the CONTENT before it reports.
+      // ⭐⭐⭐ WHY: the old rule asked only for `lang="ar"` ⇒ it accused
+      // ⭐⭐⭐ a page that declares `lang="en"` and writes in English ⇒
+      // ⭐⭐⭐ and that page says the truth to the screen reader (WCAG
+      // ⭐⭐⭐ 3.1.1) ⇒ and a rule that accuses a truthful page teaches
+      // ⭐⭐⭐ the team to ignore it ⇒ BUT a page that declares
+      // ⭐⭐⭐ `lang="en"` and writes in ARABIC is a real defect ⇒ and it
+      // ⭐⭐⭐ is still reported ⇒ the rule got sharper, not weaker.
+      push('medium', 'html-lang-not-arabic', html.line, `the page declares \`lang="${lang}"\` but its text is Arabic ⇒ the screen reader reads Arabic text with a foreign voice`, '<html>');
     }
     const dir = html.attrs['dir'];
     if (dir === undefined) {

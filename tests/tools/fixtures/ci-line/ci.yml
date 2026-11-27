@@ -214,6 +214,20 @@ jobs:
       - name: ⭐ the event of the audit is inside the transaction of the write
         run: node --experimental-strip-types tools/audit-transaction-check.ts --root .
 
+      # ⭐⭐⭐ THE GUARDS OF WAVE 9 — the new rows of the ledger ⇒ and the
+      #   a11y of the second audit that the wave eight left pending ⇒ it
+      #   is green today (the defects of the dashboard are fixed and the
+      #   rule of the language is exact) ⇒ so it runs and it keeps the
+      #   tree green on every push.
+      - name: ⭐ the accessibility of the second audit
+        run: node --experimental-strip-types tools/wasl-a11y-audit-v2.ts
+
+      - name: ⭐ the cost of the decisions of the owner
+        run: node --experimental-strip-types tools/owner-choice-cost.ts --repo .
+
+      - name: ⭐ the signature of the review
+        run: node --experimental-strip-types tools/review-signature.ts --root .
+
       - name: ⭐ the ceiling of the project
         run: python3 tools/project-ceiling.py
 
@@ -273,6 +287,8 @@ jobs:
       # GATED tools/error-language-audit.ts :: --repo . :: it reads the tree with the repo, and it writes nothing
       # GATED tools/build-open-items.py :: WASL_OPEN_ITEMS_OUT :: it writes outside the tree that git watches
       # GATED tools/build-owner-decision-pack.py :: WASL_OWNER_PACK_OUT :: it writes outside the tree that git watches
+      # GATED tools/owner-choice-cost.ts :: no --out :: it writes the report of the costs only when the operator asks for a file ⇒ and the line asks for nothing
+      # GATED tools/review-signature.ts :: no --out :: it writes the file of the signature only when the operator asks for it ⇒ and the line asks for nothing
 
       # ============================================================
       # ⭐⭐⭐ THE MANIFEST — the guards that this line does NOT run
@@ -335,13 +351,16 @@ jobs:
       #   one of them carries the code that it returned when it was
       #   measured on the tree of the repository ⇒ and the OWNER
       #   decides: to repair the tool, to repair the tree, or to accept
-      #   the state. The list is in `docs/wave8/ci/CI-GUARDS.md`.
+      #   the state. The list is in `docs/wave9/ci/CI-GUARDS.md`.
       # ============================================================
       # PENDING tools/secret-vault.ts :: exit 2 :: it needs a vault outside the repository and the line holds no vault
       # PENDING tools/oncall-table-check.ts :: exit 2 :: the table of the runbook carries no name and the item pf-31 stays "not started"
-      # PENDING tools/wasl-a11y-audit-v2.ts :: exit 1 :: it finds real defects in the pages of the tree and the owner repairs them
       # PENDING tools/wasl-monitor-check.ts :: exit 3 :: it needs the sink of the monitor and the line has no monitor log
       # PENDING tools/wasl-production-check.ts :: exit 1 :: it is the gate of the production environment and the line has no production profile
+      # PENDING tools/idempotency-check.ts :: exit 1 :: it finds seven routes whose key the server invents ⇒ and the contract of the route is the decision of the owner
+      # PENDING tools/time-contract-check.ts :: exit 1 :: it finds two durations without a unit inside a migration ⇒ and the schema is frozen without the decision of the owner
+      # PENDING tools/pagination-check.ts :: exit 1 :: it finds the lists of the retention executor and of the frozen core without a ceiling ⇒ and the core is the decision of the owner
+      # PENDING tools/review-packet.ts :: exit 1 :: it finds nineteen changed files that no guard reads ⇒ and the owner decides the review of the wave
 
   # ============================================================
   # the tests — the whole published list, on a real database

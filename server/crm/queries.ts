@@ -255,7 +255,7 @@ export async function readCustomer(
           where m.tenant_id = c.tenant_id and m.conversation_ref = c.ref
        ) cnt on true
       where ${conversationConditions.join(' and ')}
-      order by c.updated_at desc, c.ref asc`,
+      order by c.updated_at desc, c.ref asc limit 200`,
     conversationValues,
   );
   return {

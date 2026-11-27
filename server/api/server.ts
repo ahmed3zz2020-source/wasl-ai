@@ -497,7 +497,7 @@ export class WaslApiServer {
         role: string;
         status: string;
       }>(
-        `select id as membership_id, user_id, role, status from memberships where tenant_id = $1`,
+        `select id as membership_id, user_id, role, status from memberships where tenant_id = $1 order by id asc limit 200`,
         [tenantId],
       );
       return result.rows.map((row) => ({
@@ -1265,7 +1265,7 @@ export class WaslApiServer {
       }
       const where = conditions.length > 0 ? ` where ${conditions.join(' and ')}` : '';
       const result = await uow.query(
-        `select ref, state, assignee_actor_id, version, updated_at from conversations${where} order by updated_at desc limit 200`,
+        `select ref, state, assignee_actor_id, version, updated_at from conversations${where} order by updated_at desc, ref asc limit 200`,
         values,
       );
       return result.rows;
@@ -1342,7 +1342,7 @@ export class WaslApiServer {
     const rows = await UnitOfWork.run(this.#pool, context.session.tenantId, async (uow) => {
       const result = await uow.query(
         `select message_ref, conversation_ref, channel, direction, sender, recipient, body, occurred_at, stored_at
-           from messages where conversation_ref = $1 order by occurred_at asc`,
+           from messages where conversation_ref = $1 order by occurred_at asc, message_ref asc limit 200`,
         [ref],
       );
       return result.rows;
@@ -1369,7 +1369,7 @@ export class WaslApiServer {
     const rows = await UnitOfWork.run(this.#pool, context.session.tenantId, async (uow) => {
       const result = await uow.query(
         `select id, conversation_ref, operation, from_state, to_state, actor_id, reason, occurred_at
-           from conversation_changes where conversation_ref = $1 order by id asc`,
+           from conversation_changes where conversation_ref = $1 order by id asc limit 200`,
         [ref],
       );
       return result.rows;
@@ -1424,7 +1424,7 @@ export class WaslApiServer {
       }
       const where = conditions.length > 0 ? ` where ${conditions.join(' and ')}` : '';
       const result = await uow.query(
-        `select cu.id, cu.display_name, cu.data_class, cu.created_at from customers cu${where} order by cu.id asc`,
+        `select cu.id, cu.display_name, cu.data_class, cu.created_at from customers cu${where} order by cu.id asc limit 200`,
         values,
       );
       return result.rows;

@@ -252,10 +252,12 @@ export async function readInboxConversation(
     `select message_ref, channel, direction, sender, recipient, body, occurred_at, locale
        from messages
       where tenant_id = $1 and conversation_ref = $2${messageSince}
-      order by occurred_at asc, message_ref asc`,
+      order by occurred_at asc, message_ref asc limit 200`,
     messageValues,
   );
-  const clock = await uow.query<{ now: string }>(`select now()::text as now`);
+  const clock = await uow.query<{ now: string }>(
+    `select to_char(now() at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.US') || '+00' as now`,
+  );
   return {
     conversation: row,
     messages: messages.rows as readonly Record<string, unknown>[],
@@ -277,7 +279,7 @@ export async function listInboxAgents(
        from memberships m
        join users u on u.id = m.user_id
       where m.tenant_id = $1 and m.status = 'active' and u.status = 'active'
-      order by m.role asc, u.display_name asc`,
+      order by m.role asc, u.display_name asc, m.id asc limit 200`,
     [tenantId],
   );
   return result.rows;
