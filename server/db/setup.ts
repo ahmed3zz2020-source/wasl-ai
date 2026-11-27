@@ -319,16 +319,22 @@ export async function seedDatabase(
         );
       }
       for (const conversation of tenant.conversations) {
-        const existing = await uow.query(`select 1 from conversations where tenant_id = $1 and ref = $2`, [
-          tenant.id,
-          conversation.ref,
-        ]);
-        if (existing.rowCount === 0) {
-          await uow.query(
-            `insert into conversations (tenant_id, ref, customer_id, state, version, updated_at)
-             values ($1,$2,$3,'new',1, now())`,
-            [tenant.id, conversation.ref, scoped(conversation.customer)],
-          );
+        // ⭐⭐⭐ W4-6-02: ⭐⭐⭐ the check-then-insert was a RACE ⇒ ⇒⇒ the
+        //   window between the `select` and the `insert` let two files
+        //   (they seed in parallel) hit the primary key ⇒ ⇒⇒ ⇒ a 23505
+        //   that fails a test for a reason that has nothing to do with
+        //   the product.
+        //   ⭐⭐⭐ ⇒ the insert itself is the guard ⇒ ⇒⇒ `on conflict do
+        //   nothing` ⇒ ⇒⇒ and the message follows the insert ⇒ ⇒⇒ ⇒ the
+        //   behaviour is EXACTLY the old one (the message is written only
+        //   when the conversation is new) ⇒ ⇒⇒ and the race is gone.
+        const inserted = await uow.query(
+          `insert into conversations (tenant_id, ref, customer_id, state, version, updated_at)
+           values ($1,$2,$3,'new',1, now())
+           on conflict (tenant_id, ref) do nothing`,
+          [tenant.id, conversation.ref, scoped(conversation.customer)],
+        );
+        if (inserted.rowCount > 0) {
           const messageRef = `msg_${conversation.ref}_seed`;
           await uow.query(
             `insert into messages (message_ref, tenant_id, conversation_ref, channel, direction, sender,

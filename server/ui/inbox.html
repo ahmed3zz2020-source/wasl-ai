@@ -156,7 +156,7 @@
             <!-- ⭐⭐⭐ M-125: ⭐⭐⭐ the employee who may only READ
                  ⭐⭐⭐ M-125 sees this note (not an empty space) ⇒ ⇒ ⇒
                  ⭐⭐⭐ M-125 and the composer itself is hidden. -->
-            <p class="state-box" id="readonly-note" hidden>
+            <p class="state-box" id="readonly-note" hidden data-i18n="inbox.readonly.note">
               ⭐⭐⭐ انت تشوف المحادثة فقط — الكتابة مش متاحة لدورك.
             </p>
 
@@ -165,17 +165,17 @@
                  ⭐⭐⭐ M-130 NO storage · NO AI · NO real customer) ⇒ ⇒ ⇒
                  ⭐⭐⭐ M-130 the section is hidden from the role that may
                  ⭐⭐⭐ M-130 only read (the server announces the right). -->
-            <section class="quick-replies" id="quick-replies" hidden aria-label="ردود سريعة">
+            <section class="quick-replies" id="quick-replies" hidden aria-label="ردود سريعة" data-i18n-attr="aria-label:inbox.quickReplies.title">
               <div class="quick-replies-head">
-                <span class="quick-replies-title">ردود سريعة</span>
-                <span class="quick-replies-hint">القالب بيتكتب في المربع — ومبترسلش لوحده</span>
+                <span class="quick-replies-title" data-i18n="inbox.quickReplies.title">ردود سريعة</span>
+                <span class="quick-replies-hint" data-i18n="inbox.quickReplies.hint">القالب بيتكتب في المربع — ومبترسلش لوحده</span>
               </div>
               <div class="quick-replies-list" id="quick-replies-list"></div>
               <div class="quick-replies-confirm" id="quick-replies-confirm" hidden>
-                <span class="quick-replies-question">فيه نص مكتوب في مربع الرد — تستبدله بالقالب؟</span>
+                <span class="quick-replies-question" data-i18n="inbox.quickReplies.question">فيه نص مكتوب في مربع الرد — تستبدله بالقالب؟</span>
                 <span class="quick-replies-confirm-actions">
-                  <button class="ghost" id="btn-quick-replace" type="button">استبدل بالقالب</button>
-                  <button class="ghost" id="btn-quick-keep" type="button">أبقِ نصي</button>
+                  <button class="ghost" id="btn-quick-replace" type="button" data-i18n="inbox.quickReplies.replace">استبدل بالقالب</button>
+                  <button class="ghost" id="btn-quick-keep" type="button" data-i18n="inbox.quickReplies.keep">أبقِ نصي</button>
                 </span>
               </div>
             </section>
@@ -186,10 +186,10 @@
                  ⭐⭐⭐ reference ⇒ ⇒ ⇒ ⇒ the server refuses the duplicate
                  ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ the reply is NEVER stored twice). -->
             <div class="draft-retry" id="draft-retry" hidden role="status" aria-live="polite">
-              <span id="draft-retry-text">الرد اتحفظ عندك وما اتبعتش — الشبكة كانت مقفولة.</span>
+              <span id="draft-retry-text" data-i18n="inbox.draft.retryText">الرد اتحفظ عندك وما اتبعتش — الشبكة كانت مقفولة.</span>
               <span class="draft-retry-actions">
-                <button class="ghost" id="btn-draft-retry" type="button">إعادة المحاولة</button>
-                <button class="ghost" id="btn-draft-discard" type="button">امسح المسودة</button>
+                <button class="ghost" id="btn-draft-retry" type="button" data-i18n="inbox.draft.retry">إعادة المحاولة</button>
+                <button class="ghost" id="btn-draft-discard" type="button" data-i18n="inbox.draft.discard">امسح المسودة</button>
               </span>
             </div>
 

@@ -1,0 +1,539 @@
+{
+  "schema_version": "wasl-capability-evidence/1",
+  "task": "W4-3 — the capability evidence guide",
+  "repo": "/workspace/wasl-ai",
+  "read_only": true,
+  "measured_at": {
+    "head": "2e3878a",
+    "board_inventory": "docs/completion-board.json",
+    "board_tool": "tools/completion_board.py",
+    "commands": [
+      "python3 tools/completion_board.py --json",
+      "python3 tools/completion_board.py --check",
+      "python3 -c \"import json;d=json.load(open('docs/completion-board.json'));print(len([c for dom in d['commercial_domains'] for c in dom['capabilities'] if not c.get('evidence')]))\""
+    ]
+  },
+  "counts": {
+    "total_without_evidence": 16,
+    "full_evidence": 0,
+    "partial_build": 3,
+    "no_evidence": 13
+  },
+  "board_numbers_at_measurement": {
+    "internal_list": {
+      "done": 51,
+      "total": 75,
+      "percent": 68.0
+    },
+    "domains_weighted_percent": 66.2,
+    "domains_reviewed": 9,
+    "domains_pending_review": 3
+  },
+  "rule_of_judgement": "a capability counts as proven only when a test, a tool or a path proves it — a file with a similar name does not count (docs/wave3/board-reconciliation/BOARD-RECONCILIATION.md:7)",
+  "capabilities": [
+    {
+      "domain_id": "today",
+      "capability_id": "today-cards",
+      "title": "بطاقات مؤشرات اليوم",
+      "verdict": "partial_build",
+      "verdict_ar": "بناء جزئي",
+      "built_evidence": [
+        {
+          "path": "src/core/service-metrics.ts",
+          "lines": "110",
+          "what": "getServiceMetrics — the real computation of the service metrics"
+        },
+        {
+          "path": "src/core/service-metrics.ts",
+          "lines": "44-59",
+          "what": "the ServiceMetrics interface — eight metrics and no date field"
+        },
+        {
+          "path": "tools/wasl-workbench-snapshot.ts",
+          "lines": "693",
+          "what": "renderMetrics — five metric cards are really rendered"
+        },
+        {
+          "path": "docs/wasl-workbench-preview.html",
+          "lines": "whole file",
+          "what": "the committed page carries the five card labels"
+        },
+        {
+          "path": "tests/workbench-snapshot.test.ts",
+          "lines": "61",
+          "what": "the generated page matches the committed copy byte for byte"
+        }
+      ],
+      "missing_evidence": [
+        {
+          "what": "no scope of today",
+          "proof": "the interface ServiceMetrics has no date field and there is no time bucketing in src/ or server/"
+        },
+        {
+          "what": "no product screen",
+          "proof": "server/api/server.ts:129-146 maps twelve static files and none of them is a dashboard"
+        },
+        {
+          "what": "src/core/ is frozen by the rules in force",
+          "proof": "a date scope would be a change in src/core/service-metrics.ts"
+        }
+      ],
+      "action": "keep_without_evidence",
+      "action_ar": "إبقاء بلا دليل",
+      "nearest": "",
+      "constraint": "",
+      "depends_on": "",
+      "owner_decision": ""
+    },
+    {
+      "domain_id": "today",
+      "capability_id": "today-sales",
+      "title": "مبيعات اليوم",
+      "verdict": "no_evidence",
+      "verdict_ar": "لا دليل إطلاقاً",
+      "built_evidence": [],
+      "missing_evidence": [
+        {
+          "what": "the word مبيعات has zero occurrences",
+          "proof": "grep on server/ src/ tests/ tools/"
+        },
+        {
+          "what": "the only occurrence of sales is in the forbidden list",
+          "proof": "tests/slice-02.test.ts:714 — the core may not carry sales billing invoice"
+        },
+        {
+          "what": "no money column in the eight migrations",
+          "proof": "grep -iE amount|money|price|currency|quantity on server/db/migrations/*.sql returns nothing"
+        }
+      ],
+      "action": "keep_without_evidence",
+      "action_ar": "إبقاء بلا دليل",
+      "nearest": "",
+      "constraint": "",
+      "depends_on": "",
+      "owner_decision": ""
+    },
+    {
+      "domain_id": "today",
+      "capability_id": "today-appointments",
+      "title": "مواعيد اليوم",
+      "verdict": "no_evidence",
+      "verdict_ar": "لا دليل إطلاقاً",
+      "built_evidence": [],
+      "missing_evidence": [
+        {
+          "what": "appointment has zero real occurrences",
+          "proof": "grep on the whole repository"
+        },
+        {
+          "what": "no appointment table",
+          "proof": "the twenty-one tables of the eight migrations carry none"
+        },
+        {
+          "what": "no route and no screen",
+          "proof": "server/api/server.ts:129-146 and the thirteen API routes"
+        }
+      ],
+      "action": "keep_without_evidence",
+      "action_ar": "إبقاء بلا دليل",
+      "nearest": "",
+      "constraint": "",
+      "depends_on": "",
+      "owner_decision": ""
+    },
+    {
+      "domain_id": "catalog",
+      "capability_id": "cat-table",
+      "title": "جدول المنتجات والخدمات",
+      "verdict": "no_evidence",
+      "verdict_ar": "لا دليل إطلاقاً",
+      "built_evidence": [],
+      "missing_evidence": [
+        {
+          "what": "no products or services table",
+          "proof": "the twenty-one tables of the eight migrations carry none"
+        },
+        {
+          "what": "no catalogue module",
+          "proof": "no catalogue directory under server/"
+        },
+        {
+          "what": "no catalog screen",
+          "proof": "ls server/ui returns twelve files and none is catalog.html"
+        }
+      ],
+      "action": "keep_without_evidence",
+      "action_ar": "إبقاء بلا دليل",
+      "nearest": "",
+      "constraint": "a new table touches the database schema — it needs a migration permit from the owner",
+      "depends_on": "",
+      "owner_decision": ""
+    },
+    {
+      "domain_id": "catalog",
+      "capability_id": "cat-screen",
+      "title": "شاشة الكتالوج",
+      "verdict": "no_evidence",
+      "verdict_ar": "لا دليل إطلاقاً",
+      "built_evidence": [],
+      "missing_evidence": [
+        {
+          "what": "no catalog.html",
+          "proof": "ls server/ui returns exactly twelve files"
+        },
+        {
+          "what": "no catalog entry in the static map",
+          "proof": "server/api/server.ts:129-146"
+        }
+      ],
+      "action": "keep_without_evidence",
+      "action_ar": "إبقاء بلا دليل",
+      "nearest": "",
+      "constraint": "",
+      "depends_on": "",
+      "owner_decision": ""
+    },
+    {
+      "domain_id": "catalog",
+      "capability_id": "cat-link",
+      "title": "ربط الصنف بالمحادثة",
+      "verdict": "no_evidence",
+      "verdict_ar": "لا دليل إطلاقاً",
+      "built_evidence": [],
+      "missing_evidence": [
+        {
+          "what": "no item entity to link at all",
+          "proof": "no table, no type, no module"
+        },
+        {
+          "what": "the existing links are ticket links",
+          "proof": "server/db/migrations/008_phase04_tickets.sql:57 — support_tickets.conversation_ref"
+        }
+      ],
+      "action": "keep_without_evidence",
+      "action_ar": "إبقاء بلا دليل",
+      "nearest": "",
+      "constraint": "",
+      "depends_on": "cat-table",
+      "owner_decision": ""
+    },
+    {
+      "domain_id": "orders",
+      "capability_id": "ord-table",
+      "title": "جدول الطلبات",
+      "verdict": "no_evidence",
+      "verdict_ar": "لا دليل إطلاقاً",
+      "built_evidence": [],
+      "missing_evidence": [
+        {
+          "what": "no orders table",
+          "proof": "the twenty-one tables of the eight migrations carry none"
+        },
+        {
+          "what": "support_tickets is not an order",
+          "proof": "server/db/migrations/008_phase04_tickets.sql:49-68 — no product, no quantity, no amount"
+        },
+        {
+          "what": "no orders module and no orders route",
+          "proof": "the thirteen API routes of server/api/server.ts"
+        }
+      ],
+      "action": "keep_without_evidence",
+      "action_ar": "إبقاء بلا دليل",
+      "nearest": "",
+      "constraint": "a new table touches the database schema — it needs a migration permit from the owner",
+      "depends_on": "",
+      "owner_decision": ""
+    },
+    {
+      "domain_id": "orders",
+      "capability_id": "ord-screen",
+      "title": "شاشة الطلبات والمواعيد",
+      "verdict": "no_evidence",
+      "verdict_ar": "لا دليل إطلاقاً",
+      "built_evidence": [],
+      "missing_evidence": [
+        {
+          "what": "no orders.html",
+          "proof": "ls server/ui returns twelve files"
+        },
+        {
+          "what": "no orders entry in the static map",
+          "proof": "server/api/server.ts:129-146"
+        },
+        {
+          "what": "no /api/orders route",
+          "proof": "the thirteen API routes of server/api/server.ts"
+        }
+      ],
+      "action": "keep_without_evidence",
+      "action_ar": "إبقاء بلا دليل",
+      "nearest": "",
+      "constraint": "",
+      "depends_on": "",
+      "owner_decision": ""
+    },
+    {
+      "domain_id": "orders",
+      "capability_id": "ord-track",
+      "title": "متابعة حالة الطلب",
+      "verdict": "no_evidence",
+      "verdict_ar": "لا دليل إطلاقاً",
+      "built_evidence": [],
+      "missing_evidence": [
+        {
+          "what": "the only state machines are the conversation and the ticket",
+          "proof": "src/core/conversation-state.ts and server/tickets/states.ts"
+        },
+        {
+          "what": "no order state and no order transitions",
+          "proof": "grep on src/ and server/"
+        }
+      ],
+      "action": "keep_without_evidence",
+      "action_ar": "إبقاء بلا دليل",
+      "nearest": "",
+      "constraint": "",
+      "depends_on": "",
+      "owner_decision": ""
+    },
+    {
+      "domain_id": "staff",
+      "capability_id": "rol-bridge",
+      "title": "جسر الصلاحيات بين التذاكر وعمليات النواة في الإنتاج",
+      "verdict": "partial_build",
+      "verdict_ar": "بناء جزئي",
+      "built_evidence": [
+        {
+          "path": "server/tickets/policy.ts",
+          "lines": "51-57",
+          "what": "TICKET_OPERATIONS — five ticket operations mapped onto five core operations, a closed set"
+        },
+        {
+          "path": "tests/server/foundation-ticket-rights.test.ts",
+          "lines": "whole file",
+          "what": "the matrix of the rights per role is measured"
+        }
+      ],
+      "missing_evidence": [
+        {
+          "what": "the production itself does not exist",
+          "proof": "pf-16 is not finished — there is no production environment"
+        },
+        {
+          "what": "the boundaries document does not exist",
+          "proof": "docs/production/ holds docker-review.md and release-gates.md only — docs/production/ticket-rights-boundaries.md is absent"
+        },
+        {
+          "what": "the test refuses to ratify the bridge",
+          "proof": "tests/server/foundation-ticket-rights.test.ts:26 — IT DOES NOT RATIFY THE BRIDGE"
+        }
+      ],
+      "action": "keep_needs_review",
+      "action_ar": "إبقاء needs_review",
+      "nearest": "",
+      "constraint": "",
+      "depends_on": "",
+      "owner_decision": "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:260 — a written boundaries document, a passing isolation test, and the signature of the owner"
+    },
+    {
+      "domain_id": "agent",
+      "capability_id": "agent-surface",
+      "title": "سطح في الواجهة للموظف الذكي",
+      "verdict": "no_evidence",
+      "verdict_ar": "لا دليل إطلاقاً",
+      "built_evidence": [],
+      "missing_evidence": [
+        {
+          "what": "the assistant exists as a role only",
+          "proof": "server/ui/inbox.html:34, server/ui/crm.html:34 and server/ui/tickets.html:34 — the option usr_alpha_agent is an assignment"
+        },
+        {
+          "what": "no surface at all",
+          "proof": "chat, assistant, chatbot and موظفك have zero occurrences in server/ui/"
+        },
+        {
+          "what": "no route",
+          "proof": "the thirteen API routes of server/api/server.ts"
+        }
+      ],
+      "action": "keep_without_evidence",
+      "action_ar": "إبقاء بلا دليل",
+      "nearest": "the core queue src/core/agent-queue.ts is already counted under agent-queue — no new evidence",
+      "constraint": "",
+      "depends_on": "",
+      "owner_decision": "docs/wave3/decision-map/DECISION-IMPACT-MAP.md:181"
+    },
+    {
+      "domain_id": "knowledge",
+      "capability_id": "kno-source",
+      "title": "مصدر المعرفة (ويب · ملفات · واتساب)",
+      "verdict": "partial_build",
+      "verdict_ar": "بناء جزئي",
+      "built_evidence": [
+        {
+          "path": "server/knowledge/answer.ts",
+          "lines": "32-66",
+          "what": "answer — the answer is quoted and every source is declared"
+        },
+        {
+          "path": "server/knowledge/answer.ts",
+          "lines": "24-26",
+          "what": "formatSource — the file, the section and the line"
+        },
+        {
+          "path": "tests/knowledge/kno-source.test.ts",
+          "lines": "whole file",
+          "what": "six acceptance tests — the header at :14 says local files only, no database, no network"
+        },
+        {
+          "path": "server/knowledge/types.ts",
+          "lines": "22-33",
+          "what": "KnowledgeSource — the kind of a source is a file"
+        }
+      ],
+      "missing_evidence": [
+        {
+          "what": "the web source is not built",
+          "proof": "the module has no network and docs/wave3/knowledge-review/KNOWLEDGE-REVIEW.md:158 says the web cannot reach the index"
+        },
+        {
+          "what": "the whatsapp source is not built",
+          "proof": "the same review names whatsapp and the rules in force forbid the channel"
+        },
+        {
+          "what": "nothing exposes the knowledge",
+          "proof": "the thirteen API routes of server/api/server.ts carry no knowledge route"
+        }
+      ],
+      "action": "split_and_register_the_built_part",
+      "action_ar": "تقسيم وتسجيل الجزء المبنيّ",
+      "nearest": "",
+      "constraint": "",
+      "depends_on": "",
+      "owner_decision": ""
+    },
+    {
+      "domain_id": "channels",
+      "capability_id": "chn-whatsapp",
+      "title": "قناة واتساب (المسار معتمد؟)",
+      "verdict": "no_evidence",
+      "verdict_ar": "لا دليل إطلاقاً",
+      "built_evidence": [],
+      "missing_evidence": [
+        {
+          "what": "no channels directory on the disk",
+          "proof": "ls server/ shows no channels directory"
+        },
+        {
+          "what": "only four channel values exist",
+          "proof": "server/db/migrations/001_foundation.sql:101 is free text; the writes are web at server/api/server.ts:1336,1415,1433,2835 and journey at server/local/journey/engine.ts:245"
+        },
+        {
+          "what": "a test forbids the integration",
+          "proof": "tests/server/foundation-boundaries.test.ts:71-88 — AC-10b asserts that whatsapp and the other forbidden services are absent from server/"
+        }
+      ],
+      "action": "keep_needs_review",
+      "action_ar": "إبقاء needs_review",
+      "nearest": "",
+      "constraint": "forbidden by the rules in force — building it breaks AC-10b",
+      "depends_on": "",
+      "owner_decision": ""
+    },
+    {
+      "domain_id": "channels",
+      "capability_id": "chn-other",
+      "title": "قناة إضافية (إحالة · صوت)",
+      "verdict": "no_evidence",
+      "verdict_ar": "لا دليل إطلاقاً",
+      "built_evidence": [],
+      "missing_evidence": [
+        {
+          "what": "referral and voice have zero real occurrences",
+          "proof": "grep on server/ src/ tests/"
+        },
+        {
+          "what": "no module, no route and no test",
+          "proof": "the directory tree of server/ and the thirteen API routes"
+        }
+      ],
+      "action": "keep_without_evidence",
+      "action_ar": "إبقاء بلا دليل",
+      "nearest": "",
+      "constraint": "",
+      "depends_on": "",
+      "owner_decision": ""
+    },
+    {
+      "domain_id": "reports",
+      "capability_id": "rep-screen",
+      "title": "شاشة تقارير في الواجهة",
+      "verdict": "no_evidence",
+      "verdict_ar": "لا دليل إطلاقاً",
+      "built_evidence": [],
+      "missing_evidence": [
+        {
+          "what": "no reports.html",
+          "proof": "ls server/ui returns twelve files"
+        },
+        {
+          "what": "no reports entry in the static map",
+          "proof": "server/api/server.ts:129-146"
+        },
+        {
+          "what": "no /api/reports route",
+          "proof": "the thirteen API routes of server/api/server.ts"
+        },
+        {
+          "what": "the three product pages carry no report section",
+          "proof": "server/ui/inbox.html:14, server/ui/crm.html:14 and server/ui/tickets.html:14"
+        }
+      ],
+      "action": "keep_without_evidence",
+      "action_ar": "إبقاء بلا دليل",
+      "nearest": "the metrics block inside the ticket detail is already counted under rep-first-response, and the section مؤشرات الخدمة at tools/wasl-workbench-snapshot.ts:579 is a standalone preview file and not the product interface",
+      "constraint": "",
+      "depends_on": "",
+      "owner_decision": ""
+    },
+    {
+      "domain_id": "settings",
+      "capability_id": "set-screen",
+      "title": "شاشة إعدادات في الواجهة",
+      "verdict": "no_evidence",
+      "verdict_ar": "لا دليل إطلاقاً",
+      "built_evidence": [],
+      "missing_evidence": [
+        {
+          "what": "no settings.html",
+          "proof": "ls server/ui returns twelve files"
+        },
+        {
+          "what": "no settings entry in the static map",
+          "proof": "server/api/server.ts:129-146"
+        },
+        {
+          "what": "no /api/settings route",
+          "proof": "the thirteen API routes of server/api/server.ts"
+        }
+      ],
+      "action": "keep_without_evidence",
+      "action_ar": "إبقاء بلا دليل",
+      "nearest": "set-config, set-retention and set-roles are counted separately and none of them is a screen",
+      "constraint": "",
+      "depends_on": "",
+      "owner_decision": ""
+    }
+  ],
+  "cross_check": {
+    "wave3_map": "docs/wave3/decision-map/DECISION-IMPACT-MAP.md:350-365",
+    "agreement": "the independent search of W4-3 reached the same verdict as the wave three map for the sixteen capabilities",
+    "difference": "the map proposes registering kno-source whole — W4-3 proposes splitting it because only the files source is built"
+  },
+  "open_items_for_the_owner": [
+    "the criterion of the board: the capability as its title promises, or the capability as it is built (the number moves from 66.2 to 69.6 under the first)",
+    "the wording of tools/completion_board.py:463 says بند واحد while it lists every pending capability — it must be fixed before the split is applied",
+    "the frozen expectations of tests/tools/completion-board.test.ts were failing at the measured SHA — the supervisor is fixing them and must re-measure"
+  ]
+}

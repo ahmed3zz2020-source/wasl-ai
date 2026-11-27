@@ -1,0 +1,189 @@
+{
+  "schema_version": "wasl-board-patch/1",
+  "status": "proposal_only — the supervisor applies it, not the worker",
+  "target_file": "docs/completion-board.json",
+  "prepared_by": "W4-3",
+  "measured_at_head": "2e3878a",
+  "measured_with": "tools/completion_board.py — the functions of the repository itself",
+  "changes": [
+    {
+      "op": "replace_one_capability_with_three",
+      "domain_id": "knowledge",
+      "domain_index": 7,
+      "capability_index": 2,
+      "before": {
+        "id": "kno-source",
+        "title": "مصدر المعرفة (ويب · ملفات · واتساب)",
+        "evidence": [],
+        "needs_review": true,
+        "note": "⭐ العنوان يعدّ بالمصادر الثلاثة (ويب · ملفات · واتساب) ⇒ واللي موجود ملفات فقط ⇒ ⭐ فبقيت للمراجعة بدل ما تُحسب"
+      },
+      "after": [
+        {
+          "id": "kno-source-files",
+          "title": "مصدر المعرفة (ملفات)",
+          "evidence": [
+            "server/knowledge/answer.ts",
+            "tests/knowledge/kno-source.test.ts"
+          ]
+        },
+        {
+          "id": "kno-source-web",
+          "title": "مصدر المعرفة (ويب)",
+          "evidence": [],
+          "needs_review": true
+        },
+        {
+          "id": "kno-source-whatsapp",
+          "title": "مصدر المعرفة (واتساب)",
+          "evidence": [],
+          "needs_review": true
+        }
+      ],
+      "reason": "only the files source is built and tested — the web source and the whatsapp source do not exist, so one capability with three promises cannot be counted whole",
+      "evidence": [
+        "server/knowledge/answer.ts",
+        "tests/knowledge/kno-source.test.ts"
+      ],
+      "evidence_lines": {
+        "server/knowledge/answer.ts": "32-66",
+        "tests/knowledge/kno-source.test.ts": "whole file — six tests, the header at :14 says local files only"
+      }
+    }
+  ],
+  "kept_as_is": [
+    {
+      "capability_id": "today-cards",
+      "domain_id": "today",
+      "action": "keep_without_evidence",
+      "reason": "no scope of today"
+    },
+    {
+      "capability_id": "today-sales",
+      "domain_id": "today",
+      "action": "keep_without_evidence",
+      "reason": "the word مبيعات has zero occurrences"
+    },
+    {
+      "capability_id": "today-appointments",
+      "domain_id": "today",
+      "action": "keep_without_evidence",
+      "reason": "appointment has zero real occurrences"
+    },
+    {
+      "capability_id": "cat-table",
+      "domain_id": "catalog",
+      "action": "keep_without_evidence",
+      "reason": "no products or services table"
+    },
+    {
+      "capability_id": "cat-screen",
+      "domain_id": "catalog",
+      "action": "keep_without_evidence",
+      "reason": "no catalog.html"
+    },
+    {
+      "capability_id": "cat-link",
+      "domain_id": "catalog",
+      "action": "keep_without_evidence",
+      "reason": "no item entity to link at all"
+    },
+    {
+      "capability_id": "ord-table",
+      "domain_id": "orders",
+      "action": "keep_without_evidence",
+      "reason": "no orders table"
+    },
+    {
+      "capability_id": "ord-screen",
+      "domain_id": "orders",
+      "action": "keep_without_evidence",
+      "reason": "no orders.html"
+    },
+    {
+      "capability_id": "ord-track",
+      "domain_id": "orders",
+      "action": "keep_without_evidence",
+      "reason": "the only state machines are the conversation and the ticket"
+    },
+    {
+      "capability_id": "rol-bridge",
+      "domain_id": "staff",
+      "action": "keep_needs_review",
+      "reason": "the production itself does not exist"
+    },
+    {
+      "capability_id": "agent-surface",
+      "domain_id": "agent",
+      "action": "keep_without_evidence",
+      "reason": "the core queue src/core/agent-queue.ts is already counted under agent-queue — no new evidence"
+    },
+    {
+      "capability_id": "chn-whatsapp",
+      "domain_id": "channels",
+      "action": "keep_needs_review",
+      "reason": "no channels directory on the disk"
+    },
+    {
+      "capability_id": "chn-other",
+      "domain_id": "channels",
+      "action": "keep_without_evidence",
+      "reason": "referral and voice have zero real occurrences"
+    },
+    {
+      "capability_id": "rep-screen",
+      "domain_id": "reports",
+      "action": "keep_without_evidence",
+      "reason": "the metrics block inside the ticket detail is already counted under rep-first-response, and the section مؤشرات الخدمة at tools/wasl-workbench-snapshot.ts:579 is a standalone preview file and not the product interface"
+    },
+    {
+      "capability_id": "set-screen",
+      "domain_id": "settings",
+      "action": "keep_without_evidence",
+      "reason": "set-config, set-retention and set-roles are counted separately and none of them is a screen"
+    }
+  ],
+  "measured_effect": {
+    "before": {
+      "domains_weighted_percent": 66.2,
+      "domains_reviewed": 9,
+      "domains_pending_review": 3,
+      "knowledge_domain": "2/3 — the domain is excluded because a capability is flagged needs_review",
+      "capabilities_without_evidence": 16
+    },
+    "after": {
+      "domains_weighted_percent": 66.2,
+      "domains_reviewed": 9,
+      "domains_pending_review": 3,
+      "knowledge_domain": "3/5 — the domain stays excluded because two capabilities are blocked by the rules in force",
+      "capabilities_without_evidence": 17
+    },
+    "why_the_number_does_not_move": "the tool excludes a whole domain when one capability is flagged needs_review — and the web source and the whatsapp source are both blocked, so the knowledge domain stays out of the average and the honest number stays 66.2",
+    "check_inventory_on_the_patched_copy": "OK — no problem"
+  },
+  "alternatives": [
+    {
+      "variant": "A — register kno-source whole",
+      "change": "evidence = the two real files, needs_review = false, the title stays",
+      "domains_weighted_percent": 69.6,
+      "verdict": "not recommended — the board would publish that the web and the whatsapp sources are done and they are not"
+    },
+    {
+      "variant": "C — split without the needs_review flag",
+      "change": "the web and the whatsapp capabilities carry an empty evidence and no flag",
+      "domains_weighted_percent": 65.6,
+      "verdict": "honest but it mixes the forbidden with the merely unbuilt and it lowers the number without naming the two open items"
+    }
+  ],
+  "apply_requirements": [
+    "python3 tools/completion_board.py --write — to regenerate docs/COMPLETION-BOARD.md",
+    "fix the wording of tools/completion_board.py:463 — it says بند واحد while it lists every pending capability",
+    "re-measure the unit group — the supervisor runs it, the worker does not",
+    "the test of the board must carry no frozen number — tests/tools/completion-board.test.ts is being rewritten by the supervisor (D-087)"
+  ],
+  "not_touched": [
+    "docs/completion-board.json was not modified by the worker",
+    "no commit, no push and no git add",
+    "no test was run and no database was touched"
+  ]
+}

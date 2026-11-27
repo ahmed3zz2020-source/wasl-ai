@@ -14,6 +14,8 @@
 //   - the answer is quoted and every source is declared,
 //   - the same question on the same index always gives the same answer,
 //   - nothing is written and nothing is called outside.
+// ⭐ W4-7 · تقوية الوحدة ⇒ سطح جديد صغير (السقوف · تفريغ الذاكرة ·
+//   الاستشهاد العام) ⇒ ⇒ وكله داخل الوحدة.
 // ⛔ It does not import from `src/core/` · ⛔ no database · ⛔ no network.
 // ============================================================
 
@@ -38,7 +40,12 @@ export function buildDefaultKnowledgeIndex(): ReturnType<typeof buildKnowledgeIn
   return buildKnowledgeIndex(KNOWLEDGE_DIRECTORY);
 }
 
-export { buildKnowledgeIndex, describeIndex, listKnowledgeFiles } from './index-builder.ts';
+export {
+  buildKnowledgeIndex,
+  clearKnowledgeIndexCache,
+  describeIndex,
+  listKnowledgeFiles,
+} from './index-builder.ts';
 export { parseKnowledgeFile } from './parser.ts';
 export {
   ARABIC_STOPWORDS,
@@ -49,14 +56,18 @@ export {
   tokenizeArabic,
 } from './arabic.ts';
 export { DEFAULT_RETRIEVAL, NO_ANSWER_TEXT, retrieve } from './retriever.ts';
-export { answer, formatSource } from './answer.ts';
-export { KnowledgeFileError, KnowledgeIndexError } from './errors.ts';
+export { answer, formatSource, formatSourcePublic } from './answer.ts';
+export { KNOWLEDGE_INDEX_ERROR_CODES, KnowledgeFileError, KnowledgeIndexError } from './errors.ts';
+export { DEFAULT_KNOWLEDGE_LIMITS } from './types.ts';
+export type { BuildKnowledgeOptions } from './index-builder.ts';
 export type { RetrievalOptions } from './retriever.ts';
 export type {
   KnowledgeAnswer,
   KnowledgeChunk,
   KnowledgeDocument,
   KnowledgeIndex,
+  KnowledgeLimits,
+  KnowledgeMatch,
   KnowledgeSection,
   KnowledgeSource,
   RetrievalHit,

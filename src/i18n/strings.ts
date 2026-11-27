@@ -15,13 +15,17 @@
 //   tickets  ⇒ server/ui/tickets.html,
 //   crm      ⇒ server/ui/crm.html,
 //   dashboard ⇒ server/ui/index.html (the local console).
-// ⭐ THE SEED, NOT THE WHOLE MIGRATION:
-//   The table holds the frame of every screen. The panels of the
-//   features (the quick replies, the draft, the templates, the
-//   measurements, the reminders, the activity log, the forms) are
-//   still hard-coded in the pages ⇒ the audit tool counts them
-//   page by page ⇒ the migration is measured, not guessed.
-//   See docs/i18n/LOCALISATION-PLAN.md.
+// ⭐ THE STATE OF THE MIGRATION (after the second round, W4-8):
+//   The table holds EVERY Arabic string of the three Arabic pages
+//   (the frame AND the panels: the quick replies, the draft, the
+//   templates, the measurements, the reminders, the activity log and
+//   the forms) ⇒ the audit finds no string that is written in a page
+//   and is not in the table ⇒ the migration is measured, not guessed.
+// ⭐ WHAT IS NOT DONE YET:
+//   the frame of the pages still carries its own Arabic (it is wired
+//   in the coming rounds) and the files of the JavaScript still hold
+//   their own text (the tool of the audit reads the HTML only).
+//   See docs/i18n/LOCALISATION-PLAN.md and docs/i18n/LOCALISATION-PASS-2.md.
 // ⭐ THE CONSOLE PAGE IS ENGLISH TODAY:
 //   The local console (server/ui/index.html) was never Arabic, so
 //   its `ar` slot holds the text that the page shows NOW (the same
@@ -118,6 +122,16 @@ export const STRINGS = {
     'composer.label': { ar: "نص الرد", en: "Reply text" },
     'composer.placeholder': { ar: "اكتب ردك هنا…", en: "Write your reply here…" },
     'composer.send': { ar: "إرسال", en: "Send" },
+    // ⭐⭐⭐ the second round (W4-8) — the panels of the conversation.
+    'readonly.note': { ar: "⭐⭐⭐ انت تشوف المحادثة فقط — الكتابة مش متاحة لدورك.", en: "⭐⭐⭐ You can only see the conversation — writing is not available for your role." },
+    'quickReplies.title': { ar: "ردود سريعة", en: "Quick replies" },
+    'quickReplies.hint': { ar: "القالب بيتكتب في المربع — ومبترسلش لوحده", en: "The template is written into the box — it is not sent on its own" },
+    'quickReplies.question': { ar: "فيه نص مكتوب في مربع الرد — تستبدله بالقالب؟", en: "There is text in the reply box — replace it with the template?" },
+    'quickReplies.replace': { ar: "استبدل بالقالب", en: "Replace with the template" },
+    'quickReplies.keep': { ar: "أبقِ نصي", en: "Keep my text" },
+    'draft.retryText': { ar: "الرد اتحفظ عندك وما اتبعتش — الشبكة كانت مقفولة.", en: "Your reply was saved on your side and was not sent — the network was down." },
+    'draft.retry': { ar: "إعادة المحاولة", en: "Try again" },
+    'draft.discard': { ar: "امسح المسودة", en: "Discard the draft" },
   },
   // ⭐ the support tickets — server/ui/tickets.html
   tickets: {
@@ -156,6 +170,32 @@ export const STRINGS = {
     'detail.label': { ar: "تفاصيل التذكرة", en: "Ticket details" },
     'detail.placeholderTitle': { ar: "اختر تذكرة", en: "Choose a ticket" },
     'detail.placeholderText': { ar: "اختر تذكرة من القائمة لترى تفاصيلها وسجل نشاطها.", en: "Choose a ticket from the list to see its details and its activity log." },
+    // ⭐⭐⭐ the second round (W4-8) — the panels of the ticket.
+    'edit.heading': { ar: "تعديل التذكرة", en: "Edit the ticket" },
+    'edit.assignee': { ar: "المُسنَد إليه", en: "Assignee" },
+    'edit.save': { ar: "حفظ التعديل", en: "Save the change" },
+    'subject': { ar: "العنوان", en: "Subject" },
+    'description': { ar: "الوصف", en: "Description" },
+    'cancel': { ar: "إلغاء", en: "Cancel" },
+    'templates.title': { ar: "عبارات جاهزة", en: "Ready phrases" },
+    'templates.hint': { ar: "بتكتب في الوصف — ولسه لازم تحفظه بإيدك", en: "They write in the description — and you still have to save it by hand" },
+    'templates.question': { ar: "فيه نص في الوصف — تستبدله بالعبارة الجاهزة؟", en: "There is text in the description — replace it with the ready phrase?" },
+    'templates.replace': { ar: "استبدل", en: "Replace" },
+    'templates.keep': { ar: "أبقِ نصي", en: "Keep my text" },
+    'measurements.heading': { ar: "القياسات", en: "Measurements" },
+    'reminders.heading': { ar: "تذكيرات المتابعة", en: "Follow-up reminders" },
+    'reminders.localOnly': { ar: "التذكيرات على جهازك فقط — مفيش أي إشعار برّه.", en: "The reminders live on your device only — no notification goes out." },
+    'reminders.due': { ar: "متى تتابع", en: "When to follow up" },
+    'reminders.note': { ar: "ملاحظة (اختياري)", en: "Note (optional)" },
+    'reminders.save': { ar: "احفظ التذكير", en: "Save the reminder" },
+    'reminders.new': { ar: "تذكير متابعة لهذه التذكرة", en: "A follow-up reminder for this ticket" },
+    'reminders.empty': { ar: "مفيش تذكيرات محفوظة.", en: "There are no saved reminders." },
+    'activity.heading': { ar: "سجل النشاط", en: "Activity log" },
+    'activity.empty': { ar: "لا يوجد نشاط بعد.", en: "There is no activity yet." },
+    'create.customer': { ar: "العميل", en: "Customer" },
+    'create.subjectPlaceholder': { ar: "ملخّص المشكلة", en: "A summary of the problem" },
+    'create.conversation': { ar: "محادثة مرتبطة (اختياري)", en: "Linked conversation (optional)" },
+    'create.submit': { ar: "إنشاء التذكرة", en: "Create the ticket" },
   },
   // ⭐ the customer files — server/ui/crm.html
   crm: {
@@ -178,6 +218,14 @@ export const STRINGS = {
     'profile.label': { ar: "ملف العميل", en: "Customer file" },
     'profile.placeholderTitle': { ar: "اختر عميلاً", en: "Choose a customer" },
     'profile.placeholderText': { ar: "اختر عميلاً من القائمة لترى ملفه ومحادثاته.", en: "Choose a customer from the list to see their file and conversations." },
+    // ⭐⭐⭐ the second round (W4-8) — the panels of the customer.
+    'edit.heading': { ar: "تعديل البيانات", en: "Edit the details" },
+    'edit.email': { ar: "البريد الإلكتروني", en: "Email address" },
+    'edit.phone': { ar: "رقم الهاتف", en: "Phone number" },
+    'edit.save': { ar: "حفظ التعديل", en: "Save the change" },
+    'profile.conversationsEmpty': { ar: "لا توجد محادثات لهذا العميل.", en: "There are no conversations for this customer." },
+    'profile.ticketsEmpty': { ar: "لا توجد تذاكر لهذا العميل.", en: "There are no tickets for this customer." },
+    'profile.newTicket': { ar: "أنشئ تذكرة لهذا العميل", en: "Create a ticket for this customer" },
   },
   // ⭐ the local console — server/ui/index.html (English today)
   dashboard: {

@@ -24,7 +24,7 @@ import { createLogger } from '../../server/log.ts';
 import { createPool } from '../../server/db/pool.ts';
 import { UnitOfWork } from '../../server/db/unit-of-work.ts';
 import { LocalApiClient } from '../../server/e2e/http-client.ts';
-import { loginAs, startHarness } from './harness.ts';
+import { loginAs, startHarness, withPlatformBudgetLock } from './harness.ts';
 
 // ⭐⭐ D-072 / M-82: the companies of THIS file (the namespace) ⇐
 //   ⭐⭐ no other file can touch their rows ⇐ ⭐⭐ the result of the
@@ -71,6 +71,21 @@ test('FOUNDATION 9) the sessions, the rate limit and the health check (M-02)', a
   });
 
   await t.test('⭐⭐⭐ M-02b: the login rate limit refuses the guesses', async () => {
+    // ⭐⭐⭐ W4-6-06: ⭐⭐⭐ this file MEASURES the platform budget ⇒ ⭐⭐⭐
+    //   the budget is ONE resource of the installation ⇒ ⭐⭐⭐ the
+    //   measurement takes the lock ⇒ ⭐⭐⭐ the other files keep running
+    //   in parallel and the measurement is NOT shared with another one.
+    //   ⭐⭐⭐ and the GLOBAL counter is emptied before and after ⇒ ⭐⭐⭐
+    //   ⇒ the guesses of another file can never decide the answer here
+    //   ⇒ ⇒ (before this fix the first guess could already come back
+    //   ⇒ ⇒ refused ⇒ ⇒ a failure that has nothing to do with the
+    //   ⇒ ⇒ product).
+    await withPlatformBudgetLock(harness.ownerPool, async () => {
+    const clearGlobalCounter = async (): Promise<void> => {
+      await harness.ownerPool.query(`delete from login_attempts_global`);
+    };
+    await clearGlobalCounter();
+    try {
     const health = await harness.client.request({ method: 'GET', path: '/health' });
     const limit = (health.body['rate_limit'] as Record<string, number>)['max_account_attempts'];
     assert.ok(Number.isInteger(limit) && limit > 0, 'the limit is not published');
@@ -142,6 +157,10 @@ test('FOUNDATION 9) the sessions, the rate limit and the health check (M-02)', a
       payload: { tenant_id: `${NS}_tnt_alpha`, user_id: `${NS}_usr_alpha_agent`, passcode: PASSCODE },
     });
     assert.equal(allowedAgain.status, 200, `the login was still refused after the cleanup: ${allowedAgain.status}`);
+    } finally {
+      await clearGlobalCounter();
+    }
+    });
   });
 
   await t.test('⭐⭐ M-02c: a business answer is not counted as a guess', async () => {

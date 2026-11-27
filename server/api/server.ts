@@ -560,8 +560,42 @@ export class WaslApiServer {
    *   keeps the read-only access the core grants.
    */
   #withinRoleScope(context: RequestContext, assigneeActorId: string | null): boolean {
-    if (context.session.role !== 'agent') return true;
+    if (!this.#roleIsOwnOnly(context)) return true;
     return assigneeActorId === context.session.actorId;
+  }
+
+  /**
+   * ⭐⭐⭐ R2-01: the ONE place that says which role is limited to its
+   *   own work ⇒ ⇒ the predicate of a row (`#withinRoleScope`) and the
+   *   clause of a query (`#roleScopeClause`) read the SAME rule ⇒ ⇒ ⇒
+   *   a read path can never be wider than a write path.
+   * ⭐ The rule is the one of the core work queue
+   *   (`src/core/agent-queue.ts` · `scopeIsOwnOnly`): only the AGENT
+   *   is limited ⇒ ⛔ the owner, the supervisor and the viewer keep the
+   *   whole company.
+   */
+  #roleIsOwnOnly(context: RequestContext): boolean {
+    return context.session.role === 'agent';
+  }
+
+  /**
+   * ⭐⭐⭐ R2-01: the scope of the role as a clause of SQL.
+   * ⭐ The clause is built INSIDE the query ⇒ ⇒ the row that is out of
+   *   scope is never loaded ⇒ ⇒ the text of a conversation of another
+   *   employee never reaches the process (the pattern of
+   *   `server/inbox/queries.ts` · `roleScopeClause` and of
+   *   `server/crm/queries.ts` · `scopeClause`).
+   * ⛔ The value is always a PARAMETER (never a piece of SQL).
+   * ⛔ A role that is not limited gets NO clause ⇒ ⇒ the query of the
+   *   other roles is exactly the query it was.
+   */
+  #roleScopeClause(
+    context: RequestContext,
+    column: string,
+    add: (value: unknown) => string,
+  ): string | null {
+    if (!this.#roleIsOwnOnly(context)) return null;
+    return `${column} = ${add(context.session.actorId)}`;
   }
 
   async #audit(
@@ -1178,13 +1212,61 @@ export class WaslApiServer {
       return { status: 403, body: { ok: false, error: { code: decision.code, message: decision.reason } } };
     }
     const rows = await UnitOfWork.run(this.#pool, context.session.tenantId, async (uow) => {
+      // ⭐⭐⭐ R2-01: the scope of the role INSIDE the query (the
+      //   pattern of `server/inbox/queries.ts` · `roleScopeClause`)
+      //   ⇒ ⇒ the list of an agent carries ONLY their conversations
+      //   ⇒ ⇒ a row of another employee is never even loaded.
+      const values: unknown[] = [];
+      const add = (value: unknown): string => {
+        values.push(value);
+        return `$${values.length}`;
+      };
+      const conditions: string[] = [];
+      const scopeClause = this.#roleScopeClause(context, 'assignee_actor_id', add);
+      if (scopeClause) {
+        conditions.push(scopeClause);
+      }
+      const where = conditions.length > 0 ? ` where ${conditions.join(' and ')}` : '';
       const result = await uow.query(
-        `select ref, state, assignee_actor_id, version, updated_at from conversations order by updated_at desc limit 200`,
+        `select ref, state, assignee_actor_id, version, updated_at from conversations${where} order by updated_at desc limit 200`,
+        values,
       );
       return result.rows;
     });
     await this.#audit(context.session.tenantId, context.session.actorId, context.session.sessionId, 'conversation.list', 'allowed', null, { count: rows.length });
     return { status: 200, body: { ok: true, conversations: rows } };
+  }
+
+  /**
+   * ⭐⭐⭐ R2-01: the row of a conversation INSIDE the scope of the role.
+   * ⭐ The scope is applied INSIDE the query ⇒ ⇒ the row that is out of
+   *   scope is never loaded (the pattern of `server/inbox/queries.ts`).
+   * ⛔ A row that is out of scope is NOT an error of the server: it is
+   *   the same answer as a conversation that does not exist (404) ⇒ ⇒
+   *   the answer never says whether the conversation exists.
+   */
+  async #scopedConversation(
+    context: RequestContext,
+    ref: string,
+  ): Promise<Record<string, unknown> | null> {
+    return UnitOfWork.run(this.#pool, context.session.tenantId, async (uow) => {
+      const values: unknown[] = [ref];
+      const add = (value: unknown): string => {
+        values.push(value);
+        return `$${values.length}`;
+      };
+      const conditions: string[] = ['ref = $1'];
+      const scopeClause = this.#roleScopeClause(context, 'assignee_actor_id', add);
+      if (scopeClause) {
+        conditions.push(scopeClause);
+      }
+      const result = await uow.query(
+        `select ref, customer_id, state, assignee_actor_id, version, updated_at
+           from conversations where ${conditions.join(' and ')}`,
+        values,
+      );
+      return (result.rows[0] as Record<string, unknown> | undefined) ?? null;
+    });
   }
 
   async #readConversation(context: RequestContext, ref: string): Promise<JsonResponse> {
@@ -1193,13 +1275,10 @@ export class WaslApiServer {
       await this.#audit(context.session.tenantId, context.session.actorId, context.session.sessionId, 'conversation.read', 'denied', decision.code, { target: ref });
       return { status: 403, body: { ok: false, error: { code: decision.code, message: decision.reason } } };
     }
-    const row = await UnitOfWork.run(this.#pool, context.session.tenantId, async (uow) => {
-      const result = await uow.query(
-        `select ref, customer_id, state, assignee_actor_id, version, updated_at from conversations where ref = $1`,
-        [ref],
-      );
-      return result.rows[0] ?? null;
-    });
+    // ⭐⭐⭐ R2-01: the scope of the role is inside the query ⇒ ⇒ the
+    //   detail of a conversation of another employee is a 404 for the
+    //   agent ⇒ ⇒ and the row itself is never loaded.
+    const row = await this.#scopedConversation(context, ref);
     if (!row) {
       return { status: 404, body: { ok: false, error: { code: 'conversation_not_found', message: ref } } };
     }
@@ -1212,6 +1291,16 @@ export class WaslApiServer {
     if (!decision.allowed) {
       await this.#audit(context.session.tenantId, context.session.actorId, context.session.sessionId, 'conversation.read', 'denied', decision.code, { target: ref });
       return { status: 403, body: { ok: false, error: { code: decision.code, message: decision.reason } } };
+    }
+    // ⭐⭐⭐ R2-01: the conversation itself decides the scope ⇒ ⇒ the
+    //   text of a conversation that is not the agent's is never even
+    //   loaded (the pattern of `server/inbox/queries.ts` ·
+    //   `readInboxConversation`) ⇒ ⇒ the answer is a 404.
+    if (this.#roleIsOwnOnly(context)) {
+      const scoped = await this.#scopedConversation(context, ref);
+      if (!scoped) {
+        return { status: 404, body: { ok: false, error: { code: 'conversation_not_found', message: ref } } };
+      }
     }
     const rows = await UnitOfWork.run(this.#pool, context.session.tenantId, async (uow) => {
       const result = await uow.query(
@@ -1230,6 +1319,15 @@ export class WaslApiServer {
     if (!decision.allowed) {
       await this.#audit(context.session.tenantId, context.session.actorId, context.session.sessionId, 'conversation.changes', 'denied', decision.code, { target: ref });
       return { status: 403, body: { ok: false, error: { code: decision.code, message: decision.reason } } };
+    }
+    // ⭐⭐⭐ R2-01: the same gate as the messages ⇒ ⇒ the log of the
+    //   changes of a conversation of another employee is a 404 for the
+    //   agent ⇒ ⇒ and the rows are never loaded.
+    if (this.#roleIsOwnOnly(context)) {
+      const scoped = await this.#scopedConversation(context, ref);
+      if (!scoped) {
+        return { status: 404, body: { ok: false, error: { code: 'conversation_not_found', message: ref } } };
+      }
     }
     const rows = await UnitOfWork.run(this.#pool, context.session.tenantId, async (uow) => {
       const result = await uow.query(
@@ -1265,7 +1363,33 @@ export class WaslApiServer {
       return { status: 403, body: { ok: false, error: { code: decision.code, message: decision.reason } } };
     }
     const rows = await UnitOfWork.run(this.#pool, context.session.tenantId, async (uow) => {
-      const result = await uow.query(`select id, display_name, data_class, created_at from customers order by id asc`);
+      // ⭐⭐⭐ R2-01: the scope of the role INSIDE the query ⇒ ⇒ an
+      //   agent reaches ONLY the customers that have a conversation
+      //   assigned to them (the pattern of `server/crm/queries.ts` ·
+      //   `scopeClause`) ⇒ ⇒ the customer of a colleague never travels
+      //   with the list of the agent.
+      // ⛔ There is NO `customer.read` capability in the core ⇒ ⇒ the
+      //   reading of a customer is the operation `conversation.list`
+      //   ⇒ ⇒ the SCOPE (not the capability) is what limits the rows.
+      const values: unknown[] = [];
+      const add = (value: unknown): string => {
+        values.push(value);
+        return `$${values.length}`;
+      };
+      const conditions: string[] = [];
+      if (this.#roleIsOwnOnly(context)) {
+        conditions.push(`exists (
+          select 1 from conversations c
+           where c.tenant_id = cu.tenant_id
+             and c.customer_id = cu.id
+             and c.assignee_actor_id = ${add(context.session.actorId)}
+        )`);
+      }
+      const where = conditions.length > 0 ? ` where ${conditions.join(' and ')}` : '';
+      const result = await uow.query(
+        `select cu.id, cu.display_name, cu.data_class, cu.created_at from customers cu${where} order by cu.id asc`,
+        values,
+      );
       return result.rows;
     });
     return { status: 200, body: { ok: true, customers: rows } };

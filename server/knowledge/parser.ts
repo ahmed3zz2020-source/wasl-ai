@@ -22,6 +22,7 @@
 //   ⑥ nothing may be written before the first section.
 // ⭐⭐ EVERY PROBLEM CARRIES THE FILE AND THE LINE
 //   ⇒ so the person who fixes it sees WHERE it is broken.
+// ⭐ W4-7 · تقوية الوحدة ⇒ معرّف المقطع صار فريدًا.
 // ⛔ It does not import from `src/core/`.
 // ============================================================
 
@@ -316,7 +317,10 @@ export function parseKnowledgeFile(content: string, file: string): KnowledgeDocu
     const chunks: KnowledgeChunk[] = [];
     for (let blockOrder = 0; blockOrder < blocks.length; blockOrder += 1) {
       const block = blocks[blockOrder];
-      const id = `${file}::${slugOf(heading.title, order)}::${blockOrder + 1}`;
+      // ⭐⭐ W4-7 · the number of the section is in the identifier ⇒ so
+      // two sections with the same title do not share one identifier
+      // ⇒ and the identifier stays the key of every consumer.
+      const id = `${file}::${order + 1}-${slugOf(heading.title, order)}::${blockOrder + 1}`;
       const bodyTokens = tokenizeArabic(block.text);
       const headingTokens = [
         ...tokenizeArabic(front.title),

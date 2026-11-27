@@ -161,7 +161,7 @@
             <dl class="facts" id="detail-facts"></dl>
 
             <section class="edit-block" id="edit-block" hidden>
-              <h3>تعديل التذكرة</h3>
+              <h3 data-i18n="tickets.edit.heading">تعديل التذكرة</h3>
               <form id="edit-form">
                 <label class="field">
                   <span>الحالة</span>
@@ -182,15 +182,15 @@
                   </select>
                 </label>
                 <label class="field" id="assignee-field" hidden>
-                  <span>المُسنَد إليه</span>
+                  <span data-i18n="tickets.edit.assignee">المُسنَد إليه</span>
                   <select id="edit-assignee"></select>
                 </label>
                 <label class="field">
-                  <span>العنوان</span>
+                  <span data-i18n="tickets.subject">العنوان</span>
                   <input id="edit-subject" type="text" maxlength="200" />
                 </label>
                 <label class="field">
-                  <span>الوصف</span>
+                  <span data-i18n="tickets.description">الوصف</span>
                   <textarea id="edit-description" rows="4" maxlength="4000"></textarea>
                 </label>
                 <!-- ⭐⭐⭐ tk-17: the ready phrases of the ticket ⇒ ⇒ ⇒ ⇒
@@ -200,20 +200,20 @@
                      ⇒ ⇒ ⇒ ⇒ is NEVER replaced without a confirmation. -->
                 <div class="templates" id="ticket-templates">
                   <div class="templates-head">
-                    <span class="templates-title">عبارات جاهزة</span>
-                    <span class="templates-hint">بتكتب في الوصف — ولسه لازم تحفظه بإيدك</span>
+                    <span class="templates-title" data-i18n="tickets.templates.title">عبارات جاهزة</span>
+                    <span class="templates-hint" data-i18n="tickets.templates.hint">بتكتب في الوصف — ولسه لازم تحفظه بإيدك</span>
                   </div>
                   <div class="templates-list" id="ticket-templates-list"></div>
                   <div class="templates-confirm" id="ticket-templates-confirm" hidden>
-                    <span class="templates-question">فيه نص في الوصف — تستبدله بالعبارة الجاهزة؟</span>
+                    <span class="templates-question" data-i18n="tickets.templates.question">فيه نص في الوصف — تستبدله بالعبارة الجاهزة؟</span>
                     <span class="templates-actions">
-                      <button class="ghost" id="btn-template-replace" type="button">استبدل</button>
-                      <button class="ghost" id="btn-template-keep" type="button">أبقِ نصي</button>
+                      <button class="ghost" id="btn-template-replace" type="button" data-i18n="tickets.templates.replace">استبدل</button>
+                      <button class="ghost" id="btn-template-keep" type="button" data-i18n="tickets.templates.keep">أبقِ نصي</button>
                     </span>
                   </div>
                 </div>
                 <div class="edit-actions">
-                  <button class="primary" id="btn-save" type="submit">حفظ التعديل</button>
+                  <button class="primary" id="btn-save" type="submit" data-i18n="tickets.edit.save">حفظ التعديل</button>
                   <span class="muted" id="edit-note"></span>
                 </div>
               </form>
@@ -224,7 +224,7 @@
                  ⭐⭐⭐ tk-16 متاح" when there is nothing to measure ⇒ ⇒ ⇒ ⇒
                  ⇒ ⇒ ⇒ ⇒ and never a number that was invented). -->
             <section class="measurements" id="measurements" hidden>
-              <h3>القياسات</h3>
+              <h3 data-i18n="tickets.measurements.heading">القياسات</h3>
               <ul class="measurements-list" id="measurements-list"></ul>
               <p class="muted note" id="measurements-note"></p>
             </section>
@@ -234,31 +234,31 @@
                  and no notification goes out) ⇒ ⇒ ⇒ ⇒ and they are shown
                  ⭐⭐⭐ tk-20 in the interface only. -->
             <section class="reminders" id="reminders" hidden>
-              <h3>تذكيرات المتابعة</h3>
-              <p class="muted note">التذكيرات على جهازك فقط — مفيش أي إشعار برّه.</p>
+              <h3 data-i18n="tickets.reminders.heading">تذكيرات المتابعة</h3>
+              <p class="muted note" data-i18n="tickets.reminders.localOnly">التذكيرات على جهازك فقط — مفيش أي إشعار برّه.</p>
               <form class="reminder-form" id="reminder-form" hidden>
                 <label class="field">
-                  <span>متى تتابع</span>
+                  <span data-i18n="tickets.reminders.due">متى تتابع</span>
                   <input id="reminder-due" type="datetime-local" required />
                 </label>
                 <label class="field grow">
-                  <span>ملاحظة (اختياري)</span>
+                  <span data-i18n="tickets.reminders.note">ملاحظة (اختياري)</span>
                   <input id="reminder-note" type="text" maxlength="200" />
                 </label>
                 <div class="reminder-actions">
-                  <button class="primary" id="btn-reminder-save" type="submit">احفظ التذكير</button>
-                  <button class="ghost" id="btn-reminder-cancel" type="button">إلغاء</button>
+                  <button class="primary" id="btn-reminder-save" type="submit" data-i18n="tickets.reminders.save">احفظ التذكير</button>
+                  <button class="ghost" id="btn-reminder-cancel" type="button" data-i18n="tickets.cancel">إلغاء</button>
                 </div>
               </form>
-              <button class="ghost" id="btn-reminder-new" type="button">تذكير متابعة لهذه التذكرة</button>
+              <button class="ghost" id="btn-reminder-new" type="button" data-i18n="tickets.reminders.new">تذكير متابعة لهذه التذكرة</button>
               <ul class="reminders-list" id="reminders-list"></ul>
-              <p class="state-box" id="reminders-empty" hidden>مفيش تذكيرات محفوظة.</p>
+              <p class="state-box" id="reminders-empty" hidden data-i18n="tickets.reminders.empty">مفيش تذكيرات محفوظة.</p>
             </section>
 
             <section class="activity-block">
-              <h3>سجل النشاط</h3>
+              <h3 data-i18n="tickets.activity.heading">سجل النشاط</h3>
               <ul class="activity-list" id="change-list"></ul>
-              <p class="state-box" id="activity-empty" hidden>لا يوجد نشاط بعد.</p>
+              <p class="state-box" id="activity-empty" hidden data-i18n="tickets.activity.empty">لا يوجد نشاط بعد.</p>
             </section>
           </div>
         </section>
@@ -268,12 +268,12 @@
         <h3>تذكرة جديدة</h3>
         <form id="create-form">
           <label class="field">
-            <span>العميل</span>
+            <span data-i18n="tickets.create.customer">العميل</span>
             <select id="create-customer"></select>
           </label>
           <label class="field">
-            <span>العنوان</span>
-            <input id="create-subject" type="text" maxlength="200" placeholder="ملخّص المشكلة" />
+            <span data-i18n="tickets.subject">العنوان</span>
+            <input id="create-subject" type="text" maxlength="200" placeholder="ملخّص المشكلة" data-i18n-attr="placeholder:tickets.create.subjectPlaceholder" />
           </label>
           <label class="field">
             <span>الأولوية</span>
@@ -285,16 +285,16 @@
             </select>
           </label>
           <label class="field">
-            <span>محادثة مرتبطة (اختياري)</span>
+            <span data-i18n="tickets.create.conversation">محادثة مرتبطة (اختياري)</span>
             <input id="create-conversation" type="text" placeholder="conv_..." />
           </label>
           <label class="field grow">
-            <span>الوصف</span>
+            <span data-i18n="tickets.description">الوصف</span>
             <textarea id="create-description" rows="3" maxlength="4000"></textarea>
           </label>
           <div class="edit-actions">
-            <button class="primary" id="btn-create" type="submit">إنشاء التذكرة</button>
-            <button class="ghost" id="btn-cancel-create" type="button">إلغاء</button>
+            <button class="primary" id="btn-create" type="submit" data-i18n="tickets.create.submit">إنشاء التذكرة</button>
+            <button class="ghost" id="btn-cancel-create" type="button" data-i18n="tickets.cancel">إلغاء</button>
             <span class="muted" id="create-note"></span>
           </div>
         </form>

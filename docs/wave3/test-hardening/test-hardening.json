@@ -1,0 +1,463 @@
+{
+  "schema_version": "1",
+  "report": "test-hardening",
+  "wave": "wave4",
+  "agent": "W4-6",
+  "generated_at_utc": "2026-11-27",
+  "scope": {
+    "repo": "/workspace/wasl-ai",
+    "test_files_on_disk": 94,
+    "files_in_npm_test": 94,
+    "groups": {
+      "unit": 46,
+      "integration": 32,
+      "security": 13,
+      "recovery": 3
+    },
+    "group_sum": 94,
+    "partition_is_exact": true,
+    "test_files_registered_twice": 0,
+    "npm_test_paths_missing_on_disk": 0,
+    "harness_files_without_namespace": 21,
+    "namespace_collisions": {
+      "sec": [
+        "tests/server/foundation-security-independent.test.ts",
+        "tests/server/foundation-security.test.ts"
+      ]
+    },
+    "tools_referenced_by_tests": 28,
+    "tools_referenced_but_missing": 0,
+    "pools_never_ended": 3,
+    "commands": {
+      "disk_files": "find /workspace/wasl-ai/tests -name '*.test.ts' | wc -l",
+      "counts_and_audit": "python3 tools/test_count_audit.py --docs",
+      "namespaces": "grep -rn '^const NS = ' tests/ --include=*.test.ts",
+      "static_scan": "python3 analysis/scan.py  (inside the W4-6 folder)",
+      "new_test": "node --experimental-strip-types --test tests/tools/test-suite-invariants.test.ts"
+    }
+  },
+  "audit_tool_review": {
+    "tool": "tools/test_count_audit.py",
+    "command": "python3 tools/test_count_audit.py --docs",
+    "result": "TEST COUNT AUDIT OK",
+    "checks": [
+      "كل ملف اختبار على القرح داخل npm test (:206-215) — فخ M-81",
+      "المجموعات قسم تام لـ npm test (:192-228)",
+      "لا ملف مكرر داخل مجموعة ولا في مجموعتين (:169-187)",
+      "كل قسم منشور حسابياً صحيح والقسم الحالي معلَن بعلامة (:286-354)",
+      "الـcommit المعلَن يطابق الشجرة (:380-417)"
+    ],
+    "does_not_check": [
+      "أن مسار npm test موجود على القرح (انظر W4-6-16)",
+      "أن الملف ليس مكرراً داخل npm test نفسه (انظر W4-6-17)",
+      "أن الأداة التي يناديها اختبار موجودة على القرح (انظر W4-6-18)",
+      "العزل بين الملفات: النطاقات والجداول المشتركة والمجمّعات وحالات البذر"
+    ],
+    "note": "الأداة تفحص وجود الملف لا عدد الحالات ⇒ رقم 1109 هو عدد الحالات لا عدد الملفات."
+  },
+  "summary": {
+    "findings_total": 18,
+    "by_type": {
+      "shared_state": 6,
+      "order_dependence": 2,
+      "connection_leak": 3,
+      "time_dependence": 2,
+      "port_conflict": 1,
+      "data_accumulation": 1,
+      "guard_gap": 3
+    },
+    "auto_fixable": 15,
+    "needs_owner_decision": 3,
+    "top_three": [
+      "W4-6-01",
+      "W4-6-02",
+      "W4-6-06"
+    ]
+  },
+  "delivered": {
+    "test_hardening_md": "docs/wave3/test-hardening/TEST-HARDENING.md",
+    "test_hardening_json": "docs/wave3/test-hardening/test-hardening.json",
+    "new_test": "tests/tools/test-suite-invariants.test.ts",
+    "new_test_cases": 7,
+    "new_test_needs_registration_in": [
+      "npm test",
+      "test:unit"
+    ],
+    "new_test_measured_locally": "7 tests / 7 pass / 0 fail (بلا خادم وبلا قاعدة بيانات)"
+  },
+  "findings": [
+    {
+      "id": "W4-6-01",
+      "severity": "high",
+      "type": "shared_state",
+      "file": "tests/server/foundation-security.test.ts",
+      "line": 32,
+      "also": [
+        [
+          "tests/server/foundation-security-independent.test.ts",
+          36
+        ],
+        [
+          "tests/server/foundation-security-independent.test.ts",
+          79
+        ]
+      ],
+      "title": "ملفّان في المجموعة نفسها يعلنان النطاق 'sec' ⇒ أحدهما يمسح بيانات الآخر",
+      "impact": "false_failure",
+      "evidence": "tests/server/foundation-security.test.ts:32 و tests/server/foundation-security-independent.test.ts:36 يُعلنان const NS = 'sec'، والملفّان كلاهما في مجموعة test:security (أي يعملان في وقت واحد). و foundation-security-independent.test.ts:79 ينادي resetSyntheticData(..., NS) وهي تحذف (tests/server/harness.ts:143-170) صفوف messages و conversation_changes و read_audit_events و audit_events و conversations و support_ticket_changes و support_tickets و customers و sessions و deletion_requests من sec_tnt_alpha و sec_tnt_beta و sec_tnt_gamma ثم تعيد البذر.",
+      "fix": "منح أحد الملفين نطاقاً فريداً (sec تصبح sec2). الملفّ معامل بالكامل بـ ${NS}_ فالتغيير آلي.",
+      "fix_kind": "auto",
+      "decision_required": false
+    },
+    {
+      "id": "W4-6-02",
+      "severity": "high",
+      "type": "shared_state",
+      "file": "server/db/setup.ts",
+      "line": 328,
+      "also": [
+        [
+          "tests/server/harness.ts",
+          102
+        ],
+        [
+          "server/db/migrations/001_foundation.sql",
+          95
+        ]
+      ],
+      "title": "سباق «افحص ثم أدخل» في بذر المحادثات بلا on conflict",
+      "impact": "false_failure",
+      "evidence": "server/db/setup.ts:322-331 يفحص وجود المحادثة ثم يُدخلها بلا on conflict، بينما إدخال الرسالة في :336-339 يحمل on conflict (tenant_id, message_ref) do nothing. المفتاح الأساسي للمحادثات (tenant_id, ref). و 21 ملفاً تستدعي startHarness() بلا نطاق ⇒ كلها تبذر tnt_alpha و tnt_beta عبر harness.ts:102. على قاعدة جديدة يبذر ملفان في اللحظة نفسها ⇒ أحدهما يصطدم بـ 23505 duplicate key value violates unique constraint conversations_pkey ⇒ startHarness() يرفض والملفّ يموت.",
+      "fix": "إضافة on conflict (tenant_id, ref) do nothing إلى إدخال المحادثة.",
+      "fix_kind": "auto",
+      "decision_required": true,
+      "decision_reason": "التعديل في server/db/ (شجرة المنتج) لا في شجرة الاختبار ⇒ موافقة المالك."
+    },
+    {
+      "id": "W4-6-03",
+      "severity": "medium",
+      "type": "shared_state",
+      "file": "tests/server/harness.ts",
+      "line": 102,
+      "also": [],
+      "title": "21 ملف اختبار تستدعي startHarness() بلا نطاق ⇒ كلها تبذر المستأجرين الخام",
+      "impact": "slowdown",
+      "evidence": "الملفات: tests/server/foundation-access-scope.test.ts · foundation-crm-isolation.test.ts · foundation-crm.test.ts · foundation-deletion-evidence-limits.test.ts · foundation-deletion-evidence.test.ts · foundation-deletion-receipt.test.ts · foundation-deletion.test.ts · foundation-evidence-guard.test.ts · foundation-permission-matrix.test.ts · foundation-recovery.test.ts · foundation-sync.test.ts · tests/tools/admin-timeout.test.ts · tests/ui/crm-ui.test.ts · inbox-draft-offline.test.ts · inbox-draft-safety.test.ts · inbox-mobile-ux.test.ts · inbox-quick-replies.test.ts · inbox-session-isolation.test.ts · inbox-ui.test.ts · tickets-capabilities.test.ts · tickets-ui.test.ts. كلٌّ منها يبني شركته الخاصة بـ createSyntheticCompany فلا يحتاج البذرة.",
+      "fix": "منح كل ملف نطاقاً خاصاً به.",
+      "fix_kind": "auto",
+      "decision_required": false
+    },
+    {
+      "id": "W4-6-04",
+      "severity": "high",
+      "type": "shared_state",
+      "file": "tests/server/foundation-backup.test.ts",
+      "line": 48,
+      "also": [
+        [
+          "tests/server/foundation-backup.test.ts",
+          70
+        ]
+      ],
+      "title": "تدريب النسخ الاحتياطي ينسخ قاعدة التطبيق الحيّة أثناء تعديل بقية الملفات",
+      "impact": "false_failure",
+      "evidence": "foundation-backup.test.ts:48 ينادي runBackup() بلا جذر ⇒ tools/wasl-db-backup.ts:165 ينسخ قاعدة التطبيق الحيّة (withDatabase(superuserUrl, config.databaseName)) بينما بقية الملفات تكتب فيها في وقت واحد. والتحققات في :70-72 تقرأ لقطة من قاعدة تتغيّر أثناء القياس. كما أن الأداة تكتب في <repo>/.local/backups/ بمسار ثابت مشترك مع npm run db:backup اليدوي، وتكتب <repo>/.local/backup.key إن لم يكن موجوداً.",
+      "fix": "نسخ قاعدة خردة يبنيها التدريب بنفسه بدل القاعدة الحيّة.",
+      "fix_kind": "decision",
+      "decision_required": true,
+      "decision_reason": "القرار يغيّر ما يقيسه التدريب (هل المقصود نسخ القاعدة الحيّة؟)."
+    },
+    {
+      "id": "W4-6-05",
+      "severity": "medium",
+      "type": "shared_state",
+      "file": "tests/server/foundation-backup.test.ts",
+      "line": 29,
+      "also": [
+        [
+          "tools/wasl-db-restore.ts",
+          93
+        ]
+      ],
+      "title": "اسم قاعدة خردة ثابت ⇒ تشغيلان متداخلان يسقطان قاعدة بعضهما",
+      "impact": "false_failure",
+      "evidence": "foundation-backup.test.ts:29 يستخدم wasl_restore_drill اسماً ثابتاً، و tools/wasl-db-restore.ts:93 يسقطها بـ drop database if exists ... with (force).",
+      "fix": "اسم يحمل معرّف التشغيل.",
+      "fix_kind": "auto",
+      "decision_required": false
+    },
+    {
+      "id": "W4-6-06",
+      "severity": "high",
+      "type": "shared_state",
+      "file": "tests/server/foundation-security.test.ts",
+      "line": 82,
+      "also": [
+        [
+          "tests/server/foundation-auth-protection.test.ts",
+          53
+        ],
+        [
+          "tests/server/foundation-auth-grading.test.ts",
+          101
+        ],
+        [
+          "tests/server/harness.ts",
+          264
+        ],
+        [
+          "tests/server/harness.ts",
+          725
+        ]
+      ],
+      "title": "ميزانية الدخول العامة تتغير من خارج القفل ⇒ القياس غير موثوق",
+      "impact": "unreliable_measurement",
+      "evidence": "login_attempts_global و login_admission_global موردان عامّان غير مرتبطين بمستأجر (harness.ts:264-281 يقرّ بذلك). القفل withPlatformBudgetLock (harness.ts:725) يربط الملفات المهذّبة فقط: auth-protection.test.ts:53 تحذف login_attempts_global داخل القفل، و auth-grading.test.ts:101 تحذفها وتصفّر login_admission_global (:114) داخل القفل. في حين foundation-security.test.ts:82-91 يطلق max_account_attempts محاولات فاشلة خارج القفل، وكل محاولة تزيح العدّاد العامّ وتستهلك من دلو Admission العامّ.",
+      "fix": "إدخال كل ملف يطلق محاولات دخول في القفل نفسه، أو فصل المورد في قاعدة بيانات مستقلة.",
+      "fix_kind": "decision",
+      "decision_required": true,
+      "decision_reason": "المورد عامّ بطبيعته ولا يمكن عزله بنطاق ⇒ الفصل في شجرة المنتج."
+    },
+    {
+      "id": "W4-6-07",
+      "severity": "low",
+      "type": "order_dependence",
+      "file": "tests/server/foundation-security.test.ts",
+      "line": 39,
+      "also": [
+        [
+          "tests/server/foundation-security.test.ts",
+          51
+        ]
+      ],
+      "title": "خطافات t.after تعمل بترتيب التسجيل (FIFO) ⇒ يُحرَّر كتلة المنافذ قبل إغلاق الخادم الثاني",
+      "impact": "slowdown",
+      "evidence": "node:test ينفّذ خطافات t.after بترتيب تسجيلها (تحقّق محلي: after-1 -> after-2 -> after-3). في foundation-security.test.ts:39-51 يُسجَّل harness.stop() أولاً ثم secondApi.close()، فيُغلق المجموع الرئيسي ويُحرَّر كتلة المنافذ (harness.ts:132) قبل أن يُغلق الخادم الثاني منفذ base+1. الأثر محدود لأن كاشف المنافذ (harness.ts:680-685) يرفض الكتلة المزدحمة.",
+      "fix": "عكس ترتيب تسجيل الخطافين.",
+      "fix_kind": "auto",
+      "decision_required": false
+    },
+    {
+      "id": "W4-6-08",
+      "severity": "medium",
+      "type": "order_dependence",
+      "file": "tests/server/foundation-security.test.ts",
+      "line": 74,
+      "also": [
+        [
+          "tests/server/foundation-security.test.ts",
+          89
+        ],
+        [
+          "tests/server/foundation-security.test.ts",
+          130
+        ],
+        [
+          "tests/server/foundation-security.test.ts",
+          144
+        ]
+      ],
+      "title": "المجموعة M-02b تعتمد على ميزانية المنصة غير المستنفدة وعلى بقاء صف sec_tnt_alpha",
+      "impact": "false_failure",
+      "evidence": "foundation-security.test.ts:74-146: التوقع :89 هو 401 لا 429 (يعني أن ميزانية المنصة غير مستنفدة)، و :130 يفترض صفّ login_attempts ما زال موجوداً، و :144 يفترض أن الجلسة ما زالت تعمل.",
+      "fix": "يُعالَج مع W4-6-01 و W4-6-06.",
+      "fix_kind": "decision",
+      "decision_required": true,
+      "decision_reason": "مرتبط بتثبيت عزل المورد العام."
+    },
+    {
+      "id": "W4-6-09",
+      "severity": "medium",
+      "type": "connection_leak",
+      "file": "tests/server/foundation-concurrency.test.ts",
+      "line": 297,
+      "also": [
+        [
+          "server/api/server.ts",
+          429
+        ]
+      ],
+      "title": "مجمّع اتصال مُمرَّر إلى WaslApiServer لا يُغلق أبداً",
+      "impact": "leak",
+      "evidence": "server/api/server.ts:429-434 يقرّ إغلاق الخادم HTTP فقط ولا يُغلق المجمّع. foundation-concurrency.test.ts:297 يمرّر createPool(...) داخل new WaslApiServer(...) و finally (:320-322) ينادي restarted.close() فقط ⇒ المجمّع بلا اسم ولا يمكن حتى إغلاقه. ملفّ المجلد: createPool=1 و end=0.",
+      "fix": "حفظ المجمّع في متغيّر واستدعاء end() داخل finally.",
+      "fix_kind": "auto",
+      "decision_required": false
+    },
+    {
+      "id": "W4-6-10",
+      "severity": "medium",
+      "type": "connection_leak",
+      "file": "tests/server/foundation-api.test.ts",
+      "line": 104,
+      "also": [
+        [
+          "server/api/server.ts",
+          429
+        ]
+      ],
+      "title": "مجمّع اتصال مُمرَّر إلى WaslApiServer لا يُغلق أبداً",
+      "impact": "leak",
+      "evidence": "foundation-api.test.ts:104 يمرّر createPool(...) داخل new WaslApiServer(...) و finally (:112-114) ينادي second.close() فقط. ملفّ المجلد: createPool=2 و end=1.",
+      "fix": "حفظ المجمّع في متغيّر واستدعاء end() داخل finally.",
+      "fix_kind": "auto",
+      "decision_required": false
+    },
+    {
+      "id": "W4-6-11",
+      "severity": "medium",
+      "type": "connection_leak",
+      "file": "tests/server/foundation-identity.test.ts",
+      "line": 176,
+      "also": [
+        [
+          "server/api/server.ts",
+          429
+        ]
+      ],
+      "title": "مجمّع اتصال مُمرَّر إلى WaslApiServer لا يُغلق أبداً",
+      "impact": "leak",
+      "evidence": "foundation-identity.test.ts:176 يمرّر createPool(...) داخل new WaslApiServer(...) و finally (:188-190) ينادي shortLived.close() فقط. ملفّ المجلد: createPool=3 و end=2. الأثر الحالي منخفض لأن pg يُخرج عدّاد الخمول (node_modules/pg-pool/index.js:227) فيغلق النواة بموت العملية، لكن الإغلاق غير حتمي.",
+      "fix": "حفظ المجمّع في متغيّر واستدعاء end() داخل finally.",
+      "fix_kind": "auto",
+      "decision_required": false
+    },
+    {
+      "id": "W4-6-12",
+      "severity": "medium",
+      "type": "time_dependence",
+      "file": "tests/server/foundation-evidence-guard.test.ts",
+      "line": 228,
+      "also": [],
+      "title": "نوم ثابت 500 مللي ثانية بعد قتل backend ⇒ فحص قبل أن يموت الخادم",
+      "impact": "false_failure",
+      "evidence": "foundation-evidence-guard.test.ts:228 ينام 500 مللي ثانية بعد pg_terminate_backend ثم يفحص حالة الحارس. الإيقاف غير متزامن، فعلى جهاز محمّل قد لا يكون الـbackend ميتاً بعد.",
+      "fix": "استطلاع pg_stat_activity حتى يختفي المعرّف.",
+      "fix_kind": "auto",
+      "decision_required": false
+    },
+    {
+      "id": "W4-6-13",
+      "severity": "medium",
+      "type": "time_dependence",
+      "file": "tests/server/foundation-identity.test.ts",
+      "line": 186,
+      "also": [
+        [
+          "tests/server/foundation-identity.test.ts",
+          176
+        ]
+      ],
+      "title": "نوم ثابت 2500 مللي ثانية لانتهاء صلاحية جلسة مدتها ثانيتان",
+      "impact": "false_failure",
+      "evidence": "foundation-identity.test.ts:176 يبني الخادم بـ sessionTtlSeconds: 2 و :186 ينام 2500 مللي ثانية. الهامش 500 مللي ثانية غير كافٍ على جهاز محمّل.",
+      "fix": "استطلاع حالة الجلسة أو رفع الصلاحية داخل الاختبار.",
+      "fix_kind": "auto",
+      "decision_required": false
+    },
+    {
+      "id": "W4-6-14",
+      "severity": "high",
+      "type": "port_conflict",
+      "file": "tests/server/foundation-sync.test.ts",
+      "line": 73,
+      "also": [
+        [
+          "tests/server/foundation-sync.test.ts",
+          74
+        ],
+        [
+          "tests/server/harness.ts",
+          89
+        ],
+        [
+          "tests/server/harness.ts",
+          680
+        ]
+      ],
+      "title": "منفذان خارج الكتلة المحجوزة ⇒ EADDRINUSE كاذب",
+      "impact": "false_failure",
+      "evidence": "harness.ts:89 يحجز كتلة من 30 منفذاً و :680-685 يفحص base+0 .. base+29 فقط. الكتلة التالية تبدأ عند base+30 وهي ملك ملف آخر. foundation-sync.test.ts:73-74 يطلب harness.port + 31 و + 32 ⇒ يربط منفذين لا يغطّهما أي حجز. باقي الملفات ضمن المدى: foundation-inbox.test.ts (+21..+23) و foundation-auth-grading.test.ts (+11..+16).",
+      "fix": "استخدام إزاحات لا تتجاوز 29.",
+      "fix_kind": "auto",
+      "decision_required": false
+    },
+    {
+      "id": "W4-6-15",
+      "severity": "medium",
+      "type": "data_accumulation",
+      "file": "tests/server/foundation-evidence-guard.test.ts",
+      "line": 97,
+      "also": [
+        [
+          "tests/server/foundation-evidence-guard.test.ts",
+          111
+        ],
+        [
+          "tests/server/foundation-evidence-guard.test.ts",
+          134
+        ],
+        [
+          "tests/server/foundation-evidence-guard.test.ts",
+          207
+        ],
+        [
+          "tests/server/foundation-evidence-guard.test.ts",
+          241
+        ],
+        [
+          "tests/server/harness.ts",
+          771
+        ]
+      ],
+      "title": "مستأجرون باسم الساعة لا يُحذفون ⇒ تراكم دائم بين التشغيلات",
+      "impact": "unreliable_measurement",
+      "evidence": "foundation-evidence-guard.test.ts:97 و :111 و :134 و :207 و :241 ينشئون مستأجرين بأسماء m100-*-${Date.now()}، وخطاف t.after (:83-93) يوقف المجمّعات فقط ولا يحذفهم. و جدول tenant_deletion_evidence غير قابل للتعديل (harness.ts:771-778) فتتراكم الصفوف مع كل تشغيل.",
+      "fix": "حذف مستأجري m100-* في خطاف التنظيف.",
+      "fix_kind": "auto",
+      "decision_required": false
+    },
+    {
+      "id": "W4-6-16",
+      "severity": "medium",
+      "type": "guard_gap",
+      "file": "tools/test_count_audit.py",
+      "line": 196,
+      "also": [],
+      "title": "الأداة لا تفحص أن مسار npm test موجود على القرح",
+      "impact": "guard_gap",
+      "evidence": "test_count_audit.py:196-201 تفحص فقط «كل ملف من npm test داخل مجموعة» و«كل ملف من مجموعة داخل npm test» ولا وجودَ للمسار نفسه. و :206-215 تفحص الاتجاه العكس فقط (القرص ⇒ npm test). ⇒ ملف مذكور في npm test وغير موجود على القرص يمرّ بالحارس.",
+      "fix": "إضافة فحص المسار العكسي (كل مسار في npm test موجود).",
+      "fix_kind": "auto",
+      "decision_required": false
+    },
+    {
+      "id": "W4-6-17",
+      "severity": "low",
+      "type": "guard_gap",
+      "file": "tools/test_count_audit.py",
+      "line": 192,
+      "also": [],
+      "title": "الأداة لا تفحص تكرار الملف داخل npm test نفسه",
+      "impact": "guard_gap",
+      "evidence": "test_count_audit.py:192 يبني قائمة الرموز بلا فحص تكرار، والتكرار يُفحص داخل المجموعات فقط (:174-179) ⇒ ملف مذكور مرتين في npm test يعمل مرتين ويمرّ بالحارس.",
+      "fix": "إضافة فحص التكرار داخل npm test.",
+      "fix_kind": "auto",
+      "decision_required": false
+    },
+    {
+      "id": "W4-6-18",
+      "severity": "medium",
+      "type": "guard_gap",
+      "file": "tools/test_count_audit.py",
+      "line": 1,
+      "also": [],
+      "title": "الأداة لا تفحص وجود الأدوات التي يناديها اختبار",
+      "impact": "guard_gap",
+      "evidence": "لا فحص في الأداة لوجود الأداة التي يستدعيها الاختبار ⇒ اختبار يفشل بسبب أداة مفقودة لا لأنhaviour المنتج. الفحص الجديد tests/tools/test-suite-invariants.test.ts يغطّيها.",
+      "fix": "مغطّى بالملف الجديد tests/tools/test-suite-invariants.test.ts.",
+      "fix_kind": "auto",
+      "decision_required": false
+    }
+  ]
+}

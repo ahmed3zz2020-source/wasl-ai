@@ -33,7 +33,13 @@ import test from 'node:test';
 import { UnitOfWork } from '../../server/db/unit-of-work.ts';
 import { loginAs, resetSyntheticData, startHarness } from './harness.ts';
 
-const NS = 'sec';
+// ⭐⭐⭐ W4-6-01: ⭐⭐⭐ the namespace of THIS file is its own ⇐ ⭐⭐⭐ it
+//   was 'sec' ⇒ ⇒⇒ the SAME namespace as `foundation-security.test.ts`
+//   ⇐ ⇒⇒ and this file RESETS the data of that company ⇒ ⇒⇒ ⇒ the two
+//   files (they run together in the group `security`) wiped each other
+//   ⇐ ⇒⇒ ⇒ a false failure that has nothing to do with the product.
+//   ⭐⭐⭐ ⛔ the name is a plain prefix ⇒ ⇒⇒ the identifiers stay short.
+const NS = 'seci';
 const PASSCODE = process.env['WASL_TEST_PASSCODE'] ?? 'wasl-local-test';
 
 type Verdict = 'allow' | 'refuse';

@@ -19,6 +19,7 @@
 // ⭐⭐ DETERMINISM
 //   the same text ⇒ the same tokens ⇒ always ⇒ so the same question
 //   always gives the same answer.
+// ⭐ W4-7 · تقوية الوحدة ⇒ فحص حروف الجر على الشكل **قبل** حذف «ال».
 // ⛔ It does not import from `src/core/`.
 // ============================================================
 
@@ -50,6 +51,12 @@ const LETTER_UNIFICATION: Readonly<Record<string, string>> = Object.freeze({
   'ە': 'ه', // ە
   'ھ': 'ه', // ھ
 });
+
+// ⭐⭐ W4-7 · the Persian letters that are NOT unified (گ · چ · پ · ژ · ڤ)
+//   ⇒ they stay as they are on purpose ⇒ because «گ» is not «ك» in Arabic
+//   ⇒ ⇒ and unifying them would mix two different words.
+//   ⇒ the decision to unify them or to keep them apart is the OWNER'S
+//   ⇒ and the behaviour is pinned by a test so it never changes quietly.
 
 // ------------------------------------------------------------
 // ③ the digits that are unified (Arabic-Indic ⇒ Latin)
@@ -114,10 +121,12 @@ const MIN_STEM_LENGTH = 3;
  * ⭐⭐⑦ **the function words** ⇒ dropped from the question and from the
  * knowledge ⇒ because they carry no meaning and they would give every
  * chunk the same score.
+ * ⭐ W4-7 · «ال» alone is a function word too ⇒ so it never becomes a
+ * term of the vocabulary.
  */
 export const ARABIC_STOPWORDS: ReadonlySet<string> = Object.freeze(
   new Set([
-    'من', 'في', 'علي', 'الي', 'عن', 'مع', 'هذا', 'هذه', 'هذان', 'هاتين',
+    'ال', 'من', 'في', 'علي', 'الي', 'عن', 'مع', 'هذا', 'هذه', 'هذان', 'هاتين',
     'ذلك', 'تلك', 'التي', 'الذي', 'الذين', 'ما', 'ماذا', 'هل', 'كيف',
     'لماذا', 'اين', 'متي', 'كم', 'هل', 'او', 'ثم', 'قد', 'كان', 'كانت',
     'يكون', 'هو', 'هي', 'هم', 'هن', 'انا', 'نحن', 'انت', 'ان', 'انه',
@@ -141,15 +150,12 @@ function isNumber(token: string): boolean {
 }
 
 /**
- * ⭐⭐⭐ **the normalisation of ONE token** ⇒ the canonical form of the
- * word ⇒ and the two forms that mean the same thing get the SAME form.
- *
- * ⭐ the order:
- *   ① the letters and the digits are unified,
- *   ② the definition article is removed (when what stays is a word),
- *   ③ the ending is folded (the first rule that matches wins).
+ * ⭐⭐⭐ **the word before the definition article is removed** ⇒ the
+ * form that the list of the function words is checked against.
+ * ⭐⭐ W4-7 · «الذين» is a function word and «ذين» is not ⇒ ⇒ so the
+ * check must happen HERE and not after the article is removed.
  */
-export function normalizeArabicToken(rawToken: string): string {
+function normalizeArabicWord(rawToken: string): string {
   let token = String(rawToken ?? '').trim();
   if (token === '') return '';
 
@@ -174,15 +180,22 @@ export function normalizeArabicToken(rawToken: string): string {
     token = token.slice(1);
   }
 
-  // ③ the definition article ⇒ only when what stays is a word.
+  return token;
+}
+
+/** ⭐⭐ the definition article ⇒ removed when what stays is a word. */
+function removeArticle(token: string): string {
   if (
     token.startsWith(DEFINITE_ARTICLE) &&
     token.length >= DEFINITE_ARTICLE.length + MIN_STEM_LENGTH
   ) {
-    token = token.slice(DEFINITE_ARTICLE.length);
+    return token.slice(DEFINITE_ARTICLE.length);
   }
+  return token;
+}
 
-  // ④ the folded ending ⇒ the first rule that matches wins.
+/** ⭐⭐ the folded ending ⇒ the first rule that matches wins. */
+function foldEnding(token: string): string {
   for (const rule of ENDING_RULES) {
     if (!token.endsWith(rule.suffix)) continue;
     const stem =
@@ -193,8 +206,23 @@ export function normalizeArabicToken(rawToken: string): string {
     // ⭐ the rule would leave a fragment ⇒ the token stays as it is.
     return token;
   }
-
   return token;
+}
+
+/**
+ * ⭐⭐⭐ **the normalisation of ONE token** ⇒ the canonical form of the
+ * word ⇒ and the two forms that mean the same thing get the SAME form.
+ *
+ * ⭐ the order:
+ *   ① the letters and the digits are unified,
+ *   ② the definition article is removed (when what stays is a word),
+ *   ③ the ending is folded (the first rule that matches wins).
+ */
+export function normalizeArabicToken(rawToken: string): string {
+  const word = normalizeArabicWord(rawToken);
+  if (word === '') return '';
+  if (isNumber(word)) return word;
+  return foldEnding(removeArticle(word));
 }
 
 /**
@@ -221,6 +249,9 @@ export function normalizeArabic(rawText: string): string {
 /**
  * ⭐⭐⭐ **the tokens of a text** ⇒ the words that carry a meaning ⇒
  * ⇒ the function words are gone ⇒ ⇒ and the numbers are kept.
+ * ⭐⭐ W4-7 · the function words are checked on the form that still
+ * carries the article ⇒ so «الذين» and «هاتين» and «ال» are dropped
+ * and never become terms of the vocabulary.
  */
 export function tokenizeArabic(rawText: string): string[] {
   const normalized = normalizeArabic(rawText);
@@ -228,12 +259,16 @@ export function tokenizeArabic(rawText: string): string[] {
   const out: string[] = [];
   for (const piece of normalized.split(' ')) {
     if (piece === '') continue;
-    const token = normalizeArabicToken(piece);
-    if (token === '') continue;
-    if (isNumber(token)) {
-      out.push(token);
+    const word = normalizeArabicWord(piece);
+    if (word === '') continue;
+    if (isNumber(word)) {
+      out.push(word);
       continue;
     }
+    // ⭐⭐ the function words ⇒ checked BEFORE the article is removed.
+    if (ARABIC_STOPWORDS.has(word)) continue;
+    const token = foldEnding(removeArticle(word));
+    if (token === '') continue;
     if (!isWord(token)) continue;
     if (token.length < 2) continue;
     if (ARABIC_STOPWORDS.has(token)) continue;

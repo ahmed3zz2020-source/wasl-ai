@@ -144,3 +144,112 @@ export function allKeys(table: StringTable = STRINGS): string[] {
 export function screens(): Screen[] {
   return [...SCREEN_ORDER];
 }
+
+// ------------------------------------------------------------ the page
+
+/**
+ * ⭐ The marker of the TEXT of an element: `data-i18n="screen.key"`.
+ *   The element carries the KEY in the place of the text ⇒ the renderer
+ *   swaps the key for the text of the table ⇒ the spaces around the text
+ *   do not move at all ⇒ the page that comes out is the page of today.
+ */
+export const TEXT_MARKER = 'data-i18n';
+
+/**
+ * ⭐ The marker of the VALUE of an attribute: `data-i18n-attr="name:screen.key"`.
+ *   The renderer takes the marker away and writes `name="the text of the key"`
+ *   in its place ⇒ the attribute of the page of today comes back as it was.
+ */
+export const ATTRIBUTE_MARKER = 'data-i18n-attr';
+
+/** ⭐ The opening tag of an element that carries the marker of a text. */
+const TEXT_MARKER_PATTERN =
+  /<([a-zA-Z][a-zA-Z0-9]*)\b([^>]*?)\s+data-i18n="([A-Za-z0-9_.]+)"([^>]*?)>([\s\S]*?)<\/\1>/g;
+
+/** ⭐ The marker of an attribute (the name of the attribute and the key). */
+const ATTRIBUTE_MARKER_PATTERN = /\s+data-i18n-attr="([A-Za-z0-9_-]+):([A-Za-z0-9_.]+)"/g;
+
+/** ⭐ One marker of a page (the key it points at and what it carries). */
+export interface PageMarker {
+  /** ⭐ The key of the table (the group and the name). */
+  readonly key: string;
+  /** ⭐ What the marker carries: the text of an element or an attribute. */
+  readonly kind: 'text' | 'attribute';
+  /** ⭐ The name of the attribute (only for the attribute markers). */
+  readonly attribute: string | null;
+}
+
+/** ⭐ The text of a key in the HTML (the characters that HTML keeps for itself). */
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/**
+ * ⭐ Every marker of a page (the keys the page points at).
+ *   It is the reading of the page that the renderer does, so the test can
+ *   see the markers without rendering them.
+ */
+export function findMarkers(source: string): PageMarker[] {
+  const found: PageMarker[] = [];
+  for (const match of source.matchAll(TEXT_MARKER_PATTERN)) {
+    found.push({ key: match[3] ?? '', kind: 'text', attribute: null });
+  }
+  for (const match of source.matchAll(ATTRIBUTE_MARKER_PATTERN)) {
+    found.push({ key: match[2] ?? '', kind: 'attribute', attribute: match[1] ?? '' });
+  }
+  return found;
+}
+
+/**
+ * ⭐⭐⭐ The renderer of a page: it writes the text of the table in the
+ *   place of every marker.
+ *   ⭐ THE CONTRACT (it is what makes the migration safe):
+ *     ① the text of the key is the text of today, byte for byte,
+ *     ② the marker is taken away ⇒ the page of today comes back as it was,
+ *     ③ a key that does not exist returns itself ⇒ the hole is visible.
+ */
+export function renderPage(source: string, table: StringTable = STRINGS): string {
+  // ⭐⭐⭐ D-087 (the supervisor's repair): ⭐⭐⭐ the page KEEPS its own
+  //   Arabic (it is the fallback ⇒ the product never shows a key) ⇒ ⇒⇒
+  //   ⇒ the renderer REPLACES the text of the element with the text of
+  //   the table and it KEEPS the spaces around it ⇒ ⇒⇒ ⇒ the page of
+  //   today comes back byte for byte (that is the contract of ⑭).
+  //   ⭐⭐⭐ the same for the attributes: the attribute of today is
+  //   REPLACED (not duplicated) and the marker is taken away.
+  const withAttributes = source.replace(
+    /<([a-zA-Z][a-zA-Z0-9]*)\b([^>]*)>/g,
+    (whole: string, tag: string, attributes: string) => {
+      const marker = /\s+data-i18n-attr="([A-Za-z0-9_-]+):([A-Za-z0-9_.]+)"/.exec(attributes);
+      if (!marker) return whole;
+      const name = marker[1] ?? '';
+      const key = marker[2] ?? '';
+      const text = escapeHtml(translate(table, locale, key));
+      const withoutMarker = attributes.replace(marker[0], '');
+      const attribute = new RegExp(`(\\s${name}=")[^"]*(")`);
+      const next = attribute.test(withoutMarker)
+        ? withoutMarker.replace(attribute, `$1${text}$2`)
+        : `${withoutMarker} ${name}="${text}"`;
+      return `<${tag}${next}>`;
+    },
+  );
+  return withAttributes.replace(
+    TEXT_MARKER_PATTERN,
+    (_whole: string, tag: string, before: string, key: string, after: string, content: string) => {
+      const text = escapeHtml(translate(table, locale, key));
+      // ⭐ the spaces around the text belong to the page ⇒ they stay.
+      const lead = /^\s*/.exec(content)?.[0] ?? '';
+      const trail = /\s*$/.exec(content)?.[0] ?? '';
+      const middle = content.slice(lead.length, content.length - trail.length);
+      // ⭐⭐⭐ the key sits in the place of the text ⇒ only it is swapped;
+      // ⭐⭐⭐ if the page already holds the text (the fallback) ⇒ it is
+      // ⭐⭐⭐ replaced by the text of the locale ⇒ ⇒⇒ the Arabic stays
+      // ⭐⭐⭐ the Arabic and the English becomes the English.
+      const next = middle.includes(key) ? middle.replace(key, text) : text;
+      return `<${tag}${before}${after}>${lead}${next}${trail}</${tag}>`;
+    },
+  );
+}
