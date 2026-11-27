@@ -1,0 +1,473 @@
+# ============================================================
+# WASL AI — the CI line of wave 8 (the guards of the ledger)
+# ------------------------------------------------------------
+# ⭐⭐⭐ WHAT THIS LINE IS
+#   The one line that runs EVERY guard of the repository that can run
+#   without a database ⇒ and it declares, with a reason, every
+#   guard it does not run ⇒ so no guard of the ledger is ever
+#   forgotten and no guard is ever silently dropped.
+# ⛔ WHAT THIS LINE IS NOT: no deployment · no package · no artefact
+#   · no tag · no signature. It reads, it checks, and it stops the
+#   build when something is wrong.
+# ⭐ Every secret comes from GitHub Secrets as a reference ⇒ the value
+#   never appears in this file, in the repository, or in the log.
+#
+# ⭐⭐⭐ THE STATE OF THIS FILE (27 November 2026): the folder
+#   `.github/` is EXCLUDED from the tree that git watches
+#   (`.git/info/exclude`) ⇒ so the OWNER publishes this file and
+#   the repository does not carry it before that publish ⇒ the
+#   command is in `docs/wave8/ci/CI-GUARDS.md`.
+#   ⭐ The `guards` job runs on every push and needs NO secret.
+#   ⭐ The `tests` job waits for ONE thing only: the secret
+#   `WASL_CI_POSTGRES_PASSWORD` in the settings of the repository.
+#   ⇒ so a repository without that secret is green and honest.
+#
+# ⭐⭐⭐ WHAT WAVE 8 ADDS TO THE LINE OF WAVE 7:
+#   ① every guard of `docs/wave7/guards/GUARD-LEDGER.json` that needs
+#     no database and that runs green today is called by this line
+#     ⇒ so the line and the ledger can never drift apart;
+#   ② every guard the line does NOT run is declared below with the
+#     reason ⇒ the ledger has 71 rows and the line accounts for
+#     every one of them;
+#   ③ the proof is a test: `tests/tools/ci-guards-parity.test.ts`
+#     reads the ledger and this file ⇒ and it FAILS when a guard
+#     of the ledger is missing from this line.
+#
+# ⭐⭐⭐ THE SECRET OF THE WHOLE TASK IS ONE ONLY:
+#   `WASL_CI_POSTGRES_PASSWORD` (in the settings of the repository)
+#   ⇒ it feeds the `tests` job and NOTHING else ⇒ the
+#   `guards` job runs with no secret at all.
+# ============================================================
+
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+# ⭐ The smallest permission that does the job: read the content only.
+permissions:
+  contents: read
+
+# ⭐ A new push on the same reference cancels the run that is behind.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # ⭐ Node 22 — the version of the measured environment (v22.19.0).
+  NODE_VERSION: '22'
+  # ⭐ Playwright — the version of the measured environment (1.63.0).
+  PLAYWRIGHT_VERSION: '1.63.0'
+  # ⭐ PostgreSQL 15 — the version of the measured environment.
+  POSTGRES_IMAGE: 'postgres:15'
+  # ⭐ THE PUBLISHED LOG that holds the numbers of the last measurement.
+  #   It is a real file of the tree and it carries the four summary lines
+  #   that the comparison reads.
+  #   ⭐⭐ THE OWNER REPOINTS THIS LINE after every round that changes
+  #     the count of the tests ⇒ the count is NEVER written here.
+  BASELINE_LOG: logs/2026-11-27-wave5-npm-test.log
+
+jobs:
+  # ============================================================
+  # the guards — every guard of the ledger that needs no database
+  # ============================================================
+  guards:
+    name: the guards of the published numbers
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      # ⭐⭐ ONE output ⇒ and it is a BOOLEAN ⇒ the value of the secret
+      #   is never printed, never written, never leaves this step.
+      has_db_secret: ${{ steps.db_secret.outputs.present }}
+    steps:
+      - name: the repository
+        uses: actions/checkout@v4
+        with:
+          # ⭐⭐⭐ THE WHOLE HISTORY — not the shallow default.
+          #   `tools/completion_board.py` proves the "before" column of
+          #   the board against the baseline commit `e86b93e`
+          #   ⇒ and a shallow clone does not have that commit
+          #   ⇒ the board guard fails on a clean tree without this line.
+          fetch-depth: 0
+
+      - name: python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # ⭐⭐ The guards of wave 3 and the guards of wave 6 are TypeScript
+      #   tools ⇒ so the guards job needs Node and the dependencies
+      #   ⇒ and it still needs NO secret and NO database.
+      - name: Node ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: the dependencies
+        run: npm ci
+
+      # ⭐⭐⭐ THE SECRET LEDGER — this step runs BEFORE anything that
+      #   touches the secret ⇒ so a secret written by hand in a
+      #   workflow stops the line before it reaches the database.
+      - name: ⭐ no secret written in the workflows
+        run: python3 .github/workflows/scripts/no-secret-check.py
+
+      - name: ⭐⭐ the secret of the database (the presence only)
+        id: db_secret
+        env:
+          WASL_CI_PG_SUPERUSER_PASSWORD: ${{ secrets.WASL_CI_POSTGRES_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "${WASL_CI_PG_SUPERUSER_PASSWORD:-}" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+            echo "⭐ the secret is there ⇒ the full test job will run"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::the secret WASL_CI_POSTGRES_PASSWORD is not set ⇒ the full test job is SKIPPED (the guards above still ran)"
+          fi
+
+      # ============================================================
+      # ⭐⭐⭐ THE MANIFEST OF THE LINE — the ledger and this file
+      #   MUST account for every row of the ledger:
+      #   `tools/<file>` runs in a step of this job,
+      #   `tools/<file>` is declared as SKIP with a reason,
+      #   `tools/<file>` is declared as PENDING with a reason,
+      #   `tools/<file>` is declared as GATED when it writes and the
+      #   line runs it in the mode that writes nothing.
+      #   ⭐ The test `tests/tools/ci-guards-parity.test.ts` reads these
+      #     four lists and the ledger ⇒ and it fails when a row is
+      #     missing, when a database guard is run, or when a reason is
+      #     empty.
+      # ============================================================
+
+      # ⭐⭐⭐ THE GUARDS THAT THE LINE RUNS — every one of them stops
+      #   the line when it fails (no `continue-on-error` on any step of
+      #   this file).
+      - name: ⭐ the language guard
+        run: python3 tools/check-lang.py
+
+      - name: ⭐ the published numbers
+        run: python3 tools/published_numbers_audit.py
+
+      - name: ⭐ the count of the tests
+        run: python3 tools/test_count_audit.py --docs
+
+      - name: ⭐ the documents
+        run: python3 tools/audit_docs.py
+
+      - name: ⭐ the board of the completion
+        run: python3 tools/completion_board.py --check
+
+      - name: ⭐ the shadow numbers (the whole documentation)
+        run: python3 tools/shadow_numbers_audit.py --root .
+
+      - name: ⭐ the licences of the dependencies
+        run: node --experimental-strip-types tools/dependency-license-check.ts
+
+      - name: ⭐ the documentation of the API matches the code
+        run: node --experimental-strip-types tools/api-spec-drift.ts
+
+      - name: ⭐ the strings of the interface are in the table
+        run: node --experimental-strip-types tools/i18n-audit.ts
+
+      - name: ⭐ the statements of the SQL are bound
+        run: node --experimental-strip-types tools/sql-safety-guard.ts --root .
+
+      - name: ⭐ no secret in the tree
+        run: node --experimental-strip-types tools/secrets_scan.ts .
+
+      - name: ⭐ the keys of the interface that no page uses
+        run: node --experimental-strip-types tools/i18n-regression-guard.ts --repo .
+
+      # ⭐⭐⭐ THE GUARDS OF WAVE 6 — the defects that the project hit in
+      #   the rounds of wave 6 ⇒ every one of them stops the line too.
+      #   ⭐ Four of them read the tree with `--root .` and two of them
+      #     read it with `--repo .` ⇒ the flag is the difference between
+      #     a guard that runs and a guard that never ran.
+      - name: ⭐ the scope of the role
+        run: node --experimental-strip-types tools/role-scope-guard.ts --root .
+
+      - name: ⭐ the atomicity of the writes
+        run: node --experimental-strip-types tools/atomicity-guard.ts --root .
+
+      - name: ⭐ the exposure of the response
+        run: node --experimental-strip-types tools/response-exposure-guard.ts --root .
+
+      - name: ⭐ the ledger of the review
+        run: node --experimental-strip-types tools/review-ledger.ts --root .
+
+      - name: ⭐ the i18n of the scripts
+        run: node --experimental-strip-types tools/i18n-js-guard.ts --repo .
+
+      - name: ⭐ the language of the errors
+        run: node --experimental-strip-types tools/error-language-audit.ts --repo .
+
+      # ⭐⭐⭐ THE GUARDS OF WAVE 8 — the rows of the ledger that the line
+      #   of wave 7 never called ⇒ they are green today (measured on
+      #   the tree of the repository) ⇒ and they keep the tree green
+      #   on every push.
+      - name: ⭐ the event of the audit is inside the transaction of the write
+        run: node --experimental-strip-types tools/audit-transaction-check.ts --root .
+
+      - name: ⭐ the ceiling of the project
+        run: python3 tools/project-ceiling.py
+
+      - name: ⭐ the shared resources
+        run: python3 tools/shared_resource_audit.py
+
+      - name: ⭐ the measure of the coverage
+        run: node --experimental-strip-types tools/measure-coverage.ts
+
+      - name: ⭐ the accessibility of the interface
+        run: node --experimental-strip-types tools/wasl-a11y-audit.ts
+
+      - name: ⭐ the demo of the journey
+        run: node --experimental-strip-types tools/run-journey-demo.ts
+
+      - name: ⭐ the demo of the queue of the agent
+        run: node --experimental-strip-types tools/wasl-agent-queue-demo.ts
+
+      - name: ⭐ the demo of the inbox
+        run: node --experimental-strip-types tools/wasl-inbox-demo.ts
+
+      - name: ⭐ the bundle of the workbench
+        run: node --experimental-strip-types tools/wasl-workbench-bundle.ts
+
+      - name: ⭐ the entry of the preview of the workbench
+        run: node --experimental-strip-types tools/wasl-workbench-preview-entry.ts
+
+      - name: ⭐ the runtime of the preview of the workbench
+        run: node --experimental-strip-types tools/wasl-workbench-preview-runtime.ts
+
+      - name: ⭐ the interface of the preview of the workbench
+        run: node --experimental-strip-types tools/wasl-workbench-preview-ui.ts
+
+      # ⭐⭐ THE OPEN ITEMS — this builder is a GATE, not a builder:
+      #   it exits 1 when the analysis does not cover exactly the open set
+      #   of the board ⇒ so a board and an analysis that drift apart
+      #   stop the line before the pack is built.
+      - name: ⭐ the open items
+        env:
+          WASL_OPEN_ITEMS_OUT: ${{ runner.temp }}/open-items
+        run: python3 tools/build-open-items.py
+
+      # ⭐⭐ THE PACK OF THE DECISIONS OF THE OWNER — this builder writes
+      #   the proof that the owner signs ⇒ and it writes it OUTSIDE
+      #   the tree that git watches ⇒ so the checkout stays clean.
+      - name: ⭐ the pack of the decisions
+        env:
+          WASL_OWNER_PACK_OUT: ${{ runner.temp }}/owner-pack
+        run: python3 tools/build-owner-decision-pack.py
+
+      # ⭐⭐⭐ THE MANIFEST — the guards that WRITE the repository and
+      #   that this line runs anyway ⇒ each one of them is declared
+      #   here with the flag that keeps it from writing anything ⇒
+      #   and the test fails when a writer runs without its declaration.
+      # GATED tools/completion_board.py :: --check :: it writes the board, and --check writes nothing
+      # GATED tools/review-ledger.ts :: --root . :: it reads the tree with the root, and it writes nothing
+      # GATED tools/error-language-audit.ts :: --repo . :: it reads the tree with the repo, and it writes nothing
+      # GATED tools/build-open-items.py :: WASL_OPEN_ITEMS_OUT :: it writes outside the tree that git watches
+      # GATED tools/build-owner-decision-pack.py :: WASL_OWNER_PACK_OUT :: it writes outside the tree that git watches
+
+      # ============================================================
+      # ⭐⭐⭐ THE MANIFEST — the guards that this line does NOT run
+      #   ⇒ every one of them carries the reason of the ledger
+      #   (`docs/wave7/guards/GUARD-LEDGER.json`) ⇒ and the test
+      #   fails when a row of the ledger is missing from this list.
+      # ============================================================
+
+      # ⛔ THE GUARDS THAT NEED A LIVE DATABASE OR A LIVE SERVICE —
+      #   they are never started by this line ⇒ the measurement that
+      #   runs on the live database must not be disturbed.
+      # SKIP tools/guard-registry.ts :: database :: needs a live database or service (pg_dump)
+      # SKIP tools/retention-plan.ts :: database :: needs a live database or service (server/db)
+      # SKIP tools/wasl-d084-pictures.ts :: database :: needs a live database or service (server/db)
+      # SKIP tools/wasl-db-backup.ts :: database :: needs a live database or service (pg_dump)
+      # SKIP tools/wasl-db-restore.ts :: database :: needs a live database or service (pg_restore)
+      # SKIP tools/wasl-db-setup.ts :: database :: needs a live database or service (server/db)
+      # SKIP tools/wasl-doctor.ts :: database :: needs a live database or service (net.connect)
+      # SKIP tools/wasl-e2e-journey.ts :: database :: needs a live database or service (server/db)
+      # SKIP tools/wasl-load-test.ts :: database :: needs a live database or service (the local service)
+      # SKIP tools/wasl-metrics.ts :: database :: needs a live database or service (import('pg'))
+      # SKIP tools/wasl-ops-check.ts :: database :: needs a live database or service (net.connect)
+      # SKIP tools/wasl-round-screenshots.ts :: database :: needs a live database or service (server/db)
+      # SKIP tools/wasl-run.ts :: database :: needs a live database or service (server/db)
+      # SKIP tools/wasl-server.ts :: database :: needs a live database or service (server/db)
+      # SKIP tools/wasl-ui-browser-check.ts :: database :: needs a live database or service (a browser)
+      # SKIP tools/wasl-workbench-browser-check.ts :: database :: needs a live database or service (a browser)
+      # SKIP tools/wasl-workbench-interactive-browser-check.ts :: database :: needs a live database or service (a browser)
+
+      # ⛔ THE GUARDS THAT WRITE THE REPOSITORY — they would dirty the
+      #   checkout of the runner ⇒ so they wait for the owner.
+      # SKIP tools/apply-error-language.ts :: writes :: writes the repository
+      # SKIP tools/asset-map.ts :: writes :: writes the repository
+      # SKIP tools/atomicity-plan.ts :: writes :: writes the repository
+      # SKIP tools/build_decisions_page.py :: writes :: writes the repository
+      # SKIP tools/insert_reply_section.py :: writes :: writes the repository
+      # SKIP tools/make_legal_package.py :: writes :: writes the repository
+      # SKIP tools/make_letter_docx.py :: writes :: writes the repository
+      # SKIP tools/owner-decision-keys.ts :: writes :: writes the repository
+      # SKIP tools/wasl-cost-tracker.ts :: writes :: writes the repository
+      # SKIP tools/wasl-db-rebuild.ts :: writes :: writes the repository
+      # SKIP tools/wasl-workbench-interactive.ts :: writes :: writes the repository
+      # SKIP tools/wasl-workbench-snapshot.ts :: writes :: writes the repository
+      # SKIP tools/wave7-license-inventory.ts :: writes :: writes the repository
+
+      # ⛔ THE GUARDS THAT NEED THE NETWORK — a runner of the line has
+      #   no network that the project may trust.
+      # SKIP tools/make_handoff.py :: network :: needs the network
+      # SKIP tools/print_gpt_msg.py :: network :: needs the network
+      # SKIP tools/wasl-release-rehearse.ts :: network :: needs the network
+
+      # ⛔ THE GUARDS THAT NEED A POSITIONAL ARGUMENT — the line has no
+      #   target to give them.
+      # SKIP tools/audit_section_refs.py :: arguments :: needs a positional argument
+      # SKIP tools/wasl-db-verify.ts :: arguments :: needs a positional argument
+
+      # ============================================================
+      # ⭐⭐⭐ THE MANIFEST — the guards that the ledger marks as
+      #   runnable and that this line does NOT run today ⇒ each
+      #   one of them carries the code that it returned when it was
+      #   measured on the tree of the repository ⇒ and the OWNER
+      #   decides: to repair the tool, to repair the tree, or to accept
+      #   the state. The list is in `docs/wave8/ci/CI-GUARDS.md`.
+      # ============================================================
+      # PENDING tools/secret-vault.ts :: exit 2 :: it needs a vault outside the repository and the line holds no vault
+      # PENDING tools/oncall-table-check.ts :: exit 2 :: the table of the runbook carries no name and the item pf-31 stays "not started"
+      # PENDING tools/wasl-a11y-audit-v2.ts :: exit 1 :: it finds real defects in the pages of the tree and the owner repairs them
+      # PENDING tools/wasl-monitor-check.ts :: exit 3 :: it needs the sink of the monitor and the line has no monitor log
+      # PENDING tools/wasl-production-check.ts :: exit 1 :: it is the gate of the production environment and the line has no production profile
+
+  # ============================================================
+  # the tests — the whole published list, on a real database
+  # ============================================================
+  tests:
+    name: the tests
+    needs: guards
+    # ⭐⭐ The heavy job runs ONLY when the owner has put the secret in
+    #   the settings of the repository ⇒ so a repository without
+    #   that secret is green and honest ⇒ and one line in the
+    #   settings is enough to turn the full run on.
+    if: needs.guards.outputs.has_db_secret == 'true'
+    runs-on: ubuntu-latest
+    # ⭐ The measured run of the whole list is 751985 ms (12.5 minutes)
+    #   ⇒ the ceiling is far above it ⇒ and a run that hangs is killed.
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:${{ env.POSTGRES_IMAGE }}
+        env:
+          POSTGRES_USER: postgres
+          # ⭐⭐ THE ONLY SECRET HERE ⇒ a reference and nothing else.
+          POSTGRES_PASSWORD: ${{ secrets.WASL_CI_POSTGRES_PASSWORD }}
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: the repository
+        uses: actions/checkout@v4
+        with:
+          # ⭐⭐⭐ THE WHOLE HISTORY — not the shallow default.
+          #   `tests/core-integrity.test.ts` and `tests/slice-07.test.ts`
+          #   read the baseline commit `d1b17ae` (the guard of the core)
+          #   ⇒ and a shallow clone does not have that commit
+          #   ⇒ the test fails on a clean tree without this line.
+          fetch-depth: 0
+
+      - name: Node ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: the dependencies
+        run: npm ci
+
+      - name: ⭐ the browser of the UI drills
+        run: |
+          set -euo pipefail
+          npm install -g "playwright@${PLAYWRIGHT_VERSION}"
+          playwright install --with-deps chromium
+          # ⭐ The drills read the module and the browsers from the
+          #   environment ⇒ these two names are what they look for.
+          echo "PLAYWRIGHT_MODULE=$(npm root -g)/playwright/index.mjs" >> "$GITHUB_ENV"
+          echo "PLAYWRIGHT_BROWSERS_PATH=${HOME}/.cache/ms-playwright" >> "$GITHUB_ENV"
+
+      - name: ⭐ the superuser URL of the database
+        env:
+          WASL_CI_PG_SUPERUSER_PASSWORD: ${{ secrets.WASL_CI_POSTGRES_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${WASL_CI_PG_SUPERUSER_PASSWORD:-}" ]; then
+            echo "::error::the secret WASL_CI_POSTGRES_PASSWORD is missing"
+            exit 1
+          fi
+          ENCODED="$(python3 -c "import os,urllib.parse;print(urllib.parse.quote(os.environ['WASL_CI_PG_SUPERUSER_PASSWORD'],safe=''))")"
+          echo "::add-mask::${ENCODED}"
+          echo "::add-mask::${WASL_CI_PG_SUPERUSER_PASSWORD}"
+          echo "WASL_PG_SUPERUSER_URL=postgresql://postgres:${ENCODED}@127.0.0.1:5432/postgres" >> "$GITHUB_ENV"
+
+      - name: ⭐ the local synthetic database
+        run: npm run db:setup
+
+      # ⭐⭐⭐ THE WHOLE PUBLISHED LIST — and nothing else.
+      #   `npm test` is the list of the repository ⇒ and it is the
+      #   list that splits into the four groups ⇒ so this step never
+      #   writes a group by hand ⇒ and the count of the groups is
+      #   never written here.
+      - name: ⭐ the tests
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee "${RUNNER_TEMP}/npm-test.log"
+        env:
+          # ⭐⭐ THE DOCKER DRILL STAYS OUT ON PURPOSE.
+          #   The published baseline was measured in an environment where
+          #   no container starts ⇒ the drill reports that reason and is
+          #   skipped ⇒ and the published skip count stays one.
+          #   ⛔ Item `pf-22` (Docker / M75) is BLOCKED and out of scope
+          #   ⇒ turning the container on would change the published
+          #   numbers ⇒ it needs a new measurement and a new decision.
+          DOCKER_HOST: tcp://127.0.0.1:1
+
+      # ⭐⭐ THE BASELINE IS PROVED FIRST — a missing log or a log
+      #   without the four summary lines is a broken repository, NOT a
+      #   drift ⇒ so the line says WHICH one it is instead of showing
+      #   a comparison against nothing.
+      - name: ⭐ the published baseline is there
+        run: |
+          set -euo pipefail
+          if [ ! -f "${BASELINE_LOG}" ]; then
+            echo "::error::the published baseline is missing: ${BASELINE_LOG}"
+            exit 1
+          fi
+          for key in tests pass fail skipped; do
+            if ! grep -qE "^# ${key} [0-9]+$" "${BASELINE_LOG}"; then
+              echo "::error::the published baseline has no '# ${key} N' line: ${BASELINE_LOG}"
+              exit 1
+            fi
+          done
+          echo "⭐ the published baseline is there: ${BASELINE_LOG}"
+
+      - name: ⭐ the comparison with the published baseline
+        # ⭐ `always()` ⇒ the comparison runs even when the tests failed
+        #   ⇒ so the log shows WHAT drifted and not only that it failed.
+        if: always()
+        run: |
+          python3 .github/workflows/scripts/compare-baseline.py \
+            --live "${RUNNER_TEMP}/npm-test.log" \
+            --baseline "${BASELINE_LOG}"
+
+      - name: ⭐ the journey
+        run: npm run e2e
+        env:
+          DOCKER_HOST: tcp://127.0.0.1:1

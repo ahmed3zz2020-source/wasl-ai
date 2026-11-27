@@ -13,20 +13,20 @@
 
 | الرقم | القيمة | الأمر |
 |---|---|---|
-| صفوف السجلّ | 71 | `node --experimental-strip-types tools/guard-registry.ts --repo . --json` |
-| حرّاس لها عقد رمز خروج | 40 | `node --experimental-strip-types tools/guard-registry.ts --repo . --json` |
-| أدوات أخرى | 31 | `node --experimental-strip-types tools/guard-registry.ts --repo . --json` |
-| تحتاج قاعدة بيانات حيّة | 18 | `node --experimental-strip-types tools/guard-registry.ts --repo . --json` |
-| يشغّلها المُشغِّل بلا قاعدة بيانات | 31 | `node --experimental-strip-types tools/guard-registry.ts --repo . --json` |
+| صفوف السجلّ | 72 | `node --experimental-strip-types tools/guard-registry.ts --repo . --json` |
+| حرّاس لها عقد رمز خروج | 42 | `node --experimental-strip-types tools/guard-registry.ts --repo . --json` |
+| أدوات أخرى | 30 | `node --experimental-strip-types tools/guard-registry.ts --repo . --json` |
+| تحتاج قاعدة بيانات حيّة | 17 | `node --experimental-strip-types tools/guard-registry.ts --repo . --json` |
+| يشغّلها المُشغِّل بلا قاعدة بيانات | 32 | `node --experimental-strip-types tools/guard-registry.ts --repo . --json` |
 | متخطّى في السجلّ | 40 | `node --experimental-strip-types tools/guard-registry.ts --repo . --json` |
-| صفوف السجلّ الموجودة على القرص | 71 | `node --experimental-strip-types tools/guard-registry.ts --repo . --check` |
-| خطوات تشغّل حارساً في الخطّ | 31 | `grep -cE '^        run: .*tools/' proposed/.github/workflows/ci.yml` |
+| صفوف السجلّ الموجودة على القرص | 72 | `node --experimental-strip-types tools/guard-registry.ts --repo . --check` |
+| خطوات تشغّل حارساً في الخطّ | 32 | `grep -cE '^        run: .*tools/' proposed/.github/workflows/ci.yml` |
 | بيانات `SKIP` في الخطّ | 35 | `grep -cE '^      # SKIP ' proposed/.github/workflows/ci.yml` |
 | بيانات `PENDING` في الخطّ | 5 | `grep -cE '^      # PENDING ' proposed/.github/workflows/ci.yml` |
 | بيانات `GATED` في الخطّ | 5 | `grep -cE '^      # GATED ' proposed/.github/workflows/ci.yml` |
-| حرّاس خضراء من الـ31 القابلة للتشغيل | 26 | `node --experimental-strip-types tools/guard-registry.ts --repo . --json` متبوعاً بتشغيل كل سطر `runCommand` كما هو |
+| حرّاس خضراء من الـ32 القابلة للتشغيل | 27 | `node --experimental-strip-types tools/guard-registry.ts --repo . --json` متبوعاً بتشغيل كل سطر `runCommand` كما هو |
 
-الحساب الأخير (26 من 31) يُنتَج بالأمر التالي، وهو يقرأ السجلّ ويشغّل كل صفّ قابل للتشغيل:
+الحساب الأخير (27 من 32) يُنتَج بالأمر التالي، وهو يقرأ السجلّ ويشغّل كل صفّ قابل للتشغيل:
 
 ```
 node --experimental-strip-types tools/guard-registry.ts --repo . --json | python3 -c "
@@ -43,7 +43,7 @@ print('red',[(rc,p) for rc,p in out if rc!=0])
 "
 ```
 
-## ما الذي يشغّله الخطّ — 31 خطوة
+## ما الذي يشغّله الخطّ — 32 خطوة
 
 كل سطر في هذا الجدول مقياس على شجرة المستودع، والرقم في آخر العمود هو رمز الخروج الذي أعادته الأداة.
 
@@ -67,6 +67,7 @@ print('red',[(rc,p) for rc,p in out if rc!=0])
 | `tools/review-ledger.ts` | `node --experimental-strip-types tools/review-ledger.ts --root .` | 0 |
 | `tools/i18n-js-guard.ts` | `node --experimental-strip-types tools/i18n-js-guard.ts --repo .` | 0 |
 | `tools/error-language-audit.ts` | `node --experimental-strip-types tools/error-language-audit.ts --repo .` | 0 |
+| `tools/audit-transaction-check.ts` | `node --experimental-strip-types tools/audit-transaction-check.ts --root .` | 0 |
 | `tools/project-ceiling.py` | `python3 tools/project-ceiling.py` | 0 |
 | `tools/shared_resource_audit.py` | `python3 tools/shared_resource_audit.py` | 0 |
 | `tools/measure-coverage.ts` | `node --experimental-strip-types tools/measure-coverage.ts` | 0 |
@@ -81,22 +82,24 @@ print('red',[(rc,p) for rc,p in out if rc!=0])
 | `tools/build-open-items.py` | `python3 tools/build-open-items.py` | 0 |
 | `tools/build-owner-decision-pack.py` | `python3 tools/build-owner-decision-pack.py` | 0 |
 
-أحد عشر سطراً منها جديد في الموجة الثامنة، وهي التي لم يناديها خطّ الموجة السابعة إطلاقاً.
+اثنا عشر سطراً منها جديد في الموجة الثامنة، وهي التي لم يناديها خطّ الموجة السابعة إطلاقاً.
 الخمسة الأخيرة تكتب في المستودع، والخطّ يشغّلها بالعلم الذي يمنعها من الكتابة، وهي معروضة في بيان `GATED`.
 
 ## ما الذي لا يشغّله الخطّ — 40 صفّاً
 
 | السبب | العدد | كيف عُرفت |
 |---|---|---|
-| قاعدة بيانات حيّة أو خدمة حيّة | 18 | `tools/guard-registry.ts --json` ⇒ الحقل `needsDatabase` |
-| يكتب في المستودع | 12 | `tools/guard-registry.ts --json` ⇒ الحقل `writesRepo` |
+| قاعدة بيانات حيّة أو خدمة حيّة | 17 | `tools/guard-registry.ts --json` ⇒ الحقل `needsDatabase` |
+| يكتب في المستودع | 13 | `tools/guard-registry.ts --json` ⇒ الحقل `writesRepo` |
 | يحتاج الشبكة | 3 | `tools/guard-registry.ts --json` ⇒ الحقل `needsNetwork` |
 | يحتاج وسيطاً | 2 | `tools/guard-registry.ts --json` ⇒ الحقل `requiresArgs` |
 | ينتظر قرار المالك | 5 | قياس كل صفّ قابل للتشغيل على شجرة المستودع |
 
-الحاصل 18 + 12 + 3 + 2 + 5 = 40، وهي صفوف السجلّ المتخطّاة بالضبط.
-الثلاثة عشر الأخيرة من العمود الثاني (12 + 3 + 2 = 17) تُعلَن داخل الخطّ ببيان `SKIP` مع سببها.
+الحاصل 17 + 13 + 3 + 2 + 5 = 40، وهي صفوف السجلّ المتخطّاة بالضبط.
+الثمانية عشر الأخيرة من العمود الثاني (13 + 3 + 2 = 18) تُعلَن داخل الخطّ ببيان `SKIP` مع سببها.
 الخمسة الأخيرة تُعلَن ببيان `PENDING` مع رمز الخروج الذي أعادته الأداة.
+
+حارس إعادة بناء القاعدة (`tools/wasl-db-rebuild.ts`) صار في بيان `writes` لا في بيان `database` ⇒ لأن ختم الموجة الثامنة يجعله يرفض قبل أن يلمس القاعدة، وهو ينسخ القاعدة ويبنيها ⇒ فكتبه هو سبب التخطّي.
 
 ## الخمسة التي تنتظر قرار المالك
 
@@ -150,4 +153,4 @@ node --experimental-strip-types --test tests/tools/ci-line-parity.test.ts
 node --experimental-strip-types tools/guard-registry.ts --repo . --check
 ```
 
-وهذا ما تحتاجه الموازنة: الخطّ يشغّل 31 خطوة، والسجلّ فيه 71 صفّاً، والبيانّ في الخطّ يغطي 40 صفّاً.
+وهذا ما تحتاجه الموازنة: الخطّ يشغّل 32 خطوة، والسجلّ فيه 72 صفّاً، والبيانّ في الخطّ يغطي 40 صفّاً.

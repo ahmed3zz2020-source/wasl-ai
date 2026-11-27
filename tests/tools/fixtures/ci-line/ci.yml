@@ -211,6 +211,9 @@ jobs:
       #   of wave 7 never called ⇒ they are green today (measured on
       #   the tree of the repository) ⇒ and they keep the tree green
       #   on every push.
+      - name: ⭐ the event of the audit is inside the transaction of the write
+        run: node --experimental-strip-types tools/audit-transaction-check.ts --root .
+
       - name: ⭐ the ceiling of the project
         run: python3 tools/project-ceiling.py
 
@@ -285,7 +288,6 @@ jobs:
       # SKIP tools/retention-plan.ts :: database :: needs a live database or service (server/db)
       # SKIP tools/wasl-d084-pictures.ts :: database :: needs a live database or service (server/db)
       # SKIP tools/wasl-db-backup.ts :: database :: needs a live database or service (pg_dump)
-      # SKIP tools/wasl-db-rebuild.ts :: database :: needs a live database or service (server/db)
       # SKIP tools/wasl-db-restore.ts :: database :: needs a live database or service (pg_restore)
       # SKIP tools/wasl-db-setup.ts :: database :: needs a live database or service (server/db)
       # SKIP tools/wasl-doctor.ts :: database :: needs a live database or service (net.connect)
@@ -311,6 +313,7 @@ jobs:
       # SKIP tools/make_letter_docx.py :: writes :: writes the repository
       # SKIP tools/owner-decision-keys.ts :: writes :: writes the repository
       # SKIP tools/wasl-cost-tracker.ts :: writes :: writes the repository
+      # SKIP tools/wasl-db-rebuild.ts :: writes :: writes the repository
       # SKIP tools/wasl-workbench-interactive.ts :: writes :: writes the repository
       # SKIP tools/wasl-workbench-snapshot.ts :: writes :: writes the repository
       # SKIP tools/wave7-license-inventory.ts :: writes :: writes the repository
