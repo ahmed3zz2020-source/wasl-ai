@@ -2435,8 +2435,8 @@ paths:
       description: |
         ⭐ The export is scoped to the tenant of the session.
         ⭐ The answer carries the customers, the conversations, the
-        messages, the changes, the audit events and the retention
-        policies.
+        messages, the changes, the audit events, the log of the reads,
+        the history of the deletion requests and the retention policies.
       tags: [privacy]
       security:
         - bearerAuth: []
@@ -3539,14 +3539,15 @@ components:
 
     RetentionPolicy:
       type: object
-      required: [data_class, retention_days, on_cancel]
+      description: the policy as the server sends it — the keys are camelCase.
+      required: [dataClass, retentionDays, onCancel]
       properties:
-        data_class:
+        dataClass:
           type: string
           enum: [standard, sensitive, regulated]
-        retention_days:
+        retentionDays:
           type: integer
-        on_cancel:
+        onCancel:
           type: string
           enum: [retain, delete]
 
@@ -3591,7 +3592,7 @@ components:
     ExportBundle:
       type: object
       description: everything the company holds — the rows come from the tables of the tenant.
-      required: [tenantId, exportedAt, customers, conversations, messages, changes, auditEvents, retentionPolicies]
+      required: [tenantId, exportedAt, customers, conversations, messages, changes, auditEvents, readAuditEvents, deletionRequests, retentionPolicies]
       properties:
         tenantId:
           type: string
@@ -3620,6 +3621,18 @@ components:
             additionalProperties: true
         auditEvents:
           type: array
+          items:
+            type: object
+            additionalProperties: true
+        readAuditEvents:
+          type: array
+          description: the log of the reads — who read what.
+          items:
+            type: object
+            additionalProperties: true
+        deletionRequests:
+          type: array
+          description: the history of the deletion requests of the tenant.
           items:
             type: object
             additionalProperties: true

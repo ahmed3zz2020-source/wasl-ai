@@ -24,14 +24,36 @@ W4-4 — باني بيانات البنود غير المنجزة (العدد م
    ⭐ the board may be pointed elsewhere with `WASL_BOARD_INVENTORY`
      (a scratch board) and the output folder with `WASL_OPEN_ITEMS_OUT`.
 
+⭐ W8-4 — the decisions of the owner REACH the analysis:
+  ⭐ the tool READS the file of the keys (the one the owner signs)
+    from a path (the argument `--decisions` or the variable
+    `WASL_OWNER_DECISION_KEYS`) ⇒ and it reads the REGISTRY of the
+    keys from the contract of the wave 7
+    (`server/config/owner-decisions.ts`) ⇒ so the name of the key and
+    its type are never written by hand;
+  ⭐ every open item carries its STATE: «موقّع» or «بانتظار التوقيع»
+    ⇒ with the name of its key ⇒ and the file carries the digest of
+    its content (the signature of the owner);
+  ⭐ the file FAILS CLOSED: a missing file, a file that lacks a key,
+    a value of the wrong type, a value outside the closed set and a
+    signature that does not match the content are all REFUSED ⇒ and
+    the tool exits with the code 1 and writes NOTHING;
+  ⭐ no file ⇒ the behaviour of today: every key is not decided and
+    every item stays open;
+  ⭐⭐⭐ A SIGNED ITEM STAYS OPEN: the signature is the decision of
+    the owner ⇒ the board is never touched ⇒ the numbers of the board
+    do not change ⇒ the tool only SHOWS the state.
+
 ⛔ LOCAL ONLY: no network, no database, no test run.
 ============================================================
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -46,6 +68,18 @@ REPO = HERE.parent
 BOARD = Path(
     os.environ.get("WASL_BOARD_INVENTORY", REPO / "docs" / "completion-board.json")
 )
+# ⭐⭐⭐ W8-4: the CONTRACT of the keys of the owner (the registry of
+# ⭐⭐⭐ the wave 7) ⇒ it may be pointed elsewhere (a proof reads a
+# ⭐⭐⭐ copy) ⇒ the real contract is never touched.
+CONTRACT = Path(
+    os.environ.get(
+        "WASL_DECISION_KEYS_CONTRACT", REPO / "server" / "config" / "owner-decisions.ts"
+    )
+)
+# ⭐⭐⭐ W8-4: the FILE of the keys (the one the owner signs) ⇒ the
+# ⭐⭐⭐ name of the variable is the name of the contract itself ⇒ no
+# ⭐⭐⭐ path ⇒ the default: every key is not decided.
+DECISIONS_FILE = os.environ.get("WASL_OWNER_DECISION_KEYS", "")
 # ⭐⭐⭐ W6-1: the output folder may be pointed elsewhere (a run of
 # ⭐⭐⭐ a proof writes outside the repository) ⇒ the default is the
 # ⭐⭐⭐ same folder as before.
@@ -516,11 +550,470 @@ CATEGORY_LABEL = {
 }
 
 
+# ---------------------------------------------------------------
+# ⭐⭐⭐ W8-4 — THE DECISIONS OF THE OWNER (the file of the keys)
+# ---------------------------------------------------------------
+# ⭐⭐⭐ THE CONTRACT (the order of the rules is the order of the code):
+#   ① the REGISTRY of the keys is READ from the contract of the wave 7
+#      (`server/config/owner-decisions.ts`) ⇒ the name of the key and
+#      its type are never written here by hand;
+#   ② the FILE of the keys is read from a path (an argument or the
+#      variable `WASL_OWNER_DECISION_KEYS`) ⇒ no path ⇒ the default:
+#      every key is not decided and the behaviour is today's one;
+#   ③ the file FAILS CLOSED: a missing file, a missing key, a value of
+#      the wrong type, a value outside the closed set and a signature
+#      that does not match the content are all REFUSED;
+#   ④ a decided value needs the signature of the owner: the digest of
+#      the content must match ⇒ and the digest is computed here the
+#      way the contract computes it (one truth, two languages);
+#   ⑤ ⭐⭐⭐ A SIGNED ITEM STAYS OPEN: the signature is the decision of
+#      the owner ⇒ the board is never touched ⇒ the tool only SHOWS.
+# ---------------------------------------------------------------
+
+DECISION_KEYS_SCHEMA = "wasl.owner.decision-keys.v1"
+DECISION_VALUE_TYPES = (
+    "duration",
+    "locale",
+    "text",
+    "boolean",
+    "string",
+    "enum",
+)
+STATE_SIGNED = "موقّع"
+STATE_PENDING = "بانتظار التوقيع"
+
+USAGE = """usage:
+  build-open-items.py [--decisions <file>] [--contract <file>]
+
+  --decisions  the file of the keys of the owner (the default: the
+               variable WASL_OWNER_DECISION_KEYS · no path at all ⇒
+               every key is not decided)
+  --contract   the contract of the keys of the owner (the default:
+               server/config/owner-decisions.ts)"""
+
+
+class OwnerDecisionError(Exception):
+    """⭐⭐⭐ the refusal of the loader: it carries a code and a reason."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+# ------------------------------------------------------------ the canonical form
+
+
+def canonical_json(value: object) -> str:
+    """⭐⭐⭐ THE CANONICAL FORM of a value (the keys of an object are
+    ⭐⭐⭐ sorted) ⇒ two files that say the same thing have the same
+    ⭐⭐⭐ digest ⇒ and it is the form of the contract itself."""
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, float):
+        return str(int(value)) if value.is_integer() else repr(value)
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False)
+    if isinstance(value, list):
+        return "[" + ",".join(canonical_json(entry) for entry in value) + "]"
+    if isinstance(value, dict):
+        parts = [
+            f"{json.dumps(str(name), ensure_ascii=False)}:{canonical_json(value[name])}"
+            for name in sorted(value.keys())
+        ]
+        return "{" + ",".join(parts) + "}"
+    raise OwnerDecisionError(
+        "owner_decisions_value_type_invalid",
+        f"a value of type `{type(value).__name__}` is not a value of a key",
+    )
+
+
+def normalize_value(value: object) -> object:
+    """⭐⭐⭐ the value as the contract writes it: a whole number stays
+    ⭐⭐⭐ a whole number ⇒ so the digest of both languages agrees."""
+    if isinstance(value, bool) or value is None:
+        return value
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, dict):
+        return {name: normalize_value(entry) for name, entry in value.items()}
+    if isinstance(value, list):
+        return [normalize_value(entry) for entry in value]
+    return value
+
+
+def decisions_digest(schema: str, signed_by: str, signed_at: str, values: dict) -> str:
+    """⭐⭐⭐ THE DIGEST of the file of the keys (the signature of the
+    ⭐⭐⭐ owner) ⇒ the same form as the contract ⇒ the same bytes."""
+    rows = [f"{name}={canonical_json(values[name])}" for name in sorted(values.keys())]
+    payload = "\n".join(
+        [
+            f"schema={schema}",
+            f"signed_by={signed_by}",
+            f"signed_at={signed_at}",
+            f"values={'|'.join(rows)}",
+        ]
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+# ------------------------------------------------------------ the registry
+
+
+def _quoted_field(entry: str, name: str) -> str:
+    """⭐⭐⭐ one field of an entry of the registry (a quoted text)."""
+    match = re.search(rf"\b{name}:\s*'([^']*)'", entry)
+    return match.group(1) if match else ""
+
+
+def _constant_array(contract: str, name: str) -> list[str]:
+    """⭐⭐⭐ a constant of the contract that holds a list of texts."""
+    match = re.search(rf"export const {name}\b[^=]*=\s*\[([^\]]*)\]", contract, re.S)
+    if not match:
+        raise OwnerDecisionError(
+            "owner_decisions_contract_unreadable",
+            f"the constant `{name}` of the contract could not be read",
+        )
+    return re.findall(r"'([^']*)'", match.group(1))
+
+
+def _set_field(entry: str, name: str, contract: str) -> list[str] | None:
+    """⭐⭐⭐ the closed set of a key ⇒ either written in place or named
+    ⭐⭐⭐ by a constant of the contract ⇒ and the constant is READ."""
+    literal = re.search(rf"\b{name}:\s*\[([^\]]*)\]", entry)
+    if literal:
+        return re.findall(r"'([^']*)'", literal.group(1))
+    named = re.search(rf"\b{name}:\s*([A-Za-z_][A-Za-z0-9_]*)", entry)
+    if named:
+        return _constant_array(contract, named.group(1))
+    return None
+
+
+def read_declaration(entry: str, contract: str) -> dict | None:
+    """⭐⭐⭐ ONE declaration of the registry of the keys."""
+    identifier = _quoted_field(entry, "id")
+    if identifier == "":
+        return None
+    declaration = {
+        "id": identifier,
+        "key": _quoted_field(entry, "key"),
+        "type": _quoted_field(entry, "type"),
+        "allowed": _set_field(entry, "allowed", contract),
+        "scopes": _set_field(entry, "scopes", contract),
+        "unit": _quoted_field(entry, "unit"),
+    }
+    if declaration["key"] == "" or declaration["type"] == "":
+        raise OwnerDecisionError(
+            "owner_decisions_contract_unreadable",
+            f"the key `{identifier}` of the contract carries no name or no type",
+        )
+    if declaration["type"] not in DECISION_VALUE_TYPES:
+        raise OwnerDecisionError(
+            "owner_decisions_contract_unreadable",
+            f"the type `{declaration['type']}` of the key `{identifier}` is not a known type",
+        )
+    return declaration
+
+
+def read_contract_keys(path: Path) -> list[dict]:
+    """⭐⭐⭐ THE REGISTRY of the keys, READ from the contract of the
+    ⭐⭐⭐ wave 7 ⇒ the name of the key and its type are not written
+    ⭐⭐⭐ here by hand ⇒ and a contract that cannot be read is a
+    ⭐⭐⭐ refusal (the tool never guesses)."""
+    if not path.exists():
+        raise OwnerDecisionError(
+            "owner_decisions_contract_missing",
+            f"the contract of the keys does not exist: {path}",
+        )
+    contract = path.read_text(encoding="utf-8")
+    start = contract.find("export const DECISION_KEYS")
+    if start < 0:
+        raise OwnerDecisionError(
+            "owner_decisions_contract_unreadable",
+            "the contract carries no registry of the keys",
+        )
+    opening = contract.find("[", start)
+    closing = contract.find("\n];", opening)
+    if opening < 0 or closing < 0:
+        raise OwnerDecisionError(
+            "owner_decisions_contract_unreadable",
+            "the registry of the keys of the contract could not be found",
+        )
+    body = contract[opening + 1 : closing]
+    lines = [line for line in body.split("\n") if not line.strip().startswith("//")]
+    declarations: list[dict] = []
+    for match in re.finditer(r"\{([^{}]*)\}", "\n".join(lines), re.S):
+        declaration = read_declaration(match.group(1), contract)
+        if declaration is not None:
+            declarations.append(declaration)
+    if not declarations:
+        raise OwnerDecisionError(
+            "owner_decisions_contract_unreadable",
+            "the registry of the keys of the contract is empty",
+        )
+    return declarations
+
+
+# ------------------------------------------------------------ the validation
+
+
+def assert_decision_value(declaration: dict, value: object) -> None:
+    """⭐⭐⭐ THE CHECK OF ONE VALUE against its declared type ⇒ and it
+    ⭐⭐⭐ throws the refusal that names the reason of the refusal."""
+    if value is None:
+        return
+    kind = declaration["type"]
+    if kind == "boolean":
+        if not isinstance(value, bool):
+            raise OwnerDecisionError(
+                "owner_decisions_value_type_invalid",
+                f"the value of the key `{declaration['key']}` is not a boolean",
+            )
+        return
+    if kind in ("locale", "enum"):
+        if not isinstance(value, str):
+            raise OwnerDecisionError(
+                "owner_decisions_value_type_invalid",
+                f"the value of the key `{declaration['key']}` is not a string",
+            )
+        allowed = declaration["allowed"] or []
+        if value not in allowed:
+            raise OwnerDecisionError(
+                "owner_decisions_value_not_allowed",
+                f"the value of the key `{declaration['key']}` is outside the closed set "
+                f"({' · '.join(allowed)})",
+            )
+        return
+    if kind in ("string", "text"):
+        if not isinstance(value, str) or value.strip() == "":
+            raise OwnerDecisionError(
+                "owner_decisions_value_type_invalid",
+                f"the value of the key `{declaration['key']}` is not a text",
+            )
+        return
+    if kind == "duration":
+        if not isinstance(value, dict):
+            raise OwnerDecisionError(
+                "owner_decisions_value_type_invalid",
+                f"the value of the key `{declaration['key']}` is not a map of durations",
+            )
+        if not value:
+            raise OwnerDecisionError(
+                "owner_decisions_value_type_invalid",
+                f"the value of the key `{declaration['key']}` is empty",
+            )
+        scopes = declaration["scopes"] or []
+        unit = declaration["unit"] or "days"
+        for scope, number in value.items():
+            if scope not in scopes:
+                raise OwnerDecisionError(
+                    "owner_decisions_value_not_allowed",
+                    f"the scope `{scope}` of the key `{declaration['key']}` is outside the closed set",
+                )
+            whole = isinstance(number, (int, float)) and not isinstance(number, bool)
+            if not whole or float(number) != int(number) or number <= 0:
+                raise OwnerDecisionError(
+                    "owner_decisions_value_type_invalid",
+                    f"the duration of the scope `{scope}` of the key `{declaration['key']}` "
+                    f"is not a positive whole number of {unit}",
+                )
+        return
+    raise OwnerDecisionError(
+        "owner_decisions_type_unknown",
+        f"the type `{kind}` is not one of the known types",
+    )
+
+
+# ------------------------------------------------------------ the loader
+
+
+def load_owner_decisions(decisions_path: str, contract_path: Path) -> dict:
+    """⭐⭐⭐ READ THE FILE OF THE KEYS AND CHECK IT ⇒ and it FAILS
+    ⭐⭐⭐ CLOSED: every refusal raises ⇒ and the caller writes
+    ⭐⭐⭐ NOTHING when it raises."""
+    declarations = read_contract_keys(contract_path)
+    by_id = {declaration["id"]: declaration for declaration in declarations}
+    states = {
+        declaration["id"]: {
+            "key": declaration["key"],
+            "type": declaration["type"],
+            "decided": False,
+            "value": None,
+        }
+        for declaration in declarations
+    }
+    if decisions_path.strip() == "":
+        # ⭐⭐⭐ THE DEFAULT: every key is not decided ⇒ the behaviour
+        # ⭐⭐⭐ of today (every item open, every key waiting).
+        return {
+            "source": "default",
+            "path": "",
+            "schema": DECISION_KEYS_SCHEMA,
+            "signed": False,
+            "signed_by": "",
+            "signed_at": "",
+            "signature": "",
+            "digest": "",
+            "decided_count": 0,
+            "undecided_count": len(declarations),
+            "states": states,
+        }
+
+    path = Path(decisions_path)
+    if not path.exists():
+        raise OwnerDecisionError(
+            "owner_decisions_file_missing",
+            f"the file of the keys does not exist: {path}",
+        )
+    try:
+        parsed = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise OwnerDecisionError(
+            "owner_decisions_file_unreadable",
+            f"the file of the keys is not a JSON document: {error}",
+        ) from error
+    if not isinstance(parsed, dict):
+        raise OwnerDecisionError(
+            "owner_decisions_file_unreadable",
+            "the file of the keys is not a document of keys",
+        )
+    if parsed.get("schema") != DECISION_KEYS_SCHEMA:
+        raise OwnerDecisionError(
+            "owner_decisions_schema_invalid",
+            f"the schema of the file of the keys is not {DECISION_KEYS_SCHEMA}",
+        )
+    entries = parsed.get("keys")
+    if not isinstance(entries, list):
+        raise OwnerDecisionError(
+            "owner_decisions_file_unreadable",
+            "the file of the keys carries no list of keys",
+        )
+
+    found: dict[str, dict] = {}
+    for raw in entries:
+        if not isinstance(raw, dict):
+            raise OwnerDecisionError(
+                "owner_decisions_file_unreadable",
+                "an entry of the file of the keys is not an object",
+            )
+        identifier = raw.get("id")
+        if not isinstance(identifier, str) or identifier == "":
+            raise OwnerDecisionError(
+                "owner_decisions_file_unreadable",
+                "an entry of the file of the keys carries no identifier",
+            )
+        if identifier in found:
+            raise OwnerDecisionError(
+                "owner_decisions_key_duplicate",
+                f"the key `{identifier}` appears twice in the file of the keys",
+            )
+        found[identifier] = {"type": raw.get("type"), "value": raw.get("value")}
+
+    # ⭐⭐⭐ EVERY KEY OF THE REGISTRY MUST BE THERE (the file is whole).
+    missing = sorted(set(by_id) - set(found))
+    if missing:
+        raise OwnerDecisionError(
+            "owner_decisions_file_incomplete",
+            f"the file of the keys carries no value for: {' · '.join(missing)}",
+        )
+    unknown = sorted(set(found) - set(by_id))
+    if unknown:
+        raise OwnerDecisionError(
+            "owner_decisions_key_unknown",
+            "the file of the keys carries keys that the registry does not declare: "
+            f"{' · '.join(unknown)}",
+        )
+
+    # ⭐⭐⭐ THE TYPE OF THE FILE MUST BE THE TYPE OF THE REGISTRY.
+    values: dict[str, object] = {}
+    for identifier, declaration in by_id.items():
+        entry = found[identifier]
+        declared_type = entry["type"]
+        if declared_type is not None and declared_type != declaration["type"]:
+            raise OwnerDecisionError(
+                "owner_decisions_type_drift",
+                f"the key `{identifier}` declares the type `{declared_type}` "
+                f"and the registry declares `{declaration['type']}`",
+            )
+        value = entry["value"]
+        assert_decision_value(declaration, value)
+        if value is not None:
+            values[identifier] = normalize_value(value)
+            states[identifier]["decided"] = True
+            states[identifier]["value"] = normalize_value(value)
+
+    signed_by = parsed.get("signed_by")
+    signed_by = signed_by.strip() if isinstance(signed_by, str) else ""
+    signed_at = parsed.get("signed_at")
+    signed_at = signed_at.strip() if isinstance(signed_at, str) else ""
+    signature = parsed.get("signature")
+    signature = signature.strip() if isinstance(signature, str) else ""
+
+    # ⭐⭐⭐ A DECIDED VALUE NEEDS THE SIGNATURE OF THE OWNER.
+    digest = decisions_digest(DECISION_KEYS_SCHEMA, signed_by, signed_at, values)
+    if values:
+        if signed_by == "" or signed_at == "" or signature == "":
+            raise OwnerDecisionError(
+                "owner_decisions_signature_missing",
+                "the file of the keys carries decided values and no signature of the owner",
+            )
+        if not re.fullmatch(r"[0-9a-f]{64}", signature.lower()) or signature.lower() != digest:
+            raise OwnerDecisionError(
+                "owner_decisions_signature_invalid",
+                "the signature of the file of the keys does not match its content",
+            )
+
+    return {
+        "source": "file",
+        "path": str(path),
+        "schema": DECISION_KEYS_SCHEMA,
+        "signed": bool(values),
+        "signed_by": signed_by,
+        "signed_at": signed_at,
+        "signature": signature,
+        "digest": digest,
+        "decided_count": len(values),
+        "undecided_count": len(declarations) - len(values),
+        "states": states,
+    }
+
+
+def parse_arguments(argv: list[str]) -> tuple[str, Path]:
+    """⭐⭐⭐ THE ARGUMENTS of the run: the file of the keys and the
+    ⭐⭐⭐ contract ⇒ the argument wins over the variable."""
+    decisions = DECISIONS_FILE
+    contract = CONTRACT
+    index = 0
+    while index < len(argv):
+        argument = argv[index]
+        if argument == "--decisions":
+            index += 1
+            if index >= len(argv):
+                raise SystemExit("the argument `--decisions` needs a path")
+            decisions = argv[index]
+        elif argument == "--contract":
+            index += 1
+            if index >= len(argv):
+                raise SystemExit("the argument `--contract` needs a path")
+            contract = Path(argv[index])
+        elif argument in ("--help", "-h"):
+            print(USAGE)
+            raise SystemExit(0)
+        else:
+            raise SystemExit(f"the argument `{argument}` is not known")
+        index += 1
+    return decisions, contract
+
+
 def load_board() -> dict:
     return json.loads(BOARD.read_text(encoding="utf-8"))
 
 
 def main() -> None:
+    decisions_path, contract_path = parse_arguments(sys.argv[1:])
     board = load_board()
     items = board["items"]
     open_items = [item for item in items if item.get("done") is not True]
@@ -540,6 +1033,27 @@ def main() -> None:
             f"missing={missing_analysis} extra={extra_analysis}"
         )
         print(f"OPEN ITEMS GUARD FAILED: {message}", file=sys.stderr)
+        sys.exit(1)
+
+    # ---------------------------------------------------------------
+    # ⭐⭐⭐ W8-4: the decisions of the owner (the file of the keys)
+    # ⭐⭐⭐ ⇒ it FAILS CLOSED ⇒ and nothing is written when it fails.
+    # ---------------------------------------------------------------
+    try:
+        decisions = load_owner_decisions(decisions_path, contract_path)
+    except OwnerDecisionError as error:
+        print(
+            f"OWNER DECISIONS GUARD FAILED: {error.code} ⇒ {error}",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    undeclared = [item_id for item_id in open_ids if item_id not in decisions["states"]]
+    if undeclared:
+        print(
+            "OWNER DECISIONS GUARD FAILED: the contract declares no key for: "
+            f"{' · '.join(undeclared)}",
+            file=sys.stderr,
+        )
         sys.exit(1)
 
     # ---------------------------------------------------------------
@@ -598,6 +1112,19 @@ def main() -> None:
                 },
                 "category": analysis["category"],
                 "category_label": CATEGORY_LABEL[analysis["category"]],
+                # ⭐⭐⭐ W8-4: the state of the key of the owner (the
+                # ⭐⭐⭐ item stays open whatever the state is).
+                "owner_signature": {
+                    "key": decisions["states"][item_id]["key"],
+                    "type": decisions["states"][item_id]["type"],
+                    "state": (
+                        STATE_SIGNED
+                        if decisions["states"][item_id]["decided"]
+                        else STATE_PENDING
+                    ),
+                    "decided": decisions["states"][item_id]["decided"],
+                    "value": decisions["states"][item_id]["value"],
+                },
                 "unlocks_direct": sorted(direct.get(item_id, [])),
                 "unlocks_transitive": transitive[item_id],
                 "unlocks_transitive_count": len(transitive[item_id]),
@@ -652,6 +1179,26 @@ def main() -> None:
         },
         "by_dependency_type": dict(sorted(dependency_type_counts.items())),
         "by_decision_number": dict(sorted(decision_counts.items())),
+        # ⭐⭐⭐ W8-4: the state of the keys of the owner (the counts
+        # ⭐⭐⭐ come from the file of the keys, never from a hand count).
+        "owner_decisions": {
+            "source": decisions["source"],
+            "path": decisions["path"],
+            "schema": decisions["schema"],
+            "signed": decisions["signed"],
+            "signed_by": decisions["signed_by"],
+            "signed_at": decisions["signed_at"],
+            "signature": decisions["signature"],
+            "digest": decisions["digest"],
+            "keys": len(decisions["states"]),
+            "decided": decisions["decided_count"],
+            "undecided": decisions["undecided_count"],
+            "decided_ids": sorted(
+                identifier
+                for identifier, state in decisions["states"].items()
+                if state["decided"]
+            ),
+        },
         "decision_fanout": {key: sorted(value) for key, value in DECISION_FANOUT.items()},
         "dependency_edges": [list(edge) for edge in EDGES],
         "ci_guard_wiring": {key: sorted(value) for key, value in GUARD_WIRING.items()},
@@ -694,15 +1241,16 @@ def main() -> None:
         return text if len(text) <= limit else text[: limit - 1] + "…"
 
     table_lines = [
-        "| المعرّف | العنوان | ما ينقص بالضبط | الدليل (سطر) | أصغر خطوة تالية | يحتاج قرار المالك؟ | نوع الاعتماد |",
-        "|---|---|---|---|---|---|---|",
+        "| المعرّف | العنوان | ما ينقص بالضبط | الدليل (سطر) | أصغر خطوة تالية | يحتاج قرار المالك؟ | نوع الاعتماد | المفتاح | حالة القرار |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for record in records:
         decision_cell = "نعم" if record["needs_owner_decision"] else "لا"
         if record["needs_owner_decision"]:
             decision_cell += f" — {record['owner_decision']['number']}"
         table_lines.append(
-            "| `{id}` | {title} | {missing} | `{evidence}` | {step} | {decision} | {dep} |".format(
+            "| `{id}` | {title} | {missing} | `{evidence}` | {step} | {decision} | {dep} | "
+            "`{key}` | {state} |".format(
                 id=record["id"],
                 title=record["title"],
                 missing=short(record["missing_exactly"], 110),
@@ -710,6 +1258,8 @@ def main() -> None:
                 step=short(record["smallest_next_step"], 120),
                 decision=decision_cell,
                 dep=record["external_dependency"]["type"],
+                key=record["owner_signature"]["key"],
+                state=record["owner_signature"]["state"],
             )
         )
     (OUT_DIR / "items-table.md").write_text(
@@ -739,6 +1289,17 @@ def main() -> None:
     for entry in totals["top3_by_impact"]:
         print(f"  {entry['rank']}. {entry['id']} ⇒ {entry['unlocks_transitive_count']}"
               f" ⇒ {', '.join(entry['unlocks_transitive'])}")
+    # ⭐⭐⭐ W8-4: the state of the keys of the owner.
+    owner = totals["owner_decisions"]
+    print("=== the decisions of the owner ===")
+    print(f"  the source: {owner['source']}")
+    print(f"  the keys of the registry: {owner['keys']}")
+    print(f"  the signed: {owner['decided']}")
+    print(f"  the awaiting a signature: {owner['undecided']}")
+    if owner["source"] == "file":
+        print(f"  the signed by: {owner['signed_by']}")
+        print(f"  the signed at: {owner['signed_at']}")
+        print(f"  the digest: {owner['digest']}")
     print(f"=== written: {out}")
 
 

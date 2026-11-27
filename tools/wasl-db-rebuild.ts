@@ -17,39 +17,227 @@
 // ⛔ No secret is written to a line: the fresh passwords go to the
 //   local credentials file with the mode 0600 and nowhere else.
 // ⛔ The database holds synthetic fixtures only.
+//
+// ⭐⭐⭐ WAVE 08 (w8-6): THE SEAL OF THE REBUILD
+//   ⭐⭐⭐ ① the SECOND consent is checked INSIDE the function that
+//     drops the database ⇒ no caller can reach the DROP without it,
+//   ⭐⭐⭐ ② every refusal has its OWN exit code and its OWN message
+//     that NAMES the consent that is missing,
+//   ⭐⭐⭐ ③ the name of the database is LOCKED by a closed list ⇒ a
+//     free value of the environment never reaches the text of a
+//     statement (the guard `tools/sql-safety-guard.ts` reads the place
+//     as `locked-identifier`),
+//   ⭐⭐⭐ ④ the modules of the server are loaded WHEN they are needed
+//     ⇒ the consent is proved without a server and without a
+//     database (`tests/tools/db-rebuild-seal.test.ts`).
+// ⭐ usage: db:rebuild --yes --allow-live
 // ============================================================
-
-// ⭐⭐⭐ W5-2 (PROPOSED — this file belongs to another owner):
-//   the name of the database reaches the text of the statement ⇒ ⇒ it
-//   must be a LOCKED name ⇒ ⇒ the value that comes from the
-//   environment is refused when it is not the name of a database ⇒ ⇒
-//   the guard of `tools/sql-safety-guard.ts` then reads this place as
-//   `locked-identifier` and NOT as `UNSAFE`.
-//   The same helper already exists in `tools/wasl-db-restore.ts`.
-// ============================================================
-
-/** ⭐⭐⭐ W5-2 (PROPOSED): the name of the database is a LOCKED name.
- * ⭐⭐ The name comes from the environment ⇒ ⇒ the code refuses it
- * ⭐⭐ when it is not the name of a database ⇒ ⇒ the name can never
- * ⭐⭐ break the quotes of the statement and become SQL.
- */
-function quoteIdent(value: string): string {
-  if (!/^[a-z_][a-z0-9_]*$/.test(value)) throw new Error('database_name_invalid');
-  return `"${value}"`;
-}
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { loadConfig } from '../server/config.ts';
-import { createPool, ADMIN_STATEMENT_TIMEOUT_MS } from '../server/db/pool.ts';
-import { ensureDatabase, runMigrations, seedDatabase } from '../server/db/setup.ts';
-import {
-  ALLOW_LIVE_FLAG,
-  assertNoSecretInText,
-  redactSecrets,
-} from '../server/backup/safety.ts';
+// ------------------------------------------------------------ the seal
+
+/** ⭐⭐⭐ The FIRST consent: the operator accepts the deletion. */
+export const REBUILD_YES_FLAG = '--yes';
+
+/** ⭐⭐⭐ The SECOND consent: the operator accepts the deletion of the live database. */
+export const REBUILD_ALLOW_LIVE_FLAG = '--allow-live';
+
+/** ⭐ The flag that asks the tool for its usage. */
+export const REBUILD_HELP_FLAG = '--help';
+
+/** ⭐⭐⭐ THE EXIT CODES OF THE TOOL (a code is a contract). */
+export const REBUILD_EXIT_CODES = Object.freeze({
+  /** ⭐ The rebuild finished. */
+  ok: 0,
+  /** ⭐ The rebuild failed for a reason that is not a refusal. */
+  failed: 1,
+  /** ⭐ The FIRST consent is missing: `--yes`. */
+  missingFirstConsent: 2,
+  /** ⭐⭐⭐ The SECOND consent is missing: `--allow-live`. */
+  missingSecondConsent: 3,
+  /** ⭐ The command line holds a flag that the tool does not know. */
+  unknownFlag: 4,
+  /** ⭐ The name of the database is not in the closed list. */
+  databaseNameNotAllowed: 5,
+});
+
+/** ⭐⭐⭐ THE CODES OF THE REFUSALS (a code never carries a secret). */
+export const REBUILD_CODES = Object.freeze({
+  /** ⭐ The first consent is missing. */
+  needsYes: 'rebuild_needs_the_flag_yes',
+  /** ⭐⭐⭐ The second consent is missing. */
+  needsAllowLive: 'rebuild_needs_the_flag_allow_live',
+  /** ⭐ The command line holds a flag that the tool does not know. */
+  unknownFlag: 'rebuild_unknown_flag',
+  /** ⭐ The name of the database is not in the closed list. */
+  databaseNameNotAllowed: 'rebuild_database_name_not_allowed',
+});
+
+/**
+ * ⭐⭐⭐ THE CLOSED LIST of the databases that this tool may drop.
+ * ⛔ It is CLOSED: a name that is not here is refused ⇒ a free value
+ *   of the environment never reaches the text of a statement.
+ * ⭐ The two names are the ones that the project declares for itself:
+ *   `wasl_local` (the default of the application) and
+ *   `wasl_backup_scratch` (the independent name of the drills).
+ * ⭐⭐⭐ ADDING A NAME IS THE DECISION OF THE OWNER: the name of a
+ *   database of a deployment is not a value of the code.
+ */
+export const REBUILD_ALLOWED_DATABASES: readonly string[] = Object.freeze([
+  'wasl_local',
+  'wasl_backup_scratch',
+]);
+
+/** ⭐⭐⭐ THE USAGE OF THE TOOL (the operator reads it when it refuses). */
+export const REBUILD_USAGE = [
+  'usage: db:rebuild --yes --allow-live',
+  `  ${REBUILD_YES_FLAG}        the first consent: the operator accepts the deletion`,
+  `  ${REBUILD_ALLOW_LIVE_FLAG}  the second consent: the operator accepts the deletion of the live database`,
+].join('\n');
+
+/** ⭐⭐⭐ THE ERROR OF THE REBUILD: it carries a code, never a secret. */
+export class RebuildRefusalError extends Error {
+  /** ⭐⭐⭐ The code of the refusal (the caller reads it, not the text). */
+  readonly code: string;
+
+  constructor(code: string, detail?: string) {
+    super(detail === undefined ? code : `${code}:${detail}`);
+    this.name = 'RebuildRefusalError';
+    this.code = code;
+  }
+}
+
+// ------------------------------------------------------------ the consent
+
+/**
+ * ⭐⭐⭐ THE CONSENT OF THE REBUILD (the rule of the seal).
+ * ⛔ The rebuild drops the database of the application ⇒ it needs the
+ *   FIRST consent (`--yes`) AND the SECOND consent (`--allow-live`).
+ * ⛔ The refusal is a THROWN ERROR with a code: it cannot be missed and
+ *   it cannot be mistaken for a success.
+ * ⛔ The check happens BEFORE anything is touched ⇒ no deletion, no
+ *   connection and no file when the consent is missing.
+ */
+export function assertRebuildAllowed(options: {
+  readonly yes: boolean;
+  readonly allowLive: boolean;
+}): void {
+  if (!options.yes) throw new RebuildRefusalError(REBUILD_CODES.needsYes);
+  if (!options.allowLive) throw new RebuildRefusalError(REBUILD_CODES.needsAllowLive);
+}
+
+/**
+ * ⭐⭐⭐ THE LOCK OF THE NAME OF THE DATABASE (the third rule of the seal).
+ * ⛔ A name that is not an identifier is refused.
+ * ⛔ A name that is not in the CLOSED LIST is refused ⇒ the value
+ *   that comes from the environment (`WASL_PG_DATABASE`) never reaches
+ *   the text of a statement unless the owner declared it.
+ * ⭐ The same shape as the closed list of `server/role-scope.ts`: a
+ *   list that the code declares, a check that runs BEFORE the value is
+ *   used, and an error that carries a code.
+ */
+export function assertRebuildDatabaseAllowed(name: string): string {
+  if (!/^[a-z_][a-z0-9_]*$/.test(name)) {
+    throw new RebuildRefusalError(REBUILD_CODES.databaseNameNotAllowed, name);
+  }
+  if (!REBUILD_ALLOWED_DATABASES.includes(name)) {
+    throw new RebuildRefusalError(REBUILD_CODES.databaseNameNotAllowed, name);
+  }
+  return name;
+}
+
+/**
+ * ⭐⭐⭐ THE NAME OF THE DATABASE AS TEXT OF A STATEMENT — LOCKED.
+ * ⛔ A name that is not an identifier is refused.
+ * ⛔ A name that is not in the closed list is refused.
+ * ⭐⭐⭐ The guard `tools/sql-safety-guard.ts` reads this place as
+ *   `locked-identifier` (and NOT as `UNSAFE`) for the same reason.
+ */
+export function quoteIdent(value: string): string {
+  if (!/^[a-z_][a-z0-9_]*$/.test(value)) throw new Error('database_name_invalid');
+  if (!REBUILD_ALLOWED_DATABASES.includes(value)) {
+    throw new RebuildRefusalError(REBUILD_CODES.databaseNameNotAllowed, value);
+  }
+  return `"${value}"`;
+}
+
+// ------------------------------------------------------------ the command line
+
+/** ⭐ The options of the command line of the rebuild. */
+export interface RebuildCliOptions {
+  /** ⭐ The operator passed `--yes`. */
+  readonly yes: boolean;
+  /** ⭐ The operator passed `--allow-live`. */
+  readonly allowLive: boolean;
+  /** ⭐ The operator asked for the usage. */
+  readonly help: boolean;
+  /** ⭐ The flags that the tool does not know (a typo is never ignored). */
+  readonly unknownFlags: readonly string[];
+}
+
+/**
+ * ⭐⭐ Read the command line of the rebuild.
+ * ⭐ A flag that is not known is REPORTED, never ignored: a typo in
+ *   `--allow-live` must not turn into a silent refusal.
+ */
+export function parseRebuildCli(argv: readonly string[]): RebuildCliOptions {
+  let yes = false;
+  let allowLive = false;
+  let help = false;
+  const unknownFlags: string[] = [];
+  for (const argument of argv) {
+    if (argument === REBUILD_YES_FLAG) {
+      yes = true;
+      continue;
+    }
+    if (argument === REBUILD_ALLOW_LIVE_FLAG) {
+      allowLive = true;
+      continue;
+    }
+    if (argument === REBUILD_HELP_FLAG || argument === '-h') {
+      help = true;
+      continue;
+    }
+    unknownFlags.push(argument);
+  }
+  return { yes, allowLive, help, unknownFlags };
+}
+
+/** ⭐⭐⭐ THE EXIT CODE OF A FAILURE (the code of the refusal decides). */
+export function rebuildExitCodeOf(error: unknown): number {
+  if (error instanceof RebuildRefusalError) {
+    if (error.code === REBUILD_CODES.needsYes) return REBUILD_EXIT_CODES.missingFirstConsent;
+    if (error.code === REBUILD_CODES.needsAllowLive) return REBUILD_EXIT_CODES.missingSecondConsent;
+    if (error.code === REBUILD_CODES.unknownFlag) return REBUILD_EXIT_CODES.unknownFlag;
+    if (error.code === REBUILD_CODES.databaseNameNotAllowed) {
+      return REBUILD_EXIT_CODES.databaseNameNotAllowed;
+    }
+  }
+  return REBUILD_EXIT_CODES.failed;
+}
+
+/** ⭐⭐⭐ THE LINE THAT NAMES THE CONSENT THAT IS MISSING. */
+export function rebuildHintOf(error: unknown): string | null {
+  if (!(error instanceof RebuildRefusalError)) return null;
+  if (error.code === REBUILD_CODES.needsYes) {
+    return `the rebuild deletes the local database - it needs ${REBUILD_YES_FLAG}`;
+  }
+  if (error.code === REBUILD_CODES.needsAllowLive) {
+    return `the rebuild drops the live database - it needs ${REBUILD_ALLOW_LIVE_FLAG}`;
+  }
+  if (error.code === REBUILD_CODES.unknownFlag) {
+    return `the flags of the rebuild are ${REBUILD_YES_FLAG} and ${REBUILD_ALLOW_LIVE_FLAG}`;
+  }
+  if (error.code === REBUILD_CODES.databaseNameNotAllowed) {
+    return `the name of the database must be in the closed list (${REBUILD_ALLOWED_DATABASES.join(', ')})`;
+  }
+  return null;
+}
+
+// ------------------------------------------------------------ the rebuild
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -59,22 +247,32 @@ export interface RebuildReport {
 }
 
 /**
- * ⭐⭐⭐ THE CONSENT OF THE REBUILD (WAVE 05, rule ①).
- * ⛔ The rebuild drops the database of the application, so it needs
- *   the flag `--allow-live` next to the `--yes`.
- * ⛔ The refusal is a THROWN ERROR: the database is never dropped.
+ * ⭐⭐⭐ THE REBUILD (the rule of the seal).
+ * ⛔ The consent is checked INSIDE this function ⇒ a caller that
+ *   forgets it cannot reach the DROP: the refusal happens before the
+ *   first connection.
+ * ⛔ The name of the database is checked before the first connection
+ *   too ⇒ nothing is touched when the name is not in the closed list.
  */
-export function assertRebuildAllowed(options: {
+export async function rebuildDatabase(options: {
   readonly yes: boolean;
   readonly allowLive: boolean;
-}): void {
-  if (!options.yes) throw new Error('rebuild_needs_the_flag_yes');
-  if (!options.allowLive) throw new Error(`rebuild_needs_the_flag_allow_live:${ALLOW_LIVE_FLAG}`);
-}
-
-/** ⭐ Drop the local database and build it again from zero. */
-export async function rebuildDatabase(root: string = ROOT): Promise<RebuildReport> {
+  readonly root?: string;
+}): Promise<RebuildReport> {
+  // ⭐⭐⭐ WAVE 08 (w8-6): the consent is checked FIRST, inside the
+  //   function that drops the database.
+  assertRebuildAllowed(options);
+  const root = options.root ?? ROOT;
+  // ⭐⭐⭐ WAVE 08 (w8-6): the modules of the server are loaded WHEN
+  //   they are needed ⇒ the seal can be proved without a server and
+  //   without a database.
+  const { loadConfig } = await import('../server/config.ts');
+  const { createPool, ADMIN_STATEMENT_TIMEOUT_MS } = await import('../server/db/pool.ts');
+  const { ensureDatabase, runMigrations, seedDatabase } = await import('../server/db/setup.ts');
   const config = loadConfig(process.env, root, { requirePassword: false });
+  // ⭐⭐⭐ WAVE 08 (w8-6): the name of the database is LOCKED before a
+  //   single connection is opened.
+  const databaseName = assertRebuildDatabaseAllowed(config.databaseName);
   const superuserUrl =
     process.env['WASL_PG_SUPERUSER_URL'] ?? 'postgresql://postgres@127.0.0.1:5432/postgres';
   const appPassword = crypto.randomBytes(18).toString('base64url');
@@ -88,10 +286,10 @@ export async function rebuildDatabase(root: string = ROOT): Promise<RebuildRepor
     await admin.query(
       `select pg_terminate_backend(pid) from pg_stat_activity
         where datname = $1 and pid <> pg_backend_pid()`,
-      [config.databaseName],
+      [databaseName],
     );
     await admin.query(`drop database if exists ${quoteIdent(config.databaseName)} with (force)`);
-    steps.push(`database ${config.databaseName} dropped`);
+    steps.push(`database ${databaseName} dropped`);
   } finally {
     await admin.end();
   }
@@ -99,7 +297,7 @@ export async function rebuildDatabase(root: string = ROOT): Promise<RebuildRepor
   steps.push(
     ...(await ensureDatabase({
       superuserUrl,
-      databaseName: config.databaseName,
+      databaseName,
       host: '127.0.0.1',
       port: Number(process.env['WASL_PG_PORT'] ?? '5432'),
       appPassword,
@@ -110,7 +308,7 @@ export async function rebuildDatabase(root: string = ROOT): Promise<RebuildRepor
 
   const ownerUrl = `postgresql://wasl_owner:${encodeURIComponent(ownerPassword)}@127.0.0.1:${
     process.env['WASL_PG_PORT'] ?? '5432'
-  }/${config.databaseName}`;
+  }/${databaseName}`;
   const ownerPool = createPool(ownerUrl, 2, { statementTimeoutMs: ADMIN_STATEMENT_TIMEOUT_MS });
   try {
     steps.push(...(await runMigrations(ownerPool)));
@@ -128,7 +326,7 @@ export async function rebuildDatabase(root: string = ROOT): Promise<RebuildRepor
       {
         host: '127.0.0.1',
         port: Number(process.env['WASL_PG_PORT'] ?? '5432'),
-        database: config.databaseName,
+        database: databaseName,
         app_password: appPassword,
         owner_password: ownerPassword,
         generated_at: new Date().toISOString(),
@@ -139,32 +337,61 @@ export async function rebuildDatabase(root: string = ROOT): Promise<RebuildRepor
     { mode: 0o600 },
   );
   steps.push('credentials written to .local/pg-credentials.json');
-  return { steps, databaseName: config.databaseName };
+  return { steps, databaseName };
+}
+
+// ------------------------------------------------------------ the command
+
+/**
+ * ⭐⭐⭐ THE TEXT OF A FAILURE (fail closed).
+ * ⭐ The module of the safety redacts the secrets of the text.
+ * ⛔ When that module is not here, ONLY the code of the refusal is
+ *   printed ⇒ a secret can never reach the terminal.
+ */
+function safeTextOf(error: unknown, redact: ((text: string) => string) | null): string {
+  const message = error instanceof Error ? error.message : String(error);
+  if (redact !== null) return redact(message);
+  if (error instanceof RebuildRefusalError) return error.code;
+  return 'rebuild_failed';
 }
 
 if (import.meta.filename === process.argv[1]) {
-  const args = process.argv.slice(2);
-  const yes = args.includes('--yes');
-  const allowLive = args.includes(ALLOW_LIVE_FLAG);
-  try {
-    // ⭐⭐ WAVE 05: the consent is checked BEFORE the database is
-    //   touched: a refusal never drops anything.
-    assertRebuildAllowed({ yes, allowLive });
-    const report = await rebuildDatabase();
-    const text = report.steps.map((step) => `- ${step}`).join('\n');
-    // ⭐⭐ WAVE 05 (rule ④): the guard proves that no secret is in the
-    //   lines before they reach the terminal.
-    assertNoSecretInText(text, [
-      process.env['WASL_PG_PASSWORD'],
-      process.env['WASL_PG_OWNER_PASSWORD'],
-    ]);
-    process.stdout.write(`${text}\n`);
-  } catch (error) {
-    const message = redactSecrets((error as Error).message);
-    process.stderr.write(`rebuild failed: ${message}\n`);
-    if (message.startsWith('rebuild_needs_the_flag_allow_live')) {
-      process.stderr.write('the rebuild drops the live database - it needs --allow-live\n');
+  const cli = parseRebuildCli(process.argv.slice(2));
+  if (cli.help) {
+    process.stdout.write(`${REBUILD_USAGE}\n`);
+    process.exitCode = REBUILD_EXIT_CODES.ok;
+  } else if (cli.unknownFlags.length > 0) {
+    process.stderr.write(`rebuild failed: ${REBUILD_CODES.unknownFlag}:${cli.unknownFlags.join(',')}\n`);
+    process.stderr.write(`${REBUILD_USAGE}\n`);
+    process.exitCode = REBUILD_EXIT_CODES.unknownFlag;
+  } else {
+    try {
+      // ⭐⭐⭐ WAVE 08 (w8-6): the consent is checked BEFORE the
+      //   database is touched: a refusal never drops anything.
+      assertRebuildAllowed(cli);
+      const report = await rebuildDatabase({ yes: cli.yes, allowLive: cli.allowLive });
+      const text = report.steps.map((step) => `- ${step}`).join('\n');
+      // ⭐⭐ WAVE 05 (rule ④): the guard proves that no secret is in the
+      //   lines before they reach the terminal.
+      const { assertNoSecretInText } = await import('../server/backup/safety.ts');
+      assertNoSecretInText(text, [
+        process.env['WASL_PG_PASSWORD'],
+        process.env['WASL_PG_OWNER_PASSWORD'],
+      ]);
+      process.stdout.write(`${text}\n`);
+      process.exitCode = REBUILD_EXIT_CODES.ok;
+    } catch (error) {
+      let redact: ((text: string) => string) | null = null;
+      try {
+        const safety = await import('../server/backup/safety.ts');
+        redact = safety.redactSecrets;
+      } catch {
+        redact = null;
+      }
+      process.stderr.write(`rebuild failed: ${safeTextOf(error, redact)}\n`);
+      const hint = rebuildHintOf(error);
+      if (hint !== null) process.stderr.write(`${hint}\n`);
+      process.exitCode = rebuildExitCodeOf(error);
     }
-    process.exitCode = 1;
   }
 }

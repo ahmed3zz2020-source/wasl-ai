@@ -26,6 +26,26 @@ W6-1 — باقة قرارات المالك (باقة واحدة يوقّع عل
    - `WASL_BOARD_INVENTORY` ⇒ the board of the run (a scratch board).
    - `WASL_OWNER_PACK_OUT` ⇒ the folder of the three files.
    - `WASL_OPEN_ITEMS_TOOL` ⇒ the analysis tool that is read.
+   - `WASL_OWNER_DECISION_KEYS` ⇒ the file of the keys of the owner.
+   - `WASL_DECISION_KEYS_CONTRACT` ⇒ the contract of the keys.
+
+⭐ W8-4 — the decisions of the owner REACH the pack:
+  ⭐ the tool READS the file of the keys (the one the owner signs) from
+    a path (the argument `--decisions` or the variable
+    `WASL_OWNER_DECISION_KEYS`) ⇒ and the REGISTRY of the keys from the
+    contract of the wave 7 ⇒ so the name of the key and its type are
+    never written by hand;
+  ⭐ every open item carries its STATE: «موقّع» or «بانتظار التوقيع»
+    ⇒ with the name of its key ⇒ and the file carries the digest of
+    its content (the signature of the owner);
+  ⭐ the file FAILS CLOSED: a missing file, a missing key, a value of
+    the wrong type and a signature that does not match the content are
+    all REFUSED ⇒ and the tool exits with the code 1 and writes
+    NOTHING;
+  ⭐ no file ⇒ the behaviour of today: every item stays open;
+  ⭐⭐⭐ A SIGNED ITEM STAYS OPEN: the signature is the decision of the
+    owner ⇒ the board is never touched ⇒ the numbers of the board do
+    not change ⇒ the pack only SHOWS the state.
 
 ⛔ LOCAL ONLY: no network, no database, no test run.
 ============================================================
@@ -56,6 +76,31 @@ ANALYSIS_TOOL = Path(
 OUT_DIR = Path(
     os.environ.get("WASL_OWNER_PACK_OUT", ROOT / "docs" / "wave6" / "owner-decision-pack")
 )
+# ⭐⭐⭐ W8-4: the CONTRACT of the keys of the owner (the registry of
+# ⭐⭐⭐ the wave 7) ⇒ it may be pointed elsewhere (a proof reads a
+# ⭐⭐⭐ copy) ⇒ the real contract is never touched.
+CONTRACT = Path(
+    os.environ.get(
+        "WASL_DECISION_KEYS_CONTRACT", ROOT / "server" / "config" / "owner-decisions.ts"
+    )
+)
+# ⭐⭐⭐ W8-4: the FILE of the keys (the one the owner signs) ⇒ the
+# ⭐⭐⭐ name of the variable is the name of the contract itself ⇒ no
+# ⭐⭐⭐ path ⇒ the default: every key is not decided.
+DECISIONS_FILE = os.environ.get("WASL_OWNER_DECISION_KEYS", "")
+
+# ⭐⭐⭐ W8-4: the states of a key of the owner.
+STATE_SIGNED = "موقّع"
+STATE_PENDING = "بانتظار التوقيع"
+
+USAGE = """usage:
+  build-owner-decision-pack.py [--decisions <file>] [--contract <file>]
+
+  --decisions  the file of the keys of the owner (the default: the
+               variable WASL_OWNER_DECISION_KEYS · no path at all ⇒
+               every key is not decided)
+  --contract   the contract of the keys of the owner (the default:
+               server/config/owner-decisions.ts)"""
 
 SCHEMA_VERSION = "1.0.0"
 
@@ -99,6 +144,88 @@ def load_analysis_tool(path: Path) -> ModuleType:
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def parse_arguments(argv: list[str]) -> tuple[str, Path]:
+    """⭐⭐⭐ THE ARGUMENTS of the run: the file of the keys and the
+    ⭐⭐⭐ contract ⇒ the argument wins over the variable."""
+    decisions = DECISIONS_FILE
+    contract = CONTRACT
+    index = 0
+    while index < len(argv):
+        argument = argv[index]
+        if argument == "--decisions":
+            index += 1
+            if index >= len(argv):
+                raise SystemExit("the argument `--decisions` needs a path")
+            decisions = argv[index]
+        elif argument == "--contract":
+            index += 1
+            if index >= len(argv):
+                raise SystemExit("the argument `--contract` needs a path")
+            contract = Path(argv[index])
+        elif argument in ("--help", "-h"):
+            print(USAGE)
+            raise SystemExit(0)
+        else:
+            raise SystemExit(f"the argument `{argument}` is not known")
+        index += 1
+    return decisions, contract
+
+
+def load_decisions(
+    analysis: ModuleType, decisions_path: str, contract_path: Path
+) -> dict:
+    """⭐⭐⭐ THE DECISIONS of the owner, read through the contract of
+    ⭐⭐⭐ the analysis tool (one truth of the loader) ⇒ and a refusal
+    ⭐⭐⭐ stops the tool BEFORE it writes anything."""
+    loader = getattr(analysis, "load_owner_decisions", None)
+    if loader is None:
+        print(
+            "OWNER DECISIONS GUARD FAILED: the analysis tool carries no loader of the keys",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    try:
+        return loader(decisions_path, contract_path)
+    except Exception as error:  # ⭐⭐⭐ the refusal of the loader
+        code = getattr(error, "code", "owner_decisions_refused")
+        print(f"OWNER DECISIONS GUARD FAILED: {code} ⇒ {error}", file=sys.stderr)
+        sys.exit(1)
+
+
+def attach_owner_states(records: list[dict], decisions: dict) -> None:
+    """⭐⭐⭐ THE STATE of the key of every open item ⇒ «موقّع» or
+    ⭐⭐⭐ «بانتظار التوقيع» ⇒ and the item STAYS OPEN: the signature
+    ⭐⭐⭐ is the decision of the owner and the board is never touched."""
+    for record in records:
+        state = decisions["states"].get(record["id"])
+        if state is None:
+            print(
+                "OWNER DECISIONS GUARD FAILED: the contract declares no key for: "
+                f"{record['id']}",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        record["owner_decision_key"] = state["key"]
+        record["owner_decision_type"] = state["type"]
+        record["owner_decision_state"] = (
+            STATE_SIGNED if state["decided"] else STATE_PENDING
+        )
+        record["owner_decision_decided"] = state["decided"]
+        record["owner_decision_value"] = state["value"]
+
+
+def value_cell(value: object) -> str:
+    """⭐⭐⭐ one cell of the value of a key (a map of durations is
+    ⭐⭐⭐ written as a list of «scope: days»)."""
+    if value is None:
+        return "—"
+    if isinstance(value, bool):
+        return "نعم" if value else "لا"
+    if isinstance(value, dict):
+        return " · ".join(f"{name}: {entry}" for name, entry in value.items())
+    return str(value)
 
 
 def cell(text: str) -> str:
@@ -293,14 +420,14 @@ def render_pack(records: list[dict], totals: dict) -> str:
     lines.append("")
     lines.append(
         "| المعرّف | العنوان | ما الناقص بالضبط | أصغر خطوة | القرار المطلوب | "
-        "الاعتماد الخارجي | توقيع المالك | رقم القرار |"
+        "الاعتماد الخارجي | توقيع المالك | رقم القرار | حالة القرار |"
     )
-    lines.append("|---|---|---|---|---|---|---|---|")
+    lines.append("|---|---|---|---|---|---|---|---|---|")
     for record in records:
         signature_cell = "نعم" if record["needs_owner_signature"] else "لا"
         lines.append(
             "| `{id}` | {title} | {missing} | {step} | {decision} | {dependency} | "
-            "{signature} | {number} |".format(
+            "{signature} | {number} | {state} |".format(
                 id=cell(record["id"]),
                 title=cell(record["title"]),
                 missing=cell(record["missing_exactly"]),
@@ -309,6 +436,7 @@ def render_pack(records: list[dict], totals: dict) -> str:
                 dependency=cell(record["external_dependency"]["type"]),
                 signature=signature_cell,
                 number=cell(record["decision_number"]),
+                state=cell(record["owner_decision_state"]),
             )
         )
     lines.append("")
@@ -395,7 +523,71 @@ def render_pack(records: list[dict], totals: dict) -> str:
         head = record["evidence"][0] if record["evidence"] else "—"
         lines.append(f"- `{record['id']}` ⇒ {cell(head)}")
     lines.append("")
+    lines.extend(render_owner_section(records, totals))
     return collapse_arrows("\n".join(lines))
+
+
+def render_owner_section(records: list[dict], totals: dict) -> list[str]:
+    """⭐⭐⭐ THE SECTION of the state of the keys of the owner ⇒ and it
+    ⭐⭐⭐ says the rule in its first line: a signed item STAYS OPEN in
+    ⭐⭐⭐ the board ⇒ the signature is the decision of the owner and the
+    ⭐⭐⭐ structure closes nothing."""
+    owner = totals["owner_decisions"]
+    lines: list[str] = []
+    lines.append("## ٧. ⭐⭐⭐ حالة قرارات المالك (مفاتيح البنود المفتوحة)")
+    lines.append("")
+    lines.append(
+        "> ⭐⭐⭐ **القاعدة**: ⭐ البند الموقّع **يبقى مفتوحاً في اللوحة** ⇒ "
+        "التوقيع قرار المالك ⇒ والبنية لا تُغلق بنداً ولا تُعدّل الأرقام المنشورة ⇒ "
+        "فلا يتغيّر عدد البنود المفتوحة ولا نسبة اللوحة."
+    )
+    lines.append("")
+    lines.append(
+        "> ⭐ **مصدر الحالة**: ⭐ ملف المفاتيح الذي يوقّعه المالك ⇒ "
+        "واسم المفتاح ونوعه من سجل المفاتيح (الموجة السابعة) ⇒ فلا اسم ولا نوع "
+        "مكتوب بخط اليد."
+    )
+    lines.append("")
+    lines.append("| البيان | القيمة |")
+    lines.append("|---|---|")
+    lines.append(f"| مصدر الحالة | {cell(owner['source'])} |")
+    if owner["source"] == "file":
+        lines.append(f"| مسار الملف | `{cell(owner['path'])}` |")
+        lines.append(f"| موقّع بواسطة | {cell(owner['signed_by'])} |")
+        lines.append(f"| وقت التوقيع | {cell(owner['signed_at'])} |")
+        lines.append(f"| بصمة الملف | `{cell(owner['digest'])}` |")
+    lines.append(f"| مفاتيح السجل | {owner['keys']} |")
+    lines.append(f"| بنود موقّعة | {owner['decided']} |")
+    lines.append(f"| بنود بانتظار التوقيع | {owner['undecided']} |")
+    lines.append("")
+    signed = [record for record in records if record["owner_decision_decided"]]
+    if signed:
+        lines.append("### ⭐⭐⭐ البنود الموقّعة (وقيمها)")
+        lines.append("")
+        lines.append("| المعرّف | المفتاح | نوع القيمة | القيمة الموقّعة |")
+        lines.append("|---|---|---|---|")
+        for record in signed:
+            lines.append(
+                "| `{id}` | `{key}` | `{type}` | {value} |".format(
+                    id=cell(record["id"]),
+                    key=cell(record["owner_decision_key"]),
+                    type=cell(record["owner_decision_type"]),
+                    value=cell(value_cell(record["owner_decision_value"])),
+                )
+            )
+        lines.append("")
+    else:
+        lines.append("### ⭐⭐⭐ البنود الموقّعة")
+        lines.append("")
+        lines.append("- ⭐ لا بند موقّع بعد ⇒ كل البنود المفتوحة بانتظار التوقيع.")
+        lines.append("")
+    pending = [record["id"] for record in records if not record["owner_decision_decided"]]
+    lines.append(
+        "- ⭐ بنود بانتظار التوقيع: "
+        + (" · ".join(pending) if pending else "لا شيء")
+    )
+    lines.append("")
+    return lines
 
 
 def render_signature_sheet(records: list[dict], totals: dict) -> str:
@@ -419,6 +611,10 @@ def render_signature_sheet(records: list[dict], totals: dict) -> str:
         "> ⭐ **القاعدة**: ⭐ التوقيع هنا لا يرفع الجاهزية الرسمية ولا يغيّر التقدير "
         "المعتمد ⇒ ونفس قاعدة `docs/OWNER-DECISIONS-WAVE2.md`."
     )
+    lines.append(
+        "> ⭐⭐⭐ **البند الموقّع يبقى مفتوحاً في اللوحة**: ⭐ التوقيع قرار المالك ⇒ "
+        "والبنية لا تُغلق بنداً ⇒ فالبنود الموقّعة تُعلَّم هنا ولا تُشطب من اللوحة."
+    )
     lines.append("")
     lines.append("## ⭐⭐⭐ كيف توقّع")
     lines.append("")
@@ -429,6 +625,10 @@ def render_signature_sheet(records: list[dict], totals: dict) -> str:
     lines.append(
         "- ⭐ القيمة المختارة: ⭐ ☐ موافق ☐ موافق بقيمة أخرى ☐ مرفوض ☐ مؤجَّل ⇒ "
         "و«موافق بقيمة أخرى» ⇒ اكتب قيمتها في خانة الملاحظة."
+    )
+    lines.append(
+        "- ⭐ السطر الذي يحمل «موقّع» ⇒ وقّعه المالك فعلاً ⇒ وقيمته في ملف المفاتيح "
+        "الموسوم ببصمة صالحة ⇒ والبند يبقى مفتوحاً."
     )
     lines.append(
         "- ⭐ الدليل الكامل لكل بند في §٦ من "
@@ -445,9 +645,15 @@ def render_signature_sheet(records: list[dict], totals: dict) -> str:
         if not record["needs_owner_signature"]:
             continue
         number += 1
+        if record["owner_decision_decided"]:
+            choice = "موقّع — {value}".format(
+                value=cell(value_cell(record["owner_decision_value"]))
+            )
+        else:
+            choice = "☐ موافق ☐ موافق بقيمة أخرى ☐ مرفوض ☐ مؤجَّل"
         lines.append(
             "| {n} | `{id}` | {title} | {missing} | {decision} | {decision_number} | "
-            "{dependency} | ☐ موافق ☐ موافق بقيمة أخرى ☐ مرفوض ☐ مؤجَّل |  |  |".format(
+            "{dependency} | {choice} |  |  |".format(
                 n=to_arabic(number),
                 id=cell(record["id"]),
                 title=cell(record["title"]),
@@ -455,6 +661,7 @@ def render_signature_sheet(records: list[dict], totals: dict) -> str:
                 decision=cell(record["decision_required"]),
                 decision_number=cell(record["decision_number"]),
                 dependency=cell(record["external_dependency"]["type"]),
+                choice=choice,
             )
         )
     lines.append("")
@@ -473,9 +680,37 @@ def build_payload(records: list[dict], totals: dict) -> dict:
 
 
 def main() -> None:
+    decisions_path, contract_path = parse_arguments(sys.argv[1:])
     board = load_board(BOARD)
     analysis = load_analysis_tool(ANALYSIS_TOOL)
     records, totals = build_records(board, analysis)
+
+    # ---------------------------------------------------------------
+    # ⭐⭐⭐ W8-4: the decisions of the owner (the file of the keys)
+    # ⭐⭐⭐ ⇒ it FAILS CLOSED ⇒ and nothing is written when it fails.
+    # ---------------------------------------------------------------
+    decisions = load_decisions(analysis, decisions_path, contract_path)
+    attach_owner_states(records, decisions)
+    totals["owner_decisions"] = {
+        "source": decisions["source"],
+        "path": decisions["path"],
+        "schema": decisions["schema"],
+        "signed": decisions["signed"],
+        "signed_by": decisions["signed_by"],
+        "signed_at": decisions["signed_at"],
+        "signature": decisions["signature"],
+        "digest": decisions["digest"],
+        "keys": len(decisions["states"]),
+        "decided": decisions["decided_count"],
+        "undecided": decisions["undecided_count"],
+        "decided_ids": sorted(
+            identifier
+            for identifier, state in decisions["states"].items()
+            if state["decided"]
+        ),
+        "board_open_after": totals["board_open"],
+        "board_done_after": totals["board_done"],
+    }
 
     pack = render_pack(records, totals)
     sheet = render_signature_sheet(records, totals)
@@ -500,6 +735,20 @@ def main() -> None:
     print(f"the items of the pack: {totals['board_open']}")
     print(f"the ones that wait for a signature: {totals['needs_owner_signature']}")
     print(f"the ones without an independent signature: {totals['does_not_need_owner_signature']}")
+    # ⭐⭐⭐ W8-4: the state of the keys of the owner.
+    owner = totals["owner_decisions"]
+    print("=== the decisions of the owner ===")
+    print(f"the source: {owner['source']}")
+    print(f"the keys of the registry: {owner['keys']}")
+    print(f"the signed: {owner['decided']}")
+    print(f"the awaiting a signature: {owner['undecided']}")
+    if owner["source"] == "file":
+        print(f"the signed by: {owner['signed_by']}")
+        print(f"the signed at: {owner['signed_at']}")
+        print(f"the digest: {owner['digest']}")
+    print("the board after the signatures (unchanged): "
+          f"{owner['board_done_after']}/{totals['board_total_items']}"
+          f" ⇒ open: {owner['board_open_after']}")
     print(f"=== written: {pack_path}")
     print(f"=== written: {sheet_path}")
     print(f"=== written: {json_path}")

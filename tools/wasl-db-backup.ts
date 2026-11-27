@@ -31,6 +31,20 @@
 //   not a transfer that this tool performs.
 // ⛔ The command fails closed: without a readable database it writes
 //   nothing.
+//
+// ⭐⭐⭐ WAVE 08 (w8-1): THE VAULT OF THE BACKUP PATH
+//   The secret of the connection (the password of the privileged
+//   role) and the key of the encryption may be read from the local
+//   vault of wave 7: a file OUTSIDE the repository with the mode
+//   0600.
+//   ⭐ The key is asked for BY ITS FINGERPRINT (never by its text).
+//   ⛔ A broken vault (a missing file · a wide mode) is a VISIBLE
+//     REFUSAL and never a quiet downgrade.
+//   ⭐ Without a vault the behaviour of today is kept: the variable
+//     of the environment still works and the local key file is still
+//     created on demand.
+//   ⭐⭐⭐ The six rules and their codes are in the section "the vault"
+//     of this file.
 // ============================================================
 
 import { spawn } from 'node:child_process';
@@ -66,6 +80,14 @@ import {
   type ManifestFacts,
   type ResolvedSource,
 } from '../server/backup/safety.ts';
+import {
+  SECRET_VAULT_ENV,
+  SecretVaultError,
+  assertOutsideRepository,
+  fingerprintOf as vaultFingerprintOf,
+  loadSecret,
+  loadVaultFile,
+} from '../server/config/secret-vault.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const CHUNK_LIMIT = 1024 * 1024;
@@ -106,6 +128,236 @@ export function childConnection(url: string): ChildConnection {
   return { url: parsed.toString(), env };
 }
 
+// ------------------------------------------------------------ the vault
+
+/**
+ * ⭐⭐⭐ THE VAULT OF THE BACKUP PATH (WAVE 08 · w8-1).
+ * ------------------------------------------------------------
+ * ⭐ The backup path used to read its secrets from the environment
+ *   only, so one secret had two doors.
+ * ⭐ The vault of wave 7 (the file that lives OUTSIDE the repository
+ *   with the mode 0600) is now the second door.
+ *
+ * ⭐⭐⭐ THE SIX RULES OF THIS SECTION (they are CODE):
+ *   ① THE KEY IS ASKED FOR BY ITS FINGERPRINT: the operator declares
+ *      the hash he expects and the loader proves that the value of
+ *      the vault hashes to it.
+ *   ② A BROKEN VAULT IS A VISIBLE REFUSAL: a missing file, a mode
+ *      that is wider than 0600 and a broken shape stop the tool.
+ *   ③ NO VAULT MEANS THE OLD BEHAVIOUR: the environment variable
+ *      still works and the local key file is still created on demand.
+ *   ④ THE VAULT IS AN EXTRA DOOR, NOT A REPLACEMENT: a vault that
+ *      does not hold the key leaves the old door open for that key.
+ *   ⑤ THE VAULT LIVES OUTSIDE THE REPOSITORY: a path inside the
+ *      tree of the project is refused before anything is read.
+ *   ⑥ THE OUTPUT CARRIES THE NAME OF THE KEY AND THE FINGERPRINT
+ *      ONLY: the value of a secret never reaches a line or a file.
+ *
+ * ⛔ The tool NEVER writes a vault: it only reads one.
+ * ⛔ It never opens a network and it never opens a database by itself.
+ */
+
+/** ⭐⭐⭐ The name of the key of the vault that holds the password of the privileged role. */
+export const SUPERUSER_PASSWORD_KEY = 'WASL_PG_SUPERUSER_PASSWORD';
+
+/** ⭐⭐⭐ The name of the key of the vault that holds the key of the encryption of the copy. */
+export const BACKUP_ARTIFACT_KEY = 'WASL_BACKUP_KEY';
+
+/** ⭐⭐⭐ The default URL of the privileged role (it carries no password). */
+export const DEFAULT_SUPERUSER_URL = 'postgresql://postgres@127.0.0.1:5432/postgres';
+
+/**
+ * ⭐⭐⭐ The refusals of the vault of the backup path.
+ * ⭐ The codes of the vault itself are reused for the refusals that
+ *   come from the vault (a missing file · a wide mode · a wrong
+ *   fingerprint) and one code is added here.
+ */
+export const BACKUP_VAULT_CODES = Object.freeze({
+  fingerprintMissing: 'backup_vault_fingerprint_missing',
+});
+
+/** ⭐⭐⭐ The name of the environment variable that holds the expected fingerprint of a key. */
+export function fingerprintEnvOf(key: string): string {
+  return `${key}_FINGERPRINT`;
+}
+
+/**
+ * ⭐⭐⭐ The path of the vault of the run (null when no vault is configured).
+ * ⭐ The explicit option wins, then the environment variable of the vault.
+ */
+export function vaultPathOf(options: {
+  readonly vaultPath?: string | null;
+  readonly env?: NodeJS.ProcessEnv;
+}): string | null {
+  const env = options.env ?? process.env;
+  const raw = options.vaultPath ?? env[SECRET_VAULT_ENV] ?? null;
+  if (typeof raw !== 'string' || raw.trim() === '') return null;
+  return path.resolve(raw);
+}
+
+/** ⭐⭐⭐ The answer of the vault for one key. */
+export interface VaultSecretAnswer {
+  /** ⭐⭐ `vault` when the vault answered, `absent` when it does not hold the key. */
+  readonly source: 'vault' | 'absent';
+  /** ⭐⭐ The name of the key (never the value). */
+  readonly key: string;
+  /** ⭐⭐ The fingerprint of the value (never the value). */
+  readonly fingerprint: string | null;
+  /** ⭐⭐ The value itself (it never reaches a line, a log or a file). */
+  readonly value: string | null;
+}
+
+/**
+ * ⭐⭐⭐⭐ Read one key of the vault (rules ① · ② · ④ · ⑤).
+ * ⛔ A broken vault is a VISIBLE REFUSAL: the tool never continues
+ *   quietly with a vault that it could not read.
+ * ⭐ A vault that does not hold the key leaves the old door open:
+ *   the answer is `absent` and the caller falls back.
+ */
+export function resolveVaultSecret(options: {
+  readonly key: string;
+  readonly vaultPath?: string | null;
+  readonly env?: NodeJS.ProcessEnv;
+  readonly repoRoot?: string;
+}): VaultSecretAnswer {
+  const env = options.env ?? process.env;
+  const repoRoot = options.repoRoot ?? ROOT;
+  const vaultPath = vaultPathOf({ vaultPath: options.vaultPath, env });
+  if (vaultPath === null) {
+    return { source: 'absent', key: options.key, fingerprint: null, value: null };
+  }
+  // ⭐⭐⭐ Rule ⑤: the vault lives OUTSIDE the repository and the
+  //   refusal comes before anything is read.
+  assertOutsideRepository(vaultPath, repoRoot);
+  // ⭐⭐⭐ Rule ②: the file is read and its shape is checked. A
+  //   missing file, a wide mode or a broken shape raises here.
+  const vault = loadVaultFile(vaultPath, { repoRoot });
+  if (vault.secrets[options.key] === undefined) {
+    // ⭐⭐ Rule ④: the vault does not hold this key ⇒ the old door.
+    return { source: 'absent', key: options.key, fingerprint: null, value: null };
+  }
+  // ⭐⭐⭐⭐ Rule ①: the key is asked for BY ITS FINGERPRINT.
+  const expectedEnv = fingerprintEnvOf(options.key);
+  const expected = env[expectedEnv];
+  if (typeof expected !== 'string' || expected.trim() === '') {
+    throw new SecretVaultError(
+      BACKUP_VAULT_CODES.fingerprintMissing,
+      `${expectedEnv} is not set: the vault is read by the fingerprint of the value`,
+    );
+  }
+  const loaded = loadSecret({
+    vaultPath,
+    key: options.key,
+    expectedFingerprint: expected,
+    repoRoot,
+  });
+  return { source: 'vault', key: loaded.key, fingerprint: loaded.fingerprint, value: loaded.value };
+}
+
+/** ⭐⭐⭐ The secret of the connection of the privileged role. */
+export interface SuperuserSecret {
+  /** ⭐⭐ `vault` · `environment` · `absent` (there is no password at all). */
+  readonly source: 'vault' | 'environment' | 'absent';
+  /** ⭐⭐ The name of the key (never the value). */
+  readonly key: string;
+  /** ⭐⭐ The fingerprint of the value (never the value). */
+  readonly fingerprint: string | null;
+  /** ⭐⭐ The value itself (it never reaches a line, a log or a file). */
+  readonly value: string | null;
+}
+
+/** ⭐⭐⭐ The password that is written inside a URL (null when there is none). */
+export function passwordOfUrl(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    if (parsed.password === '') return null;
+    return decodeURIComponent(parsed.password);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * ⭐⭐⭐⭐ The password of the privileged role (rules ① · ③ · ④).
+ * ⭐ The vault answers when it holds the key.
+ * ⭐ Without a vault the behaviour of today is kept: the password is
+ *   the one that is written inside the URL of the environment.
+ */
+export function resolveSuperuserSecret(options: {
+  readonly vaultPath?: string | null;
+  readonly env?: NodeJS.ProcessEnv;
+  readonly repoRoot?: string;
+}): SuperuserSecret {
+  const env = options.env ?? process.env;
+  const fromVault = resolveVaultSecret({
+    key: SUPERUSER_PASSWORD_KEY,
+    vaultPath: options.vaultPath,
+    env,
+    repoRoot: options.repoRoot,
+  });
+  if (fromVault.source === 'vault' && fromVault.value !== null) {
+    return {
+      source: 'vault',
+      key: fromVault.key,
+      fingerprint: fromVault.fingerprint,
+      value: fromVault.value,
+    };
+  }
+  // ⭐⭐⭐ Rule ③: no vault ⇒ the old door (the URL of the environment).
+  const url = env['WASL_PG_SUPERUSER_URL'] ?? DEFAULT_SUPERUSER_URL;
+  const value = passwordOfUrl(url);
+  return {
+    source: value === null ? 'absent' : 'environment',
+    key: SUPERUSER_PASSWORD_KEY,
+    fingerprint: value === null ? null : vaultFingerprintOf(value),
+    value,
+  };
+}
+
+/** ⭐⭐⭐ The connection of the privileged role. */
+export interface SuperuserConnection {
+  /** ⭐⭐ The URL of the role (the password is stripped before the child). */
+  readonly url: string;
+  /** ⭐⭐ The secret of the connection (the value never leaves the process). */
+  readonly secret: SuperuserSecret;
+}
+
+/** ⭐⭐⭐ Put a password inside a URL (the URL is a transport, never a log). */
+export function urlWithPassword(url: string, password: string): string {
+  const parsed = new URL(url);
+  parsed.password = encodeURIComponent(password);
+  return parsed.toString();
+}
+
+/**
+ * ⭐⭐⭐⭐ The connection of the privileged role.
+ * ⭐ The password of the vault is put inside the URL and the URL is
+ *   stripped of it before the child process is started.
+ */
+export function resolveSuperuserConnection(options: {
+  readonly vaultPath?: string | null;
+  readonly env?: NodeJS.ProcessEnv;
+  readonly repoRoot?: string;
+}): SuperuserConnection {
+  const env = options.env ?? process.env;
+  const base = env['WASL_PG_SUPERUSER_URL'] ?? DEFAULT_SUPERUSER_URL;
+  const secret = resolveSuperuserSecret(options);
+  const url = secret.value === null ? base : urlWithPassword(base, secret.value);
+  return { url, secret };
+}
+
+/**
+ * ⭐⭐⭐ Rule ⑥: the lines that describe the secret of the connection.
+ * ⛔ They carry the NAME of the key and the FINGERPRINT of the value.
+ * ⛔ The value of the secret is never in them.
+ */
+export function describeSuperuserSecret(secret: SuperuserSecret): string[] {
+  return [
+    `connection secret: ${secret.source} (key ${secret.key})`,
+    `connection secret fingerprint: ${secret.fingerprint ?? 'none'}`,
+  ];
+}
+
 export interface BackupResult {
   readonly file: string;
   readonly manifestFile: string;
@@ -123,6 +375,14 @@ export interface BackupResult {
   readonly sourceIsLive: boolean;
   /** ⭐⭐ WAVE 05: the number of rows of every table of the copy. */
   readonly rowCounts: Readonly<Record<string, number>>;
+  /** ⭐⭐⭐ WAVE 08 (w8-1): where the password of the privileged role came from. */
+  readonly secretSource: 'vault' | 'environment' | 'absent';
+  /** ⭐⭐⭐ WAVE 08 (w8-1): the name of the key of the password (never the value). */
+  readonly secretKey: string;
+  /** ⭐⭐⭐ WAVE 08 (w8-1): the fingerprint of the password (never the password). */
+  readonly secretFingerprint: string | null;
+  /** ⭐⭐⭐ WAVE 08 (w8-1): where the key of the encryption came from. */
+  readonly keySource: string;
 }
 
 export interface BackupOptions {
@@ -153,6 +413,13 @@ export interface BackupOptions {
    * ⭐⭐⭐ WAVE 05 (w5-4): the operator allowed the live database.
    */
   readonly allowLive?: boolean;
+  /**
+   * ⭐⭐⭐ WAVE 08 (w8-1): the connection of the privileged role.
+   * ⭐ The caller may resolve it before the call (the command line
+   *   does that ⇒ the refusal of a broken vault happens before a
+   *   single byte is written). ⭐ The tool resolves it when it is absent.
+   */
+  readonly superuser?: SuperuserConnection;
 }
 
 export function backupDirectory(root: string = ROOT): string {
@@ -166,12 +433,29 @@ export function backupKeyPath(root: string = ROOT): string {
 
 /**
  * ⭐ Read the local backup key.
- * ⭐ The key comes from the environment (the operator) or from the
- *   local key file, which is created on demand with the mode 0600.
+ * ⭐ The key comes from the local vault (the file that lives outside
+ *   the repository and that the operator rotates), then from the
+ *   environment (the operator), then from the local key file, which
+ *   is created on demand with the mode 0600.
  * ⛔ The key is never written to a manifest and never committed.
+ * ⭐⭐⭐ WAVE 08 (w8-1): the vault is asked for the key BY ITS
+ *   FINGERPRINT, a broken vault is a visible refusal, and a vault
+ *   that does not hold the key leaves the old doors open.
  */
-export function readBackupKey(root: string = ROOT): { key: Buffer; source: string } {
-  const fromEnv = process.env['WASL_BACKUP_KEY'];
+export function readBackupKey(
+  root: string = ROOT,
+  options: { readonly env?: NodeJS.ProcessEnv } = {},
+): { key: Buffer; source: string } {
+  const env = options.env ?? process.env;
+  const fromVault = resolveVaultSecret({
+    key: BACKUP_ARTIFACT_KEY,
+    env,
+    repoRoot: root,
+  });
+  if (fromVault.source === 'vault' && fromVault.value !== null) {
+    return { key: deriveKey(fromVault.value), source: 'vault' };
+  }
+  const fromEnv = env['WASL_BACKUP_KEY'];
   if (typeof fromEnv === 'string' && fromEnv !== '') {
     return { key: deriveKey(fromEnv), source: 'environment' };
   }
@@ -242,12 +526,15 @@ export async function runBackup(
   //   row level security FORCED, so a role that does not bypass RLS
   //   cannot read them without a tenant context: pg_dump would fail
   //   with "query would be affected by row-level security policy".
-  // ⛔ The privileged password comes from the environment only and
-  //     is never written to the repository.
+  // ⛔ The privileged password comes from the vault (WAVE 08) or from
+  //     the environment, and it is never written to the repository.
   //   ⭐ In a real deployment this role is a dedicated backup role
   //     with BYPASSRLS, never the application role.
-  const superuserUrl =
-    process.env['WASL_PG_SUPERUSER_URL'] ?? 'postgresql://postgres@127.0.0.1:5432/postgres';
+  // ⭐⭐⭐ WAVE 08 (w8-1): the secret of the connection is resolved
+  //   BEFORE anything is written, so a broken vault stops the copy
+  //   before the first byte touches the disk.
+  const superuser =
+    options.superuser ?? resolveSuperuserConnection({ env: process.env, repoRoot: root });
   const config = loadConfig(process.env, root, { requirePassword: false });
   // ⭐⭐ WAVE 05: the source of the copy is decided by the rules.
   const source = resolveBackupSource({
@@ -255,7 +542,7 @@ export async function runBackup(
     liveDatabase: config.databaseName,
     allowLive: options.allowLive === true,
   });
-  const databaseUrl = withDatabase(superuserUrl, source.database);
+  const databaseUrl = withDatabase(superuser.url, source.database);
   const connection = childConnection(databaseUrl);
   const directory = backupDirectory(root);
   fs.mkdirSync(directory, { recursive: true });
@@ -265,7 +552,8 @@ export async function runBackup(
   const manifestFile = manifestPathOf(artifactFile);
   const temporaryManifest = `${manifestFile}.partial`;
 
-  const { key } = readBackupKey(root);
+  const backupKey = readBackupKey(root);
+  const key = backupKey.key;
   const encryptor = createArtifactEncryptor(key);
   const plainHash = crypto.createHash('sha256');
   const artifactHash = crypto.createHash('sha256');
@@ -438,6 +726,12 @@ export async function runBackup(
       sourceDatabase: source.database,
       sourceIsLive: source.isLive,
       rowCounts,
+      // ⭐⭐⭐ WAVE 08 (w8-1): the name of the key and the fingerprint
+      //   of the secret of the connection — never the secret itself.
+      secretSource: superuser.secret.source,
+      secretKey: superuser.secret.key,
+      secretFingerprint: superuser.secret.fingerprint,
+      keySource: backupKey.source,
     };
   } catch (error) {
     cleanup();
@@ -827,9 +1121,14 @@ if (import.meta.filename === process.argv[1]) {
         liveDatabase: live,
         allowLive: cli.allowLive,
       });
+      // ⭐⭐⭐ WAVE 08 (w8-1): the secret of the connection is resolved
+      //   BEFORE the copy starts, so a broken vault stops the command
+      //   before anything is written.
+      const superuser = resolveSuperuserConnection({ env: process.env, repoRoot: ROOT });
       const result = await runBackup(ROOT, {
         sourceDatabase: source.database,
         allowLive: cli.allowLive,
+        superuser,
       });
       const lines = [
         `backup written: ${result.file} (${result.bytes} bytes)`,
@@ -839,10 +1138,18 @@ if (import.meta.filename === process.argv[1]) {
         `dump duration: ${result.durationMs} ms`,
         `verified: ${result.verified}`,
         `tables measured: ${Object.keys(result.rowCounts).length}`,
+        // ⭐⭐⭐ WAVE 08 (w8-1): the NAME of the key and the
+        //   FINGERPRINT of the value — never the value itself.
+        ...describeSuperuserSecret(superuser.secret),
+        `backup key source: ${result.keySource}`,
       ];
       // ⭐⭐ WAVE 05 (rule ④): the guard proves that no secret is in the
       //   lines before they reach the terminal.
-      assertNoSecretInText(lines.join('\n'), [process.env['WASL_PG_PASSWORD']]);
+      // ⭐⭐⭐ WAVE 08 (w8-1): the value of the vault is guarded too.
+      assertNoSecretInText(lines.join('\n'), [
+        process.env['WASL_PG_PASSWORD'],
+        superuser.secret.value,
+      ]);
       process.stdout.write(`${lines.join('\n')}\n`);
     } catch (error) {
       const message = redactSecrets((error as Error).message);
