@@ -73,7 +73,7 @@ const SENSITIVE_VALUES: readonly string[] = Object.freeze([
   'dummy-api-key-value',
   'dummy-password-value',
   'owner@example.invalid',
-  '+201000000000',
+  '+966 55 123 4567',
   'dummy-message-body-value',
   'dummy-free-text-value',
   'Bearer dummy-bearer-value',
@@ -415,7 +415,7 @@ test('w7-5 — the periodic monitoring check', async (t) => {
 
   await t.test('⭐⭐⭐ ⑤ the scrubber of the tool redacts the sensitive shapes', () => {
     assert.equal(scrubText('owner@example.invalid'), '[email]', '⭐⭐⭐ the e-mail was not redacted');
-    assert.equal(scrubText('+201000000000'), '[phone]', '⭐⭐⭐ the phone was not redacted');
+    assert.equal(scrubText('+966 55 123 4567'), '[phone]', '⭐⭐⭐ the phone was not redacted');
     assert.equal(scrubText('Bearer dummy-bearer-value'), '[redacted]', '⭐⭐⭐ the bearer was not redacted');
     assert.equal(safeName('http_request'), 'http_request', '⭐⭐⭐ a clean name was changed');
   });
