@@ -94,13 +94,17 @@ STATE_SIGNED = "موقّع"
 STATE_PENDING = "بانتظار التوقيع"
 
 USAGE = """usage:
-  build-owner-decision-pack.py [--decisions <file>] [--contract <file>]
+  build-owner-decision-pack.py [--decisions <file>] [--contract <file>] [--check]
 
   --decisions  the file of the keys of the owner (the default: the
                variable WASL_OWNER_DECISION_KEYS · no path at all ⇒
                every key is not decided)
   --contract   the contract of the keys of the owner (the default:
-               server/config/owner-decisions.ts)"""
+               server/config/owner-decisions.ts)
+  --check      the mode of the guard: the pack is BUILT and the gate is
+               checked (the analysis must cover exactly the open set of
+               the board) ⇒ and NOTHING is written ⇒ so a guard never
+               touches the disk"""
 
 SCHEMA_VERSION = "1.0.0"
 
@@ -146,11 +150,12 @@ def load_analysis_tool(path: Path) -> ModuleType:
     return module
 
 
-def parse_arguments(argv: list[str]) -> tuple[str, Path]:
+def parse_arguments(argv: list[str]) -> tuple[str, Path, bool]:
     """⭐⭐⭐ THE ARGUMENTS of the run: the file of the keys and the
     ⭐⭐⭐ contract ⇒ the argument wins over the variable."""
     decisions = DECISIONS_FILE
     contract = CONTRACT
+    check_only = False
     index = 0
     while index < len(argv):
         argument = argv[index]
@@ -164,13 +169,17 @@ def parse_arguments(argv: list[str]) -> tuple[str, Path]:
             if index >= len(argv):
                 raise SystemExit("the argument `--contract` needs a path")
             contract = Path(argv[index])
+        elif argument == "--check":
+            # ⭐⭐⭐ THE MODE OF THE GUARD: the pack is built and the gate
+            #   is checked ⇒ and NOTHING is written to the disk.
+            check_only = True
         elif argument in ("--help", "-h"):
             print(USAGE)
             raise SystemExit(0)
         else:
             raise SystemExit(f"the argument `{argument}` is not known")
         index += 1
-    return decisions, contract
+    return decisions, contract, check_only
 
 
 def load_decisions(
@@ -680,7 +689,7 @@ def build_payload(records: list[dict], totals: dict) -> dict:
 
 
 def main() -> None:
-    decisions_path, contract_path = parse_arguments(sys.argv[1:])
+    decisions_path, contract_path, check_only = parse_arguments(sys.argv[1:])
     board = load_board(BOARD)
     analysis = load_analysis_tool(ANALYSIS_TOOL)
     records, totals = build_records(board, analysis)
@@ -720,11 +729,16 @@ def main() -> None:
     pack_path = OUT_DIR / "OWNER-DECISION-PACK.md"
     sheet_path = OUT_DIR / "SIGNATURE-SHEET.md"
     json_path = OUT_DIR / "OWNER-DECISION-PACK.json"
-    pack_path.write_text(pack, encoding="utf-8")
-    sheet_path.write_text(sheet, encoding="utf-8")
-    json_path.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+    if check_only:
+        # ⭐⭐⭐ THE MODE OF THE GUARD: everything is built and checked
+        #   ⇒ and NOTHING is written ⇒ so the guard leaves no trace.
+        print("=== the check mode ⇒ nothing was written ===")
+    else:
+        pack_path.write_text(pack, encoding="utf-8")
+        sheet_path.write_text(sheet, encoding="utf-8")
+        json_path.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
 
     print("=== the board (read-only) ===")
     print(
@@ -749,9 +763,12 @@ def main() -> None:
     print("the board after the signatures (unchanged): "
           f"{owner['board_done_after']}/{totals['board_total_items']}"
           f" ⇒ open: {owner['board_open_after']}")
-    print(f"=== written: {pack_path}")
-    print(f"=== written: {sheet_path}")
-    print(f"=== written: {json_path}")
+    if check_only:
+        print("=== the check mode ⇒ nothing was written ===")
+    else:
+        print(f"=== written: {pack_path}")
+        print(f"=== written: {sheet_path}")
+        print(f"=== written: {json_path}")
 
 
 if __name__ == "__main__":

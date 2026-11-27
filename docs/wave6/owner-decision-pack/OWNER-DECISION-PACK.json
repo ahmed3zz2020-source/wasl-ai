@@ -79,6 +79,22 @@
         "pf-20",
         "pf-31"
       ]
+    },
+    "owner_decisions": {
+      "source": "default",
+      "path": "",
+      "schema": "wasl.owner.decision-keys.v1",
+      "signed": false,
+      "signed_by": "",
+      "signed_at": "",
+      "signature": "",
+      "digest": "",
+      "keys": 23,
+      "decided": 0,
+      "undecided": 23,
+      "decided_ids": [],
+      "board_open_after": 23,
+      "board_done_after": 52
     }
   },
   "items": [
@@ -106,7 +122,12 @@
         "docs/hosting-pilot-package/identity-requirements.md:97 — «إبطال الجلسة عند تغيّر الاعتماد ⇒ ⛔ لا يوجد»."
       ],
       "unlocks_transitive": [],
-      "unlocks_transitive_count": 0
+      "unlocks_transitive_count": 0,
+      "owner_decision_key": "owner.pf-08",
+      "owner_decision_type": "enum",
+      "owner_decision_state": "بانتظار التوقيع",
+      "owner_decision_decided": false,
+      "owner_decision_value": null
     },
     {
       "id": "pf-09",
@@ -141,7 +162,12 @@
         "pf-19",
         "pf-27"
       ],
-      "unlocks_transitive_count": 8
+      "unlocks_transitive_count": 8,
+      "owner_decision_key": "owner.pf-09",
+      "owner_decision_type": "enum",
+      "owner_decision_state": "بانتظار التوقيع",
+      "owner_decision_decided": false,
+      "owner_decision_value": null
     },
     {
       "id": "pf-10",
@@ -167,7 +193,12 @@
         "docs/OPEN-DECISIONS.md:50 — الحالة «مفتوح (إنتاج)» و«مطلوب الآن؟ لا»."
       ],
       "unlocks_transitive": [],
-      "unlocks_transitive_count": 0
+      "unlocks_transitive_count": 0,
+      "owner_decision_key": "owner.pf-10",
+      "owner_decision_type": "text",
+      "owner_decision_state": "بانتظار التوقيع",
+      "owner_decision_decided": false,
+      "owner_decision_value": null
     },
     {
       "id": "pf-11",
@@ -194,7 +225,12 @@
         "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:200 — دليل القبول «أرقام معتمدة في الإعدادات» وحالته «لم يبدأ»."
       ],
       "unlocks_transitive": [],
-      "unlocks_transitive_count": 0
+      "unlocks_transitive_count": 0,
+      "owner_decision_key": "owner.pf-11",
+      "owner_decision_type": "duration",
+      "owner_decision_state": "بانتظار التوقيع",
+      "owner_decision_decided": false,
+      "owner_decision_value": null
     },
     {
       "id": "pf-12",
@@ -221,7 +257,12 @@
         "docs/pilot-scope/pilot-scope-document.md — ملف النطاق موجود (٢٩٣٤٢ بايت)."
       ],
       "unlocks_transitive": [],
-      "unlocks_transitive_count": 0
+      "unlocks_transitive_count": 0,
+      "owner_decision_key": "owner.pf-12",
+      "owner_decision_type": "text",
+      "owner_decision_state": "بانتظار التوقيع",
+      "owner_decision_decided": false,
+      "owner_decision_value": null
     },
     {
       "id": "pf-13",
@@ -247,7 +288,12 @@
         "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:202 — «بحث فقط (DR-8)»."
       ],
       "unlocks_transitive": [],
-      "unlocks_transitive_count": 0
+      "unlocks_transitive_count": 0,
+      "owner_decision_key": "owner.pf-13",
+      "owner_decision_type": "text",
+      "owner_decision_state": "بانتظار التوقيع",
+      "owner_decision_decided": false,
+      "owner_decision_value": null
     },
     {
       "id": "pf-14",
@@ -273,7 +319,12 @@
         "docs/IMPLEMENTATION-WAVE-PLAN.md:23 — «لا يشغّل واتساب ولا ذكاء خارجي»."
       ],
       "unlocks_transitive": [],
-      "unlocks_transitive_count": 0
+      "unlocks_transitive_count": 0,
+      "owner_decision_key": "owner.pf-14",
+      "owner_decision_type": "boolean",
+      "owner_decision_state": "بانتظار التوقيع",
+      "owner_decision_decided": false,
+      "owner_decision_value": null
     },
     {
       "id": "pf-15",
@@ -300,7 +351,12 @@
         "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:204 — «لا «تشغيل» بلا خادم ⇒ يفتح B3 و B4»."
       ],
       "unlocks_transitive": [],
-      "unlocks_transitive_count": 0
+      "unlocks_transitive_count": 0,
+      "owner_decision_key": "owner.pf-15",
+      "owner_decision_type": "string",
+      "owner_decision_state": "بانتظار التوقيع",
+      "owner_decision_decided": false,
+      "owner_decision_value": null
     },
     {
       "id": "pf-16",
@@ -331,7 +387,12 @@
         "pf-18",
         "pf-27"
       ],
-      "unlocks_transitive_count": 3
+      "unlocks_transitive_count": 3,
+      "owner_decision_key": "owner.pf-16",
+      "owner_decision_type": "boolean",
+      "owner_decision_state": "بانتظار التوقيع",
+      "owner_decision_decided": false,
+      "owner_decision_value": null
     },
     {
       "id": "pf-17",
@@ -358,7 +419,12 @@
         "docs/operations/ON-CALL-RUNBOOK-v2.md:433 — «لا فحص دوري · ولا قناة خارجية · ولا تنبيه بيوصل للمالك»."
       ],
       "unlocks_transitive": [],
-      "unlocks_transitive_count": 0
+      "unlocks_transitive_count": 0,
+      "owner_decision_key": "owner.pf-17",
+      "owner_decision_type": "enum",
+      "owner_decision_state": "بانتظار التوقيع",
+      "owner_decision_decided": false,
+      "owner_decision_value": null
     },
     {
       "id": "pf-18",
@@ -384,7 +450,12 @@
         "docs/operations/ON-CALL-RUNBOOK-v2.md:436 — «لا مدير أسرار مُنفَّذ»."
       ],
       "unlocks_transitive": [],
-      "unlocks_transitive_count": 0
+      "unlocks_transitive_count": 0,
+      "owner_decision_key": "owner.pf-18",
+      "owner_decision_type": "string",
+      "owner_decision_state": "بانتظار التوقيع",
+      "owner_decision_decided": false,
+      "owner_decision_value": null
     },
     {
       "id": "pf-19",
@@ -413,7 +484,12 @@
       "unlocks_transitive": [
         "pf-12"
       ],
-      "unlocks_transitive_count": 1
+      "unlocks_transitive_count": 1,
+      "owner_decision_key": "owner.pf-19",
+      "owner_decision_type": "enum",
+      "owner_decision_state": "بانتظار التوقيع",
+      "owner_decision_decided": false,
+      "owner_decision_value": null
     },
     {
       "id": "pf-20",
@@ -440,7 +516,12 @@
         "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:209 — دليل القبول «قيم مكتوبة في قرار معتمَد»."
       ],
       "unlocks_transitive": [],
-      "unlocks_transitive_count": 0
+      "unlocks_transitive_count": 0,
+      "owner_decision_key": "owner.pf-20",
+      "owner_decision_type": "duration",
+      "owner_decision_state": "بانتظار التوقيع",
+      "owner_decision_decided": false,
+      "owner_decision_value": null
     },
     {
       "id": "pf-22",
@@ -467,7 +548,12 @@
         "docs/production/docker-review.md:13 — «المطلوب من المالك قرار واحد لا كود»."
       ],
       "unlocks_transitive": [],
-      "unlocks_transitive_count": 0
+      "unlocks_transitive_count": 0,
+      "owner_decision_key": "owner.pf-22",
+      "owner_decision_type": "enum",
+      "owner_decision_state": "بانتظار التوقيع",
+      "owner_decision_decided": false,
+      "owner_decision_value": null
     },
     {
       "id": "pf-23",
@@ -495,7 +581,12 @@
         "docs/OWNER-DECISIONS-WAVE2.md:64 — «بند pf-23 ⇒ يُغلق بقرار صريح ⇒ وهو البند الوحيد الذي يغلقه هذا الإذن»."
       ],
       "unlocks_transitive": [],
-      "unlocks_transitive_count": 0
+      "unlocks_transitive_count": 0,
+      "owner_decision_key": "owner.pf-23",
+      "owner_decision_type": "boolean",
+      "owner_decision_state": "بانتظار التوقيع",
+      "owner_decision_decided": false,
+      "owner_decision_value": null
     },
     {
       "id": "pf-24",
@@ -523,7 +614,12 @@
         "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:213 — «قائمة مراجعة موقّعة» و«تُغلق بإجراء لا بكود»."
       ],
       "unlocks_transitive": [],
-      "unlocks_transitive_count": 0
+      "unlocks_transitive_count": 0,
+      "owner_decision_key": "owner.pf-24",
+      "owner_decision_type": "text",
+      "owner_decision_state": "بانتظار التوقيع",
+      "owner_decision_decided": false,
+      "owner_decision_value": null
     },
     {
       "id": "pf-25",
@@ -550,7 +646,12 @@
         "docs/wave3/board-reconciliation/BOARD-RECONCILIATION.md:174 — «الفحص عمل محلي، لكن الرأي المكتوب سؤال قانوني»."
       ],
       "unlocks_transitive": [],
-      "unlocks_transitive_count": 0
+      "unlocks_transitive_count": 0,
+      "owner_decision_key": "owner.pf-25",
+      "owner_decision_type": "text",
+      "owner_decision_state": "بانتظار التوقيع",
+      "owner_decision_decided": false,
+      "owner_decision_value": null
     },
     {
       "id": "pf-27",
@@ -577,7 +678,12 @@
         "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:216 — «يعتمد على pf-16» و«تقرير بأرقام سعة»."
       ],
       "unlocks_transitive": [],
-      "unlocks_transitive_count": 0
+      "unlocks_transitive_count": 0,
+      "owner_decision_key": "owner.pf-27",
+      "owner_decision_type": "boolean",
+      "owner_decision_state": "بانتظار التوقيع",
+      "owner_decision_decided": false,
+      "owner_decision_value": null
     },
     {
       "id": "pf-28",
@@ -604,7 +710,12 @@
         "docs/i18n/LOCALISATION-PLAN.md:84 — «اتجاه الصفحة عند الإنجليزية … دلوقتي dir=\"rtl\"»."
       ],
       "unlocks_transitive": [],
-      "unlocks_transitive_count": 0
+      "unlocks_transitive_count": 0,
+      "owner_decision_key": "owner.pf-28",
+      "owner_decision_type": "locale",
+      "owner_decision_state": "بانتظار التوقيع",
+      "owner_decision_decided": false,
+      "owner_decision_value": null
     },
     {
       "id": "pf-29",
@@ -630,7 +741,12 @@
         "docs/LAUNCH-SLICE-DECISION-PACK.md:126 — «بعد أول عميل»."
       ],
       "unlocks_transitive": [],
-      "unlocks_transitive_count": 0
+      "unlocks_transitive_count": 0,
+      "owner_decision_key": "owner.pf-29",
+      "owner_decision_type": "boolean",
+      "owner_decision_state": "بانتظار التوقيع",
+      "owner_decision_decided": false,
+      "owner_decision_value": null
     },
     {
       "id": "pf-31",
@@ -657,7 +773,12 @@
         "docs/REVIEW-060-COMPREHENSIVE-REVIEW.md:220 — «جدول مناوبة + قناة نداء» و«قرار المالك ⇒ يحدّد من يستجيب حينها»."
       ],
       "unlocks_transitive": [],
-      "unlocks_transitive_count": 0
+      "unlocks_transitive_count": 0,
+      "owner_decision_key": "owner.pf-31",
+      "owner_decision_type": "text",
+      "owner_decision_state": "بانتظار التوقيع",
+      "owner_decision_decided": false,
+      "owner_decision_value": null
     },
     {
       "id": "pf-34",
@@ -683,7 +804,12 @@
         "CURRENT-STATE.md:47 — «وبلا سطر في src/core/ ولا في ROLE_CAPABILITIES ولا في مخطط القاعدة»."
       ],
       "unlocks_transitive": [],
-      "unlocks_transitive_count": 0
+      "unlocks_transitive_count": 0,
+      "owner_decision_key": "owner.pf-34",
+      "owner_decision_type": "boolean",
+      "owner_decision_state": "بانتظار التوقيع",
+      "owner_decision_decided": false,
+      "owner_decision_value": null
     },
     {
       "id": "pf-35",
@@ -709,7 +835,12 @@
         "CURRENT-STATE.md:128 — «src/core/: صفر سطر · وROLE_CAPABILITIES بلا تغيير»."
       ],
       "unlocks_transitive": [],
-      "unlocks_transitive_count": 0
+      "unlocks_transitive_count": 0,
+      "owner_decision_key": "owner.pf-35",
+      "owner_decision_type": "boolean",
+      "owner_decision_state": "بانتظار التوقيع",
+      "owner_decision_decided": false,
+      "owner_decision_value": null
     }
   ]
 }
