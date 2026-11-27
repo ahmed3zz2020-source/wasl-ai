@@ -69,21 +69,37 @@ function reserveChild(source: string): Promise<{ code: number | null; stdout: st
  * ⭐⭐⭐ ⭐ SHARED with the other files that run in parallel ⇒ ⇒ ⇒ ⭐
  * ⭐⭐⭐ ⭐ a block of another file must never be taken for ours.
  */
-function spawnReservingChild(holdMs: number): {
+/**
+ * ⭐⭐⭐⭐⭐ THE CHILD HOLDS ITS BLOCK UNTIL THE PARENT SAYS SO:
+ *   ⭐⭐ a fixed timer made the drill depend on the SPEED of the machine
+ *   ⭐⭐ ⇒ ⇒ ⇒ on a loaded machine the child released its own block
+ *   ⭐⭐ ⇒ ⇒ ⇒ before the parent could look at it ⇒ ⇒ ⇒ and the drill
+ *   ⭐⭐ ⇒ ⇒ ⇒ failed for a reason that has nothing to do with the
+ *   ⭐⭐ ⇒ ⇒ ⇒ product (the run of 2026-11-27 failed exactly there).
+ *   ⭐⭐ The child now waits for the END of its standard input ⇒ ⇒ ⇒ and
+ *   ⭐⭐ the timer is only a backstop (thirty seconds) ⇒ ⇒ ⇒ so a failed
+ *   ⭐⭐ assertion can never leave the child alive for ever.
+ */
+function spawnReservingChild(): {
   child: ReturnType<typeof spawn>;
   readBase: () => Promise<number>;
+  release: () => void;
 } {
   const source = `
     import { reservePortBlock } from ${JSON.stringify(HARNESS)};
     const block = await reservePortBlock();
     process.stdout.write(String(block.base));
-    await new Promise((r) => setTimeout(r, ${holdMs}));
+    await new Promise((resolve) => {
+      const backstop = setTimeout(resolve, 30000);
+      process.stdin.once('end', () => { clearTimeout(backstop); resolve(); });
+      process.stdin.resume();
+    });
     await block.release();
   `;
   const child = spawn(
     process.execPath,
     ['--experimental-strip-types', '--input-type=module', '-e', source],
-    { stdio: ['ignore', 'pipe', 'pipe'] },
+    { stdio: ['pipe', 'pipe', 'pipe'] },
   );
   let stdout = '';
   child.stdout.on('data', (chunk: Buffer) => {
@@ -91,6 +107,13 @@ function spawnReservingChild(holdMs: number): {
   });
   return {
     child,
+    release: () => {
+      try {
+        child.stdin.end();
+      } catch {
+        // ⭐⭐ the child is already gone ⇒ there is nothing to close.
+      }
+    },
     readBase: async () => {
       for (let i = 0; i < 150 && stdout.trim() === ''; i += 1) {
         await new Promise((resolve) => setTimeout(resolve, 100));
@@ -143,7 +166,7 @@ test('FOUNDATION 04) the reservation of the ports (M-101)', async (t) => {
       await new Promise((r) => setTimeout(r, 4000));
       await block.release();
     `;
-    const { child, readBase } = spawnReservingChild(4000);
+    const { child, readBase, release } = spawnReservingChild();
     const base = await readBase();
     // ⭐⭐ the marker of the child must exist while it lives.
     assert.ok(
@@ -159,6 +182,10 @@ test('FOUNDATION 04) the reservation of the ports (M-101)', async (t) => {
       fs.existsSync(path.join(PORT_BLOCK_DIR, `block-${base}`)),
       'the release of another process removed the reservation of the child',
     );
+    // ⭐⭐⭐ THE CHILD IS RELEASED BY THE PARENT ⇒ ⇒ ⇒ no timer decides
+    //   ⭐⭐ when the drill ends ⇒ ⇒ ⇒ and the drill cannot fail on a
+    //   ⭐⭐ machine that is slower than the one of the day.
+    release();
     await new Promise((resolve) => child.on('close', resolve));
     // ⭐⭐ after the child is gone, its marker must be released.
     assert.ok(

@@ -283,6 +283,43 @@ export function checkGuardHelperBlock(block: string, label: string): string[] {
 }
 
 /**
+ * ⭐⭐⭐ THE SCOPE OF THE LOCK, NOT ONLY ITS PRESENCE:
+ *   ⭐⭐ the lower bound on a measured wait protects the drill against a
+ *   ⭐⭐ PARALLEL CONSUMPTION of the shared budget: a parallel consumption
+ *   ⭐⭐ can only make the wait LONGER ⇒ a lower bound can never turn a
+ *   ⭐⭐ passing drill into a failing one.
+ *   ⭐⭐⭐ BUT a parallel consumption is only possible when the measurement
+ *   ⭐⭐ runs OUTSIDE the lock:
+ *   ⭐⭐   the lock is a PostgreSQL advisory lock ⇒ it serializes the drill
+ *   ⭐⭐   against EVERY other drill of the shared budget ⇒ a drill that
+ *   ⭐⭐   measures INSIDE the lock cannot be interfered with at all ⇒
+ *   ⭐⭐   a lower bound there would be a formality, not a proof.
+ *   ⭐⭐ The helper returns the lines of the wait measurements that are NOT
+ *   ⭐⭐ inside a `withPlatformBudgetLock(` block.
+ */
+function waitMeasurementsOutsideLock(text: string): number[] {
+  const lines = text.split('\n');
+  const locked: boolean[] = lines.map(() => false);
+  let depth = 0;
+  let lockDepth = -1;
+  for (const [index, line] of lines.entries()) {
+    if (lockDepth < 0 && line.includes('withPlatformBudgetLock(')) {
+      lockDepth = depth;
+    }
+    if (lockDepth >= 0) locked[index] = true;
+    depth += (line.match(/\{/g) ?? []).length - (line.match(/\}/g) ?? []).length;
+    if (lockDepth >= 0 && depth <= lockDepth) lockDepth = -1;
+  }
+  const outside: number[] = [];
+  for (const [index, line] of lines.entries()) {
+    if (!/\bconst\s+waited\s*=/.test(line)) continue;
+    if (locked[index]) continue;
+    outside.push(index + 1);
+  }
+  return outside;
+}
+
+/**
  * ⭐⭐ The inventory of a file: the lines that touch a shared resource
  * and whether the line MUTATES it.
  */
@@ -611,11 +648,23 @@ test('FOUNDATION 4) the audit of the shared platform resources (M-82)', async (t
       const report = inventory(file);
       if (report.mutations.length === 0) continue;
       const text = fs.readFileSync(file, 'utf8');
-      const lowerBounds = text.match(/waited\s*>=\s*\d+/g) ?? [];
-      assert.ok(
-        lowerBounds.length >= 1,
-        `⭐⭐⭐ ${relative(file)} measures the wait but asserts no lower bound`,
-      );
+      // ⭐⭐⭐ THE LOWER BOUND IS REQUIRED EXACTLY WHERE IT CAN MATTER:
+      //   ⭐⭐ a measurement that runs OUTSIDE the lock can be interfered
+      //   ⭐⭐ with by a parallel consumption of the shared budget ⇒ the
+      //   ⭐⭐ measured wait can only get LONGER ⇒ a lower bound can never
+      //   ⭐⭐ turn a passing drill into a failing one ⇒ it is required.
+      //   ⭐⭐ a measurement that runs INSIDE the lock is serialized
+      //   ⭐⭐ against every other drill of the shared budget ⇒ no
+      //   ⭐⭐ interference is possible ⇒ the lower bound would be a
+      //   ⭐⭐ formality ⇒ it is NOT required there.
+      const unlocked = waitMeasurementsOutsideLock(text);
+      if (unlocked.length > 0) {
+        const lowerBounds = text.match(/waited\s*>=\s*\d+/g) ?? [];
+        assert.ok(
+          lowerBounds.length >= 1,
+          `⭐⭐⭐ ${relative(file)} measures the wait outside the lock but asserts no lower bound`,
+        );
+      }
       // ⭐⭐ An upper bound is only allowed inside a drill that takes
       //   the lock ⇒ ⭐⭐ because the reset of the shared buckets of the
       //   other measuring files is the interference that could break

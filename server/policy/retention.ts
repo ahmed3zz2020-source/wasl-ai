@@ -4,6 +4,11 @@
 // ⭐ This is a TESTABLE policy engine, not a legal policy.
 // ⭐ The retention windows are synthetic configuration values used by
 //   the tests. They are NOT approved retention periods.
+// ⭐⭐⭐ WAVE 5 (w5-7): the engine CONFIGURES a window, it does not
+//   ENFORCE one: ⭐ no code path of this repository deletes a row
+//   because its window expired ⭐⭐ ⇒ ⇒ ⇒ the expiry needs a runner and
+//   a row that carries its class ⭐⭐ ⇒ ⇒ ⇒ and neither is in this file
+//   ⭐⭐ ⇒ ⇒ ⇒ so the tables grow until the owner decides a window.
 // ⭐ Cancel / deactivate / delete are three different actions:
 //   - cancel      : the subscription ends, data is retained or deleted
 //                   according to the policy of the data class
@@ -22,6 +27,33 @@ export type DataClass = (typeof DATA_CLASSES)[number];
 
 export const CANCEL_ACTIONS = ['retain', 'delete'] as const;
 export type CancelAction = (typeof CANCEL_ACTIONS)[number];
+
+/**
+ * ⭐⭐⭐ WAVE 5 (w5-7): the CLOSED SET of the deletion scopes.
+ * ⭐ The default of the column `deletion_requests.scope` is `tenant`
+ *   (001_foundation.sql:164) and it is NOT one of these two values
+ *   ⭐⭐ ⇒ ⇒ ⇒ a scope outside the set is REFUSED (fail closed)
+ *   ⭐⭐ ⇒ ⇒ ⇒ and it is never treated as the partial scope in silence.
+ */
+export const DELETION_SCOPES = ['tenant_data', 'tenant_full'] as const;
+export type DeletionScope = (typeof DELETION_SCOPES)[number];
+
+/**
+ * ⭐⭐⭐ WAVE 5 (w5-7): the tables the deletion empties, in the order
+ *   of the steps (the order is the one of the foreign keys).
+ * ⭐ The list is the promise of the preview: the execution removes at
+ *   least what the preview announced ⭐⭐ ⇒ ⇒ ⇒ the list is here and
+ *   not only inside the loop, so the promise can be checked.
+ */
+export const CONTENT_TABLES = [
+  'sessions',
+  'memberships',
+  'messages',
+  'conversation_changes',
+  'read_audit_events',
+  'conversations',
+  'customers',
+] as const;
 
 export class PolicyError extends Error {
   readonly code: string;
@@ -54,6 +86,11 @@ export interface ExportBundle {
   readonly messages: readonly Record<string, unknown>[];
   readonly changes: readonly Record<string, unknown>[];
   readonly auditEvents: readonly Record<string, unknown>[];
+  // ⭐⭐⭐ WAVE 5 (w5-7): the read log (who read what) and the history
+  //   ⭐⭐ ⇒ ⇒ ⇒ of the deletion requests ⭐⭐ ⇒ ⇒ ⇒ were missing from
+  //   ⭐⭐ ⇒ ⇒ ⇒ the export ⇒ ⇒ ⇒ the access right could not reach them.
+  readonly readAuditEvents: readonly Record<string, unknown>[];
+  readonly deletionRequests: readonly Record<string, unknown>[];
   readonly retentionPolicies: readonly RetentionPolicy[];
 }
 
@@ -64,14 +101,85 @@ function assertDataClass(value: unknown): DataClass {
   return value as DataClass;
 }
 
+/**
+ * ⭐⭐⭐ WAVE 5 (w5-7): the scope of a deletion is a CLOSED SET.
+ * ⭐ Before this fix the scope was a free text: a typo (`tenant_fulls`,
+ *   `tenant_full `, the default `tenant` of the column) was accepted and
+ *   the execution silently took the PARTIAL branch ⭐⭐ ⇒ ⇒ ⇒ a full
+ *   deletion could be downgraded without a word ⭐⭐ ⇒ ⇒ ⇒ now the
+ *   unknown scope is refused before anything is written or removed.
+ */
+function assertDeletionScope(value: unknown): DeletionScope {
+  if (typeof value !== 'string' || !(DELETION_SCOPES as readonly string[]).includes(value)) {
+    throw new PolicyError('deletion_scope_invalid', 'the deletion scope is outside the closed set');
+  }
+  return value as DeletionScope;
+}
+
+/**
+ * ⭐⭐⭐ WAVE 5 (w5-7): the promise of the preview.
+ * ⭐ The preview stored the counts of the tables in the column
+ *   `deletion_requests.preview` ⭐⭐ ⇒ ⇒ ⇒ and NO code read them back
+ *   ⭐⭐ ⇒ ⇒ ⇒ the promise was written and never kept ⭐⭐ ⇒ ⇒ ⇒ now
+ *   the execution reads it and compares it with what it really does.
+ */
+function promisedCounts(preview: Record<string, unknown> | null): Record<string, number> {
+  const counts: Record<string, number> = {};
+  const raw = preview?.['counts'];
+  if (raw === null || typeof raw !== 'object') return counts;
+  for (const [table, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof value === 'number' && Number.isFinite(value) && value >= 0) {
+      counts[table] = Number(value);
+    }
+  }
+  return counts;
+}
+
+/**
+ * ⭐⭐⭐ WAVE 5 (w5-7): the tables the promise was NOT kept for.
+ * ⭐ A table holds fewer rows than the preview announced ⭐⭐ ⇒ ⇒ ⇒
+ *   the deletion would report a success it did not deliver
+ *   ⭐⭐ ⇒ ⇒ ⇒ so the unit of work is rolled back (fail closed) and
+ *   ⭐⭐ ⇒ ⇒ ⇒ the request stays `previewed` ⇒ ⇒ ⇒ it can be previewed
+ *   ⭐⭐ ⇒ ⇒ ⇒ again with the true counts.
+ * ⭐ A table that is not in the promise is not compared (a request
+ *   without a stored promise is executed as it was before).
+ */
+function unkeptPromises(
+  promised: Record<string, number>,
+  actual: Record<string, number>,
+  tables: readonly string[],
+): string[] {
+  return tables.filter((table) => {
+    const before = promised[table];
+    if (before === undefined) return false;
+    const got = actual[table];
+    if (got === undefined) return false;
+    return got < before;
+  });
+}
+
 export async function listRetentionPolicies(
   uow: UnitOfWork,
+  tenantId?: string,
 ): Promise<RetentionPolicy[]> {
+  // ⭐⭐⭐ WAVE 5 (w5-7): the tenant of the policies is EXPLICIT when
+  //   the caller knows it ⭐⭐ ⇒ ⇒ ⇒ the row level security already
+  //   hides the rows of the other tenants ⭐⭐ ⇒ ⇒ ⇒ and the filter
+  //   makes the file safe to read outside a tenant context too.
+  //   ⭐ The parameter is optional: the request path calls it without
+  //   a tenant (server/api/server.ts) and its behaviour does not change.
   const result = await uow.query<{
     data_class: string;
     retention_days: number;
     on_cancel: string;
-  }>(`select data_class, retention_days, on_cancel from retention_policies order by data_class asc`);
+  }>(
+    `select data_class, retention_days, on_cancel
+       from retention_policies
+      ${tenantId === undefined ? '' : 'where tenant_id = $1'}
+      order by data_class asc`,
+    tenantId === undefined ? [] : [tenantId],
+  );
   return result.rows.map((row) => ({
     dataClass: row.data_class as DataClass,
     retentionDays: row.retention_days,
@@ -112,6 +220,12 @@ export async function classifyTenantData(
     'audit_events',
     'sessions',
     'memberships',
+    // ⭐⭐⭐ WAVE 5 (w5-7): the two tables the PARTIAL deletion leaves
+    //   behind ⭐⭐ ⇒ ⇒ ⇒ they were counted nowhere, so the preview
+    //   ⭐⭐ ⇒ ⇒ ⇒ could not tell the tenant what stays ⭐⭐ ⇒ ⇒ ⇒ now
+    //   ⭐⭐ ⇒ ⇒ ⇒ they are counted too ⭐⭐ ⇒ ⇒ ⇒ and the notes say it.
+    'retention_policies',
+    'deletion_requests',
   ] as const;
   const counts: Record<string, number> = {};
   for (const table of tables) {
@@ -132,19 +246,31 @@ export async function previewDeletion(
   //   whose answer was lost, so it must not be guessable.
   requestId = `del_${tenantId}_${crypto.randomBytes(16).toString('hex')}`,
 ): Promise<DeletionPreview> {
+  // ⭐⭐⭐ WAVE 5 (w5-7): the scope is checked BEFORE anything is
+  //   written ⭐⭐ ⇒ ⇒ ⇒ an unknown scope leaves no request row behind
+  //   ⭐⭐ ⇒ ⇒ ⇒ and the tenant is told instead of being surprised.
+  const deletionScope = assertDeletionScope(scope);
   const counts = await classifyTenantData(uow);
-  const policies = await listRetentionPolicies(uow);
+  const policies = await listRetentionPolicies(uow, tenantId);
   const notes: string[] = [
     'Backups are not touched by this operation: a restore can bring the rows back.',
     'Legal holds and statutory exceptions are NOT implemented and need a legal review before production.',
     'The audit trail survives a tenant_data deletion; a tenant_full deletion removes it with the tenant.',
+    // ⭐⭐⭐ WAVE 5 (w5-7): the survivors of the deletion are named.
+    'The user accounts survive the deletion: only the memberships are removed.',
+    'The audit trail, the retention policies and the deletion requests have no expiry: they grow until a retention window is decided.',
+    'The durable evidence is written once and is never deleted: its table refuses every update and every delete.',
   ];
   await uow.query(
     `insert into deletion_requests (id, tenant_id, requested_by, scope, status, preview)
      values ($1,$2,$3,$4,'previewed',$5::jsonb)`,
-    [requestId, tenantId, requestedBy, scope, JSON.stringify({ counts, policies })],
+    // ⭐⭐⭐ WAVE 5 (w5-7): the notes are STORED with the promise
+    //   ⭐⭐ ⇒ ⇒ ⇒ before this fix they were returned to the caller and
+    //   ⭐⭐ ⇒ ⇒ ⇒ dropped ⭐⭐ ⇒ ⇒ ⇒ so the limits that were announced
+    //   ⭐⭐ ⇒ ⇒ ⇒ could not be read back from the request row.
+    [requestId, tenantId, requestedBy, deletionScope, JSON.stringify({ counts, policies, notes })],
   );
-  return { requestId, scope, counts, policies, notes };
+  return { requestId, scope: deletionScope, counts, policies, notes };
 }
 
 export interface DeletionOutcome {
@@ -157,6 +283,14 @@ export interface DeletionOutcome {
    *   returned (the answer of a re-sent request).
    */
   readonly alreadyExecuted: boolean;
+  /**
+   * ⭐⭐⭐ WAVE 5 (w5-7): the counts the preview PROMISED.
+   * ⭐ The promise is read back from the request row and compared with
+   *   what the execution really removed ⭐⭐ ⇒ ⇒ ⇒ the two numbers
+   *   ⭐⭐ ⇒ ⇒ ⇒ travel together ⭐⭐ ⇒ ⇒ ⇒ so the audit trail shows
+   *   ⭐⭐ ⇒ ⇒ ⇒ what was promised and what was delivered.
+   */
+  readonly preview: Record<string, number>;
 }
 
 /**
@@ -289,12 +423,28 @@ export async function executeDeletion(
   requestId: string,
   executedBy: string,
 ): Promise<DeletionOutcome> {
-  const request = await uow.query<{ scope: string; status: string; requested_by: string }>(
-    `select scope, status, requested_by from deletion_requests where id = $1`,
+  const request = await uow.query<{
+    scope: string;
+    status: string;
+    requested_by: string;
+    tenant_id: string;
+    preview: Record<string, unknown> | null;
+  }>(
+    // ⭐⭐⭐ WAVE 5 (w5-7): the promise is READ here ⭐⭐ ⇒ ⇒ ⇒ the
+    //   column `preview` carried it and nothing read it back.
+    `select scope, status, requested_by, tenant_id, preview
+       from deletion_requests where id = $1`,
     [requestId],
   );
   const row = request.rows[0];
   if (!row) throw new PolicyError('deletion_request_unknown', 'deletion request is unknown');
+  // ⭐⭐⭐ WAVE 5 (w5-7): the request belongs to the tenant of the
+  //   execution ⭐⭐ ⇒ ⇒ ⇒ the row level security already hides the
+  //   ⭐⭐ ⇒ ⇒ ⇒ rows of the other tenants ⭐⭐ ⇒ ⇒ ⇒ and this is the
+  //   ⭐⭐ ⇒ ⇒ ⇒ second lock on the same door.
+  if (row.tenant_id !== tenantId) {
+    throw new PolicyError('deletion_request_unknown', 'deletion request is unknown');
+  }
   if (row.status === 'executed') {
     // ⭐⭐ D-069 / M68: the request was already executed. NOTHING is
     //   deleted again: the confirmed outcome of the first execution is
@@ -306,11 +456,32 @@ export async function executeDeletion(
         scope: receipt.scope ?? row.scope,
         evidenceId: receipt.evidenceId,
         alreadyExecuted: true,
+        preview: promisedCounts(row.preview),
       };
     }
     throw new PolicyError('deletion_already_executed', 'deletion request was already executed');
   }
-  const scope = row.scope;
+  // ⭐⭐⭐ WAVE 5 (w5-7): the scope of the row is checked too ⭐⭐ ⇒ ⇒ ⇒
+  //   a row that carries the default of the column (`tenant`) or a
+  //   ⭐⭐ ⇒ ⇒ ⇒ typo is REFUSED instead of taking the partial branch.
+  const scope = assertDeletionScope(row.scope);
+  // ⭐⭐⭐ WAVE 5 (w5-7): the promise of the preview.
+  const promised = promisedCounts(row.preview);
+
+  // ⭐⭐⭐ WAVE 5 (w5-7): the promise is checked BEFORE anything is
+  //   removed ⭐⭐ ⇒ ⇒ ⇒ a table that holds fewer rows than the preview
+  //   ⭐⭐ ⇒ ⇒ ⇒ announced means the deletion cannot deliver what it
+  //   ⭐⭐ ⇒ ⇒ ⇒ promised ⭐⭐ ⇒ ⇒ ⇒ so it stops here (fail closed) and
+  //   ⭐⭐ ⇒ ⇒ ⇒ the request stays `previewed` ⇒ ⇒ ⇒ it can be previewed
+  //   ⭐⭐ ⇒ ⇒ ⇒ again with the true counts.
+  const current = await classifyTenantData(uow);
+  const unkeptBefore = unkeptPromises(promised, current, CONTENT_TABLES);
+  if (unkeptBefore.length > 0) {
+    throw new PolicyError(
+      'deletion_preview_mismatch',
+      `the tenant holds fewer rows than the preview promised: ${unkeptBefore.join(', ')}`,
+    );
+  }
 
   // ⭐⭐ The executor must be an active member of the tenant. The check
   //   runs BEFORE anything is removed: the membership rows go with the
@@ -341,6 +512,18 @@ export async function executeDeletion(
     removed[name] = result.rowCount;
   }
 
+  // ⭐⭐⭐ WAVE 5 (w5-7): the promise is checked AGAIN after the removal
+  //   ⭐⭐ ⇒ ⇒ ⇒ a row that disappeared between the count and the
+  //   ⭐⭐ ⇒ ⇒ ⇒ removal is caught here ⇒ ⇒ ⇒ and the whole unit of
+  //   ⭐⭐ ⇒ ⇒ ⇒ work is rolled back (nothing is reported as done).
+  const unkeptAfter = unkeptPromises(promised, removed, CONTENT_TABLES);
+  if (unkeptAfter.length > 0) {
+    throw new PolicyError(
+      'deletion_preview_mismatch',
+      `the deletion removed fewer rows than the preview promised: ${unkeptAfter.join(', ')}`,
+    );
+  }
+
   // ⭐ The request is marked executed while its row still exists: the
   //   full scope removes the tenant row, and with it the request row.
   const marked = await uow.query(
@@ -360,6 +543,17 @@ export async function executeDeletion(
     removed['audit_events'] = trail.rowCount;
     const policies = await uow.query(`delete from retention_policies where tenant_id = $1`, [tenantId]);
     removed['retention_policies'] = policies.rowCount;
+
+    // ⭐⭐⭐ WAVE 5 (w5-7): the promise is checked for the two tables
+    //   ⭐⭐ ⇒ ⇒ ⇒ of the full scope as well ⭐⭐ ⇒ ⇒ ⇒ the audit trail
+    //   ⭐⭐ ⇒ ⇒ ⇒ and the policies must be gone as they were announced.
+    const unkeptFull = unkeptPromises(promised, removed, ['audit_events', 'retention_policies']);
+    if (unkeptFull.length > 0) {
+      throw new PolicyError(
+        'deletion_preview_mismatch',
+        `the deletion removed fewer rows than the preview promised: ${unkeptFull.join(', ')}`,
+      );
+    }
 
     // ⭐ The evidence is written while the request row still exists: the
     //   database guard trigger validates it against that row, so an
@@ -383,7 +577,7 @@ export async function executeDeletion(
     if (tenant.rowCount !== 1) {
       throw new PolicyError('deletion_tenant_missing', 'the tenant row could not be removed');
     }
-    return { removed, scope, evidenceId, alreadyExecuted: false };
+    return { removed, scope, evidenceId, alreadyExecuted: false, preview: promised };
   }
 
   // ⭐ The partial scope keeps the tenant row (tombstoned) and the audit
@@ -397,7 +591,10 @@ export async function executeDeletion(
   await uow.query(
     `insert into audit_events (tenant_id, actor_id, operation, result, detail)
      values ($1,$2,'privacy.delete.execute','allowed',$3::jsonb)`,
-    [tenantId, executedBy, JSON.stringify({ requestId, scope, removed })],
+    // ⭐⭐⭐ WAVE 5 (w5-7): the audit trail carries the promise AND the
+    //   ⭐⭐ ⇒ ⇒ ⇒ result ⇒ ⇒ ⇒ so the reader sees what was announced
+    //   ⭐⭐ ⇒ ⇒ ⇒ and what was really removed ⭐⭐ ⇒ ⇒ ⇒ side by side.
+    [tenantId, executedBy, JSON.stringify({ requestId, scope, removed, preview: promised })],
   );
 
   const evidenceId = await writeEvidence(
@@ -409,7 +606,7 @@ export async function executeDeletion(
     executedBy,
     removed,
   );
-  return { removed, scope, evidenceId, alreadyExecuted: false };
+  return { removed, scope, evidenceId, alreadyExecuted: false, preview: promised };
 }
 
 /** ⭐ Export everything the tenant owns (synthetic data). */
@@ -419,7 +616,19 @@ export async function exportTenantData(uow: UnitOfWork, tenantId: string): Promi
   const messages = await uow.query(`select * from messages order by occurred_at asc`);
   const changes = await uow.query(`select * from conversation_changes order by id asc`);
   const auditEvents = await uow.query(`select * from audit_events order by id asc`);
-  const policies = await listRetentionPolicies(uow);
+  // ⭐⭐⭐ WAVE 5 (w5-7): the READ LOG was never exported ⭐⭐ ⇒ ⇒ ⇒
+  //   the log of "who read what" ⭐⭐ ⇒ ⇒ ⇒ stayed inside the system
+  //   ⭐⭐ ⇒ ⇒ ⇒ while the documents call it one of the most sensitive
+  //   ⭐⭐ ⇒ ⇒ ⇒ logs ⭐⭐ ⇒ ⇒ ⇒ so the access right could not reach it.
+  const readAuditEvents = await uow.query(`select * from read_audit_events order by id asc`);
+  // ⭐⭐⭐ WAVE 5 (w5-7): the history of the deletion requests of the
+  //   ⭐⭐ ⇒ ⇒ ⇒ tenant belongs to it as well ⭐⭐ ⇒ ⇒ ⇒ and it was
+  //   ⭐⭐ ⇒ ⇒ ⇒ missing from the export.
+  const deletionRequests = await uow.query(
+    `select id, requested_by, scope, status, created_at, executed_at
+       from deletion_requests order by created_at asc`,
+  );
+  const policies = await listRetentionPolicies(uow, tenantId);
   return {
     tenantId,
     exportedAt: new Date().toISOString(),
@@ -428,6 +637,8 @@ export async function exportTenantData(uow: UnitOfWork, tenantId: string): Promi
     messages: messages.rows,
     changes: changes.rows,
     auditEvents: auditEvents.rows,
+    readAuditEvents: readAuditEvents.rows,
+    deletionRequests: deletionRequests.rows,
     retentionPolicies: policies,
   };
 }

@@ -1,0 +1,49 @@
+file	line	function	query_type	tables	tenant_predicate	tenant_source	classification	binds_other_tenant
+server/crm/queries.ts	154	crm.listCustomers.agent	select	conversations,customers,lateral,messages	yes	the session (context.session.tenantId)	tenant + role	no
+server/crm/queries.ts	186	crm.listCustomers.agent	select	conversations,customers	yes	the session (context.session.tenantId)	tenant + role	no
+server/crm/queries.ts	154	crm.listCustomers.owner	select	conversations,customers,lateral,messages	yes	the session (context.session.tenantId)	tenant	no
+server/crm/queries.ts	186	crm.listCustomers.owner	select	customers	yes	the session (context.session.tenantId)	tenant	no
+server/crm/queries.ts	221	crm.readCustomer.agent	select	conversations,customers	yes	the session (context.session.tenantId)	tenant + role	no
+server/crm/queries.ts	240	crm.readCustomer.agent	select	conversations,lateral,messages	yes	the session (context.session.tenantId)	tenant + role	no
+server/crm/queries.ts	221	crm.readCustomer.owner	select	customers	yes	the session (context.session.tenantId)	tenant	no
+server/crm/queries.ts	240	crm.readCustomer.owner	select	conversations,lateral,messages	yes	the session (context.session.tenantId)	tenant	no
+server/crm/queries.ts	315	crm.updateCustomer	update	customers	yes	the session (context.session.tenantId)	tenant	no
+server/inbox/queries.ts	151	inbox.listInboxConversations.agent	select	conversations,customers,lateral,messages	yes	the session (context.session.tenantId)	tenant + role	no
+server/inbox/queries.ts	184	inbox.listInboxConversations.agent	select	conversations,customers,messages	yes	the session (context.session.tenantId)	tenant + role	no
+server/inbox/queries.ts	151	inbox.listInboxConversations.owner	select	conversations,customers,lateral,messages	yes	the session (context.session.tenantId)	tenant	no
+server/inbox/queries.ts	184	inbox.listInboxConversations.owner	select	conversations,customers	yes	the session (context.session.tenantId)	tenant	no
+server/inbox/queries.ts	230	inbox.readInboxConversation.agent	select	conversations,customers	yes	the session (context.session.tenantId)	tenant + role	no
+server/inbox/queries.ts	251	inbox.readInboxConversation.agent	select	messages	yes	the session (context.session.tenantId)	tenant	no
+server/inbox/queries.ts	258	inbox.readInboxConversation.agent	select		no (global on purpose: no table)	nothing (the clock of the database)	global on purpose	no
+server/inbox/queries.ts	230	inbox.readInboxConversation.owner	select	conversations,customers	yes	the session (context.session.tenantId)	tenant	no
+server/inbox/queries.ts	251	inbox.readInboxConversation.owner	select	messages	yes	the session (context.session.tenantId)	tenant	no
+server/inbox/queries.ts	258	inbox.readInboxConversation.owner	select		no (global on purpose: no table)	nothing (the clock of the database)	global on purpose	no
+server/inbox/queries.ts	275	inbox.listInboxAgents	select	memberships,users	yes	the session (context.session.tenantId)	tenant	no
+server/tickets/queries.ts	224	tickets.listTickets.agent	select	customers,lateral,messages,support_tickets	yes	the session (context.session.tenantId)	tenant + role	no
+server/tickets/queries.ts	247	tickets.listTickets.agent	select	support_tickets	yes	the session (context.session.tenantId)	tenant + role	no
+server/tickets/queries.ts	224	tickets.listTickets.owner	select	customers,lateral,messages,support_tickets	yes	the session (context.session.tenantId)	tenant	no
+server/tickets/queries.ts	247	tickets.listTickets.owner	select	support_tickets	yes	the session (context.session.tenantId)	tenant	no
+server/tickets/queries.ts	279	tickets.countUnassignedTickets.agent	select	support_tickets	yes	the session (context.session.tenantId)	tenant + role	no
+server/tickets/queries.ts	330	tickets.readTicket.agent	select	customers,lateral,messages,support_tickets	yes	the session (context.session.tenantId)	tenant + role	no
+server/tickets/queries.ts	330	tickets.readTicket.owner	select	customers,lateral,messages,support_tickets	yes	the session (context.session.tenantId)	tenant	no
+server/tickets/queries.ts	360	tickets.readTicketChanges	select	support_ticket_changes	yes	the session (context.session.tenantId)	tenant	no
+server/tickets/queries.ts	387	tickets.readCustomerTickets.agent	select	customers,support_tickets	yes	the session (context.session.tenantId)	tenant + role	no
+server/tickets/queries.ts	408	tickets.readCustomerTickets.agent	select	support_tickets	yes	the session (context.session.tenantId)	tenant + role	no
+server/tickets/queries.ts	387	tickets.readCustomerTickets.owner	select	customers,support_tickets	yes	the session (context.session.tenantId)	tenant	no
+server/tickets/queries.ts	408	tickets.readCustomerTickets.owner	select	support_tickets	yes	the session (context.session.tenantId)	tenant	no
+server/tickets/queries.ts	434	tickets.readTicketForUpdate	select	support_tickets	yes	the session (context.session.tenantId)	tenant	no
+server/tickets/queries.ts	457	tickets.readTicketByRef	select	support_tickets	yes	the session (context.session.tenantId)	tenant	no
+server/db/repositories/persistence.ts	97	repositories.hydrateEmployees	select	memberships	yes	the transaction (bundle.tenantId)	tenant	no
+server/db/repositories/persistence.ts	126	repositories.hydrateConversation.messages	select	messages	yes	the transaction (bundle.tenantId)	tenant	no
+server/db/repositories/persistence.ts	161	repositories.hydrateConversation.messages	select	conversations	yes	the transaction (bundle.tenantId)	tenant	no
+server/db/repositories/persistence.ts	126	repositories.hydrateConversation.state	select	messages	yes	the transaction (bundle.tenantId)	tenant	no
+server/db/repositories/persistence.ts	161	repositories.hydrateConversation.state	select	conversations	yes	the transaction (bundle.tenantId)	tenant	no
+server/db/repositories/persistence.ts	205	repositories.lockConversationRow	select	conversations	yes	the transaction (bundle.tenantId)	tenant	no
+server/db/repositories/persistence.ts	241	repositories.lockConversation.version	select	conversations	yes	the transaction (bundle.tenantId)	tenant	no
+server/db/repositories/persistence.ts	249	repositories.lockConversation.version	select	conversations	yes	the transaction (bundle.tenantId)	tenant	no
+server/db/repositories/persistence.ts	241	repositories.lockConversation.state	select	conversations	yes	the transaction (bundle.tenantId)	tenant	no
+server/db/repositories/persistence.ts	249	repositories.lockConversation.state	select	conversations	yes	the transaction (bundle.tenantId)	tenant	no
+server/db/repositories/persistence.ts	292	repositories.persistBundle.messages	insert into	messages	yes	the transaction (bundle.tenantId)	tenant	no
+server/db/repositories/persistence.ts	323	repositories.persistBundle.conversations	insert into	conversations,set	yes	the transaction (bundle.tenantId)	tenant + role	no
+server/db/repositories/persistence.ts	358	repositories.persistBundle.changes	insert into	conversation_changes	yes	the transaction (bundle.tenantId)	tenant	no
+server/db/repositories/persistence.ts	382	repositories.persistBundle.readAudit	insert into	read_audit_events	yes	the transaction (bundle.tenantId)	tenant	no

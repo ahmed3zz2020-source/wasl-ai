@@ -12,7 +12,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { createPool, ADMIN_STATEMENT_TIMEOUT_MS, type PgPool } from './pool.ts';
+import { createPool, ADMIN_STATEMENT_TIMEOUT_MS, type PgPool, type PgClient } from './pool.ts';
 import { UnitOfWork } from './unit-of-work.ts';
 import { hashPasscode } from '../auth/sessions.ts';
 
@@ -42,6 +42,37 @@ function quoteIdent(value: string): string {
   return `"${value}"`;
 }
 
+/**
+ * ⭐⭐⭐ THE STATEMENT OF A ROLE — THE SECRET IS A PARAMETER.
+ * ⭐⭐ PostgreSQL does not accept a parameter in `create role … password
+ * ⭐⭐ …` ⇒ ⇒ the statement is built BY THE SERVER with format() ⇒ ⇒
+ * ⭐⭐ the secret travels as a PARAMETER of that query ⇒ ⇒ and the
+ * ⭐⭐ server quotes it (%I for the name of the role · %L for the
+ * ⭐⭐ secret) ⇒ ⇒ ⇒ the secret never becomes the text of a statement
+ * ⭐⭐ that this process builds.
+ * ⭐⭐ The two shapes of the statement are the two constants of the
+ * ⭐⭐ code ⇒ ⇒ the choice between them is a choice of the code.
+ * ⭐⭐ The guard of `tools/sql-safety-guard.ts` reads this shape ⇒ ⇒ a
+ * ⭐⭐ statement that is built this way is `parameterized`.
+ */
+async function roleStatement(
+  client: PgClient,
+  exists: boolean,
+  role: string,
+  attrs: string,
+  password: string,
+): Promise<string> {
+  const sql = exists
+    ? `select format('alter role %I %s password %L', $1::text, $2::text, $3::text)`
+    : `select format('create role %I %s password %L', $1::text, $2::text, $3::text)`;
+  const built = await client.query<{ statement: string }>(sql, [role, attrs, password]);
+  const statement = built.rows[0]?.statement;
+  if (typeof statement !== 'string' || statement === '') {
+    throw new Error('role_statement_not_built');
+  }
+  return statement;
+}
+
 /** ⭐ Create the roles and the database (superuser connection). */
 export async function ensureDatabase(options: SetupOptions): Promise<string[]> {
   const steps: string[] = [];
@@ -62,25 +93,35 @@ export async function ensureDatabase(options: SetupOptions): Promise<string[]> {
       `select rolname from pg_roles where rolname in ('wasl_app','wasl_owner')`,
     );
     const present = new Set(roles.rows.map((row) => row.rolname));
-    // Password literals cannot be bound as parameters in DDL, so the
-    // client escapes them instead (no string concatenation of raw input).
+    // ⭐⭐⭐ W5-2: the secret of a role CANNOT be bound as a parameter of
+    //   the DDL ⇒ ⇒ the statement is built BY THE SERVER with format()
+    //   ⇒ ⇒ the secret travels as a parameter of that query ⇒ ⇒ and the
+    //   server quotes it (%I for the name · %L for the secret) ⇒ ⇒ ⇒
+    //   the secret NEVER becomes the text of a statement that this
+    //   process builds.
     const client = await pool.connect();
     try {
-      const ownerLiteral = client.escapeLiteral(options.ownerPassword);
-      const appLiteral = client.escapeLiteral(options.appPassword);
       const ownerAttrs = 'login nosuperuser nobypassrls nocreatedb nocreaterole';
       if (!present.has('wasl_owner')) {
-        await client.query(`create role wasl_owner ${ownerAttrs} password ${ownerLiteral}`);
+        await client.query(
+          await roleStatement(client, false, 'wasl_owner', ownerAttrs, options.ownerPassword),
+        );
         steps.push('role wasl_owner created');
       } else {
-        await client.query(`alter role wasl_owner ${ownerAttrs} password ${ownerLiteral}`);
+        await client.query(
+          await roleStatement(client, true, 'wasl_owner', ownerAttrs, options.ownerPassword),
+        );
         steps.push('role wasl_owner password refreshed');
       }
       if (!present.has('wasl_app')) {
-        await client.query(`create role wasl_app ${ownerAttrs} password ${appLiteral}`);
+        await client.query(
+          await roleStatement(client, false, 'wasl_app', ownerAttrs, options.appPassword),
+        );
         steps.push('role wasl_app created');
       } else {
-        await client.query(`alter role wasl_app ${ownerAttrs} password ${appLiteral}`);
+        await client.query(
+          await roleStatement(client, true, 'wasl_app', ownerAttrs, options.appPassword),
+        );
         steps.push('role wasl_app password refreshed');
       }
     } finally {

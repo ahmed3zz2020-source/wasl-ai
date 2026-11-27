@@ -287,9 +287,23 @@ no remote copy is stored anywhere.
 
 | Script | Command | What it does |
 |---|---|---|
-| `tools/wasl-db-backup.ts` | `npm run db:backup` | Writes `pg_dump` (custom format) of the application database into `.local/backups/` (git ignored) |
-| `tools/wasl-db-restore.ts` | `npm run db:restore -- <dump> --target <db>` | Restores a dump into a scratch database and reports the schema, the migrations, the fixtures and whether the password hashes still verify |
-| `tools/wasl-db-rebuild.ts` | `npm run db:rebuild -- --yes` | Drops the local database and builds it again from zero (roles, migrations, fixtures) — the proof that the environment is reproducible |
+| `tools/wasl-db-backup.ts` | `npm run db:backup -- --allow-live` | Writes `pg_dump` (custom format) of the application database into `.local/backups/` (git ignored) |
+| `tools/wasl-db-restore.ts` | `npm run db:restore -- <dump> --target <db> --allow-live` | Restores a dump into a scratch database and reports the schema, the migrations, the fixtures and whether the password hashes still verify |
+| `tools/wasl-db-rebuild.ts` | `npm run db:rebuild -- --yes --allow-live` | Drops the local database and builds it again from zero (roles, migrations, fixtures) — the proof that the environment is reproducible |
+
+⭐⭐⭐ **THE SAFETY CONTRACT (the wave five)** — the copy of the LIVE
+database is refused by default: the tool that writes over it asks for the
+explicit `--allow-live` and it refuses without it (`backup_source_is_live`).
+⭐ The restore reads the MANIFEST of the dump (the number of rows of every
+table · the fingerprint of the key · the sizes) and it checks it BEFORE the
+first byte is written ⇒ ⇒ ⇒ a dump of another database never lands in this
+one.
+⭐ The default target of the backup is a scratch database
+(`wasl_backup_scratch`), never the live one.
+⭐ The password of the database travels in the ENVIRONMENT (`PGPASSWORD`)
+and never in the arguments of the process ⇒ ⇒ ⇒ it does not show up in the
+list of the processes.
+⭐ The contract in full: `docs/wave5/backup-safety/SAFETY-CONTRACT.md`.
 
 ⛔ **The dump runs with a privileged connection** (`WASL_PG_SUPERUSER_URL`):
 the tables have row level security FORCED, so a role that does not

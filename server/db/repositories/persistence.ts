@@ -36,6 +36,35 @@ export class MessageConflictError extends Error {
   }
 }
 
+/**
+ * ⭐⭐⭐ w5-1: the record belongs to another tenant.
+ * ⭐⭐⭐ The write is REFUSED before it reaches the database ⇒ ⭐⭐⭐
+ * ⭐⭐⭐ the tenant of the TRANSACTION is the only tenant that may
+ * ⭐⭐⭐ be written ⇒ ⭐⭐⭐ (the row level security of the table is
+ * ⭐⭐⭐ the second wall, never the first).
+ */
+export class TenantScopeError extends Error {
+  readonly code = 'tenant_scope_violation';
+  constructor(message: string) {
+    super(message);
+    this.name = 'TenantScopeError';
+  }
+}
+
+/**
+ * ⭐⭐⭐ w5-1: THE TENANT OF THE TRANSACTION IS THE TENANT OF THE ROW.
+ * ⭐⭐⭐ Every captured record carries the tenant that produced it ⇒
+ * ⭐⭐⭐ the bridge refuses a record of another tenant instead of
+ * ⭐⭐⭐ writing it under the tenant of the transaction.
+ */
+function assertSameTenant(transactionTenantId: string, recordTenantId: string, what: string): void {
+  if (recordTenantId !== transactionTenantId) {
+    throw new TenantScopeError(
+      `${what} belongs to another tenant (the write was refused, not relabelled)`,
+    );
+  }
+}
+
 interface ConversationRow {
   ref: string;
   state: string;
@@ -240,6 +269,10 @@ export async function lockConversation(
  * ⭐ Persist everything the core produced in this operation.
  * ⛔ Throws PersistConflictError when the stored version moved on
  *   (optimistic lock enforced by PostgreSQL, not by memory).
+ * ⭐⭐⭐ w5-1: ⭐⭐⭐ every row is written under the tenant of the
+ *   TRANSACTION (`bundle.tenantId`) ⇒ ⭐⭐⭐ and a record that belongs
+ *   to another tenant is REFUSED before the write ⇒ ⭐⭐⭐ (the write
+ *   never depends on a value that travelled with the record).
  */
 export async function persistBundle(uow: UnitOfWork, bundle: TenantBundle): Promise<void> {
   for (const message of bundle.store.appended) {
@@ -248,6 +281,14 @@ export async function persistBundle(uow: UnitOfWork, bundle: TenantBundle): Prom
     //   another instance had already stored was silently dropped and
     //   the caller was told it was accepted. Now the insert reports
     //   what it did and a refused write aborts the unit of work.
+    // ⭐⭐⭐ w5-1: ⭐⭐⭐ the tenant of the ROW is the tenant of the
+    //   TRANSACTION ⇒ ⭐⭐⭐ the old code bound the tenant that
+    //   travelled with the record (`message.tenant_id`) ⇒ ⭐⭐⭐ that
+    //   value came from the envelope chain ⇒ ⭐⭐⭐ a divergence
+    //   between it and the transaction would have written a row under
+    //   a foreign tenant (and the row level security would have
+    //   refused it with an opaque error instead of a clear one).
+    assertSameTenant(bundle.tenantId, message.tenant_id, `message ${message.message_ref}`);
     const inserted = await uow.query(
       `insert into messages
          (message_ref, tenant_id, conversation_ref, channel, direction, sender, recipient,
@@ -257,7 +298,7 @@ export async function persistBundle(uow: UnitOfWork, bundle: TenantBundle): Prom
        returning message_ref`,
       [
         message.message_ref,
-        message.tenant_id,
+        bundle.tenantId,
         message.conversation_ref,
         message.channel,
         message.direction,
@@ -307,6 +348,13 @@ export async function persistBundle(uow: UnitOfWork, bundle: TenantBundle): Prom
   }
 
   for (const entry of bundle.changes.recorded) {
+    // ⭐⭐⭐ w5-1: the log of the changes carries its own tenant ⇒
+    //   ⭐⭐⭐ a log of another tenant is refused, never relabelled.
+    assertSameTenant(
+      bundle.tenantId,
+      entry.tenant_id,
+      `the change log of ${entry.conversation_ref}`,
+    );
     await uow.query(
       `insert into conversation_changes
          (tenant_id, conversation_ref, operation, from_state, to_state, actor_id, reason,
@@ -328,6 +376,9 @@ export async function persistBundle(uow: UnitOfWork, bundle: TenantBundle): Prom
   }
 
   for (const event of bundle.readAudit.recorded) {
+    // ⭐⭐⭐ w5-1: the same rule for the audit of the reads ⇒ ⭐⭐⭐
+    //   ⭐⭐⭐ an event of another tenant is refused, never relabelled.
+    assertSameTenant(bundle.tenantId, event.tenant_id, `the read audit of ${event.operation}`);
     await uow.query(
       `insert into read_audit_events
          (tenant_id, actor_id, operation, capability, result, target, row_count, occurred_at)

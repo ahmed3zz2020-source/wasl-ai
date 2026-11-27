@@ -19,14 +19,22 @@
 //   The key never enters the repository and never enters a manifest:
 //   only its fingerprint (the first 16 hex characters of its SHA-256)
 //   is written down, so the operator can tell which key a backup was
-//   taken with. \u26d4 The local key file is a SYNTHETIC local secret
+//   taken with. ⛔ The local key file is a SYNTHETIC local secret
 //   (0600); a production key belongs to a secret manager, which is an
 //   owner decision and is NOT implemented here.
+// ⭐⭐ THE MANIFEST OF WAVE 05 (w5-4)
+//   The manifest carries the number of rows of every table of the
+//   copy, next to the hashes and the sizes.
+//   The restore compares them BEFORE it writes and again AFTER it
+//   restored: a copy that does not hold the rows it promised is
+//   refused, not published as a success.
 // ⛔ NOTHING LEAVES THE MACHINE: there is no upload, no copy to a
 //   cloud service and no network call in this module.
 // ============================================================
 
 import crypto from 'node:crypto';
+
+import { isKnownManifestVersion } from './safety.ts';
 
 export const BACKUP_CIPHER = 'aes-256-gcm';
 export const BACKUP_MAGIC = 'WLSLBK01';
@@ -41,7 +49,16 @@ export const BACKUP_MAGIC = 'WLSLBK01';
  *   change stays restorable): the magic decides the layout.
  */
 export const BACKUP_MAGIC_V2 = 'WLSLBK02';
-export const BACKUP_MANIFEST_VERSION = 1;
+/**
+ * ⭐⭐ WAVE 05 (w5-4): the manifest of the version 2.
+ * ⭐ The version 1 carried the hashes, the sizes and the fingerprint
+ *   of the key.
+ * ⭐ The version 2 adds the number of rows of every table, so the
+ *   restore can prove that the copy holds what it promised.
+ * ⭐ A manifest of the version 1 is still READ: the restore accepts
+ *   it and says that it carries no row counts.
+ */
+export const BACKUP_MANIFEST_VERSION = 2;
 
 const IV_LENGTH = 12;
 const TAG_LENGTH = 16;
@@ -62,6 +79,74 @@ export interface BackupManifest {
   readonly key_fingerprint: string;
   /** ⭐ The measured duration of the dump, in milliseconds. */
   readonly dump_duration_ms: number;
+  /**
+   * ⭐⭐ WAVE 05 (w5-4): the number of rows of every table of the copy.
+   * ⭐ It is ABSENT in a manifest of the version 1 (an old backup).
+   */
+  readonly table_row_counts?: Readonly<Record<string, number>>;
+  /** ⭐⭐ The sum of the rows of every table (null when it is unknown). */
+  readonly total_rows?: number | null;
+  /**
+   * ⭐⭐⭐ WAVE 05 (w5-4): the source did NOT change while the copy was
+   *   made (the rows measured before the dump are the rows measured
+   *   after it).
+   * ⛔ When it is false the rows of the manifest describe a moving
+   *   source, so the restore reports a difference as a WARNING and not
+   *   as a failure.
+   */
+  readonly table_row_counts_stable?: boolean;
+}
+
+/**
+ * ⭐⭐ The manifest as the tools read it: the row counts are always
+ *   there, even when the manifest of the version 1 does not hold them.
+ */
+export interface NormalizedManifest extends BackupManifest {
+  readonly table_row_counts: Readonly<Record<string, number>>;
+  readonly total_rows: number | null;
+}
+
+/** ⭐⭐ Sum the rows of every table (null when there is nothing to sum). */
+export function totalRowCount(rowCounts: Readonly<Record<string, number>>): number | null {
+  const names = Object.keys(rowCounts);
+  if (names.length === 0) return null;
+  let total = 0;
+  for (const name of names) total += rowCounts[name] ?? 0;
+  return total;
+}
+
+/**
+ * ⭐⭐ Read a manifest from the disk and check its shape.
+ * ⛔ A manifest of an unknown version is REFUSED: a file this build
+ *   cannot read must never be trusted.
+ * ⭐ The row counts of a manifest of the version 1 are empty.
+ */
+export function normalizeManifest(value: unknown): NormalizedManifest {
+  if (typeof value !== 'object' || value === null) {
+    throw new Error('backup_manifest_invalid');
+  }
+  const record = value as Record<string, unknown>;
+  const version = Number(record['manifest_version']);
+  if (!Number.isInteger(version) || !isKnownManifestVersion(version)) {
+    throw new Error('backup_manifest_version_unknown');
+  }
+  const rawCounts = record['table_row_counts'];
+  const table_row_counts: Record<string, number> = {};
+  if (typeof rawCounts === 'object' && rawCounts !== null) {
+    for (const [table, count] of Object.entries(rawCounts as Record<string, unknown>)) {
+      const value_ = Number(count);
+      if (Number.isInteger(value_) && value_ >= 0) table_row_counts[table] = value_;
+    }
+  }
+  const total = record['total_rows'];
+  const stable = record['table_row_counts_stable'];
+  return {
+    ...(record as unknown as BackupManifest),
+    manifest_version: version,
+    table_row_counts,
+    total_rows: total === null || total === undefined ? totalRowCount(table_row_counts) : Number(total),
+    table_row_counts_stable: stable === undefined ? true : Boolean(stable),
+  };
 }
 
 /** ⭐ The SHA-256 of a buffer (hex). */
@@ -216,7 +301,12 @@ export function buildManifest(input: {
   readonly artifact: Buffer;
   readonly key: Buffer;
   readonly dumpDurationMs: number;
+  /** ⭐⭐ WAVE 05 (w5-4): the number of rows of every table. */
+  readonly tableRowCounts?: Readonly<Record<string, number>>;
+  /** ⭐⭐ WAVE 05 (w5-4): the source did not change during the copy. */
+  readonly tableRowCountsStable?: boolean;
 }): BackupManifest {
+  const table_row_counts = { ...(input.tableRowCounts ?? {}) };
   return {
     manifest_version: BACKUP_MANIFEST_VERSION,
     created_at: new Date().toISOString(),
@@ -229,6 +319,9 @@ export function buildManifest(input: {
     cipher: BACKUP_CIPHER,
     key_fingerprint: keyFingerprint(input.key),
     dump_duration_ms: input.dumpDurationMs,
+    table_row_counts,
+    total_rows: totalRowCount(table_row_counts),
+    table_row_counts_stable: input.tableRowCountsStable ?? true,
   };
 }
 
@@ -237,6 +330,8 @@ export function buildManifest(input: {
  *   STREAMING backup.
  * ⭐ The hashes and the sizes are measured while the content streams,
  *   so the manifest is built without ever holding the dump in memory.
+ * ⭐⭐ WAVE 05 (w5-4): the number of rows of every table is part of
+ *   the manifest, so the restore can prove the copy.
  */
 export function buildStreamingManifest(input: {
   readonly database: string;
@@ -247,7 +342,12 @@ export function buildStreamingManifest(input: {
   readonly artifactBytes: number;
   readonly key: Buffer;
   readonly dumpDurationMs: number;
+  /** ⭐⭐ WAVE 05 (w5-4): the number of rows of every table. */
+  readonly tableRowCounts?: Readonly<Record<string, number>>;
+  /** ⭐⭐ WAVE 05 (w5-4): the source did not change during the copy. */
+  readonly tableRowCountsStable?: boolean;
 }): BackupManifest {
+  const table_row_counts = { ...(input.tableRowCounts ?? {}) };
   return {
     manifest_version: BACKUP_MANIFEST_VERSION,
     created_at: new Date().toISOString(),
@@ -260,6 +360,9 @@ export function buildStreamingManifest(input: {
     cipher: BACKUP_CIPHER,
     key_fingerprint: keyFingerprint(input.key),
     dump_duration_ms: input.dumpDurationMs,
+    table_row_counts,
+    total_rows: totalRowCount(table_row_counts),
+    table_row_counts_stable: input.tableRowCountsStable ?? true,
   };
 }
 

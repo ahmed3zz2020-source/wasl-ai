@@ -96,7 +96,24 @@ export interface TenantBundle {
 export function createBundle(tenantId: string, now: () => string = () => new Date().toISOString()): TenantBundle {
   const employeeIds = new Set<string>();
   const employees: EmployeeDirectory = {
-    isEmployee(tenantId: string, actorId: string): boolean {
+    // ⭐⭐⭐ w5-1: THE TENANT IS PART OF THE ANSWER.
+    //   ⭐ The core asks `isEmployee(context.tenantId, actorId)` ⇒
+    //     ⭐⭐⭐ the contract of the directory is "is this actor an
+    //     employee of THIS tenant" ⇒ ⭐⭐⭐ the tenant is not a
+    //     decoration of the signature ⇒ ⭐⭐⭐ it must be checked.
+    //   ⭐⭐⭐ The old code took the tenant as a parameter and DROPPED
+    //     it ⇒ ⭐⭐⭐ the answer depended on the set alone ⇒ ⭐⭐⭐ a
+    //     directory of another tenant answered `true` for an actor
+    //     that exists in both companies ⇒ ⭐⭐⭐ the answer was
+    //     ambiguous at the very layer that grants the assignment.
+    //   ⭐⭐⭐ The set itself is loaded per tenant
+    //     (`hydrateEmployees` reads `where tenant_id = $1`) ⇒ ⭐⭐⭐ so
+    //     the check below is a no-op for the flow of today ⇒ ⭐⭐⭐ it
+    //     CLOSES the contract instead of relying on the caller.
+    isEmployee(candidateTenantId: string, actorId: string): boolean {
+      if (candidateTenantId !== tenantId) {
+        return false;
+      }
       return employeeIds.has(actorId);
     },
   };

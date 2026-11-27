@@ -37,7 +37,7 @@ import type { PgPool } from '../../server/db/pool.ts';
 import { loginAs, startHarness } from '../server/harness.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
-const SHOT_DIR = path.join(ROOT, 'docs', 'previews');
+const SHOT_DIR = path.join(ROOT, '.local', 'previews');
 const PASSCODE = process.env['WASL_TEST_PASSCODE'] ?? 'wasl-local-test';
 const RUN = Math.random().toString(36).slice(2, 10);
 
@@ -593,6 +593,7 @@ test('FOUNDATION 4) the support tickets in a real browser (D-073)', async (t) =>
       `document.documentElement.scrollWidth - document.documentElement.clientWidth`,
     );
     assert.ok(Number(overflow) <= 2, `⭐⭐⭐ the page overflows horizontally: ${overflow}px`);
+    fs.mkdirSync(SHOT_DIR, { recursive: true });
     await page.screenshot({
       path: path.join(SHOT_DIR, 'tickets-mobile.png'),
       fullPage: true,

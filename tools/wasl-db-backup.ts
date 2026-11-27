@@ -1,9 +1,9 @@
 // ============================================================
 // WASL AI — FOUNDATION BUILD 03 / PHASE 01 (D-070) — M-72
-// the local backup (streamed, encrypted, published atomically)
+// WAVE 05 (w5-4): the backup is safe by default
 // ------------------------------------------------------------
 // ⭐ One command to take a local backup of the synthetic database:
-//   npm run db:backup
+//   npm run db:backup -- --allow-live
 // ⭐⭐ WHAT IT DOES (M-72):
 //   1) the dump of the database is READ AS A STREAM (pg_dump writes to
 //      its standard output, never to a file),
@@ -14,13 +14,18 @@
 //   4) the manifest is published the same way,
 //   5) the published artifact is VERIFIED by reading it back, so a
 //      broken backup can never be reported as a success.
-// ⭐⭐ THE PROPERTY THAT MATTERS: no clear text dump of the database
-//   ever exists as a file on the disk, not even for a moment.
+// ⭐⭐⭐ THE RULES OF WAVE 05 (w5-4) — they are CODE:
+//   ① The live database is REFUSED unless the operator passes
+//     `--allow-live` out loud.
+//   ② The default name of a copy is an independent one
+//     (`wasl_backup_scratch`), never the live database.
+//   ③ The restore CHECKS the manifest before it writes anything.
+//   ④ No secret is written to a line or to a log: the secret of the
+//     connection travels in the environment and never in the
+//     arguments of the child process.
 // ⛔ A failure of pg_dump, of the cipher or of the process removes the
 //   temporary file and writes no manifest: a partial copy is never
 //   published and never reported as a success.
-// ⛔ It is a LOCAL drill: the dump never leaves the machine and it
-//   never holds real data (the database holds synthetic fixtures).
 // ⛔ No upload, no cloud service, no network call: the off-host copy
 //   is a DESIGN (see docs/FOUNDATION-BUILD-02-PHASE-02-REPORT.md),
 //   not a transfer that this tool performs.
@@ -41,10 +46,26 @@ import {
   createArtifactDecryptor,
   createArtifactEncryptor,
   deriveKey,
-  keyFingerprint,
   manifestPathOf,
+  normalizeManifest,
   type BackupManifest,
+  type NormalizedManifest,
 } from '../server/backup/cipher.ts';
+import {
+  BACKUP_USAGE,
+  assertNoSecretInText,
+  checkManifestFacts,
+  fingerprintOf,
+  parseBackupCli,
+  redactSecrets,
+  resolveSourceDatabase,
+  resolveTargetDatabase,
+  sameRowCounts,
+  SAFETY_CODES,
+  type ManifestCheck,
+  type ManifestFacts,
+  type ResolvedSource,
+} from '../server/backup/safety.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const CHUNK_LIMIT = 1024 * 1024;
@@ -60,6 +81,31 @@ function withDatabase(url: string, databaseName: string): string {
   return parsed.toString();
 }
 
+/**
+ * ⭐⭐⭐ THE SECRET LEAVES THE ARGUMENTS (WAVE 05, rule ④).
+ * ⭐ The arguments of a child process are visible to every user of
+ *   the machine, so the secret of the connection never goes there.
+ * ⭐ The secret travels in the environment (PGPASSWORD), which is
+ *   only readable by the owner of the process.
+ * ⭐ The URL that is handed to the child holds no secret at all.
+ */
+export interface ChildConnection {
+  /** ⭐ The URL without the secret. */
+  readonly url: string;
+  /** ⭐ The environment of the child (the secret is in PGPASSWORD). */
+  readonly env: NodeJS.ProcessEnv;
+}
+
+export function childConnection(url: string): ChildConnection {
+  const parsed = new URL(url);
+  const secret = decodeURIComponent(parsed.password);
+  parsed.password = '';
+  if (parsed.searchParams.has('password')) parsed.searchParams.delete('password');
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  if (secret !== '') env['PGPASSWORD'] = secret;
+  return { url: parsed.toString(), env };
+}
+
 export interface BackupResult {
   readonly file: string;
   readonly manifestFile: string;
@@ -71,6 +117,12 @@ export interface BackupResult {
   readonly plainBytes: number;
   /** ⭐ The artifact was read back and verified after it was published. */
   readonly verified: boolean;
+  /** ⭐⭐ WAVE 05: the database the copy really read. */
+  readonly sourceDatabase: string;
+  /** ⭐⭐ WAVE 05: the copy read the live database (the operator said so). */
+  readonly sourceIsLive: boolean;
+  /** ⭐⭐ WAVE 05: the number of rows of every table of the copy. */
+  readonly rowCounts: Readonly<Record<string, number>>;
 }
 
 export interface BackupOptions {
@@ -87,6 +139,20 @@ export interface BackupOptions {
    *   (the disk that fills up between the copy and the publication).
    */
   readonly failBeforePublish?: boolean;
+  /**
+   * ⭐⭐⭐ WAVE 05 (w5-4): the database the copy reads.
+   * ⛔ A source that is NAMED is bound by the rules: the live
+   *   database is refused unless `allowLive` is true.
+   * ⭐ A source that is NOT named keeps the historical behaviour of
+   *   the drill (the database of the application), because that is
+   *   what a backup is for. ⭐ The command line never relies on it:
+   *   it always names a source and the rules decide.
+   */
+  readonly sourceDatabase?: string;
+  /**
+   * ⭐⭐⭐ WAVE 05 (w5-4): the operator allowed the live database.
+   */
+  readonly allowLive?: boolean;
 }
 
 export function backupDirectory(root: string = ROOT): string {
@@ -141,7 +207,30 @@ function removeQuietly(file: string): void {
 }
 
 /**
- * ⭐⭐ Take the backup: the dump is streamed, encrypted on the way and
+ * ⭐⭐⭐ THE SOURCE OF THE COPY (WAVE 05, rules ① and ②).
+ * ⭐ A source that is NAMED is bound by the rules.
+ * ⭐ A source that is NOT named keeps the historical default of the
+ *   drill (the database of the application).
+ * ⛔ The command line always names a source, so the operator is
+ *   bound by the rules at every entry point.
+ */
+export function resolveBackupSource(options: {
+  readonly requested: string | undefined;
+  readonly liveDatabase: string;
+  readonly allowLive: boolean;
+}): ResolvedSource {
+  if (typeof options.requested === 'string' && options.requested !== '') {
+    return resolveSourceDatabase({
+      requested: options.requested,
+      liveDatabase: options.liveDatabase,
+      allowLive: options.allowLive,
+    });
+  }
+  return { database: options.liveDatabase, isLive: true };
+}
+
+/**
+ * ⭐⭐⭐ Take the backup: the dump is streamed, encrypted on the way and
  *   published atomically.
  * ⛔ Nothing but the encrypted bytes ever reach the disk.
  */
@@ -160,9 +249,14 @@ export async function runBackup(
   const superuserUrl =
     process.env['WASL_PG_SUPERUSER_URL'] ?? 'postgresql://postgres@127.0.0.1:5432/postgres';
   const config = loadConfig(process.env, root, { requirePassword: false });
-  // ⭐ The dump is of the APPLICATION database (the superuser is only
-  //   the role that may read the rows), never of the `postgres` one.
-  const databaseUrl = withDatabase(superuserUrl, config.databaseName);
+  // ⭐⭐ WAVE 05: the source of the copy is decided by the rules.
+  const source = resolveBackupSource({
+    requested: options.sourceDatabase,
+    liveDatabase: config.databaseName,
+    allowLive: options.allowLive === true,
+  });
+  const databaseUrl = withDatabase(superuserUrl, source.database);
+  const connection = childConnection(databaseUrl);
   const directory = backupDirectory(root);
   fs.mkdirSync(directory, { recursive: true });
   const createdAt = stamp();
@@ -203,6 +297,12 @@ export async function runBackup(
   process.once('SIGTERM', onSignal);
 
   try {
+    // ⭐⭐ WAVE 05: the rows of the source are measured BEFORE the
+    //   copy. ⭐ The copy of a moving source is a snapshot, so the
+    //   rows are measured again after it: when the two are the same,
+    //   the manifest holds a promise the restore can hold it to.
+    const rowCountsBefore = await readRowCounts(connection);
+
     // ⭐⭐ The header (the magic and the iv) opens the artifact: it is
     //   written before the content, so a reader knows the layout.
     artifactHash.update(encryptor.header);
@@ -211,15 +311,17 @@ export async function runBackup(
 
     // ⭐⭐ The dump goes to the standard output: no file is created by
     //   pg_dump, so no clear text dump ever touches the disk.
+    // ⭐⭐ WAVE 05: the arguments hold NO secret (the secret is in the
+    //   environment of the child).
     const child = spawn(
       'pg_dump',
       [
-        `--dbname=${databaseUrl}`,
+        `--dbname=${connection.url}`,
         '--format=custom',
         '--no-owner',
         '--no-privileges',
       ],
-      { stdio: ['ignore', 'pipe', 'pipe'] },
+      { stdio: ['ignore', 'pipe', 'pipe'], env: connection.env },
     );
 
     let stderr = '';
@@ -236,11 +338,11 @@ export async function runBackup(
         resolve(error);
       };
       child.on('error', (error: Error) => {
-        settle(new Error(`pg_dump failed to start: ${error.message}`));
+        settle(new Error(`pg_dump failed to start: ${redactSecrets(error.message)}`));
       });
       child.on('close', (code: number | null) => {
         if (code === 0) settle(null);
-        else settle(new Error(`pg_dump failed with code ${String(code)}: ${stderr.trim()}`));
+        else settle(new Error(`pg_dump failed with code ${String(code)}: ${redactSecrets(stderr.trim())}`));
       });
 
       // ⭐⭐ The stream of the dump is encrypted on the way: the chunks
@@ -284,9 +386,19 @@ export async function runBackup(
     fs.closeSync(fd);
     const durationMs = Date.now() - started;
 
-    const schemaVersion = await readSchemaVersion(databaseUrl);
+    const schemaVersion = await readSchemaVersion(connection);
+    // ⭐⭐ WAVE 05: the number of rows of every table is measured while
+    //   the dump is fresh, so the manifest can prove the copy later.
+    const rowCountsAfter = await readRowCounts(connection);
+    const rowCounts = rowCountsAfter ?? {};
+    // ⭐⭐ The source is quiet when the rows measured before the copy
+    //   are the rows measured after it.
+    const rowCountsStable =
+      rowCountsBefore !== null &&
+      rowCountsAfter !== null &&
+      sameRowCounts(rowCountsBefore, rowCountsAfter);
     const manifest = buildStreamingManifest({
-      database: config.databaseName,
+      database: source.database,
       schemaVersion,
       plainSha256: plainHash.digest('hex'),
       artifactSha256: artifactHash.digest('hex'),
@@ -294,6 +406,8 @@ export async function runBackup(
       artifactBytes,
       key,
       dumpDurationMs: durationMs,
+      tableRowCounts: rowCounts,
+      tableRowCountsStable: rowCountsStable,
     });
 
     // ⭐⭐ The publication is ATOMIC: the temporary file becomes the
@@ -321,6 +435,9 @@ export async function runBackup(
       durationMs,
       plainBytes,
       verified: true,
+      sourceDatabase: source.database,
+      sourceIsLive: source.isLive,
+      rowCounts,
     };
   } catch (error) {
     cleanup();
@@ -333,12 +450,12 @@ export async function runBackup(
 }
 
 /** ⭐ The version of the schema of the dumped database. */
-async function readSchemaVersion(databaseUrl: string): Promise<string | null> {
+async function readSchemaVersion(connection: ChildConnection): Promise<string | null> {
   const child = spawn(
     'psql',
-    [`--dbname=${databaseUrl}`, '--tuples-only', '--no-align', '-c',
+    [`--dbname=${connection.url}`, '--tuples-only', '--no-align', '-c',
       'select version from wasl_schema_migrations order by applied_at desc limit 1'],
-    { stdio: ['ignore', 'pipe', 'pipe'] },
+    { stdio: ['ignore', 'pipe', 'pipe'], env: connection.env },
   );
   let output = '';
   child.stdout.setEncoding('utf8');
@@ -355,7 +472,109 @@ async function readSchemaVersion(databaseUrl: string): Promise<string | null> {
 }
 
 /**
- * ⭐⭐ Verify an artifact against its manifest WITHOUT loading it.
+ * ⭐⭐ WAVE 05 (w5-4): the number of rows of every table of the copy.
+ * ⭐ The count is EXACT (not the estimate of the statistics).
+ * ⛔ The measurement never fails the backup: when it cannot be read,
+ *   the result is null and the manifest simply holds no row counts.
+ */
+export async function readRowCounts(
+  connection: ChildConnection,
+): Promise<Record<string, number> | null> {
+  const query = [
+    'select t.table_name,',
+    "  (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from public.%I', t.table_name), false, true, '')))[1]::text::bigint",
+    " from information_schema.tables t",
+    " where t.table_schema = 'public' and t.table_type = 'BASE TABLE'",
+    ' order by t.table_name',
+  ].join(' ');
+  const child = spawn(
+    'psql',
+    [`--dbname=${connection.url}`, '--tuples-only', '--no-align', '--field-separator=|', '-c', query],
+    { stdio: ['ignore', 'pipe', 'pipe'], env: connection.env },
+  );
+  let output = '';
+  child.stdout.setEncoding('utf8');
+  child.stdout.on('data', (chunk: string) => {
+    output += chunk;
+  });
+  const code = await new Promise<number | null>((resolve) => {
+    child.on('error', () => resolve(null));
+    child.on('close', (value: number | null) => resolve(value));
+  });
+  if (code !== 0) return null;
+  const counts: Record<string, number> = {};
+  for (const line of output.split('\n')) {
+    const trimmed = line.trim();
+    if (trimmed === '') continue;
+    const parts = trimmed.split('|');
+    if (parts.length < 2) continue;
+    const count = Number(parts[1]);
+    if (!Number.isInteger(count) || count < 0) continue;
+    counts[parts[0]!.trim()] = count;
+  }
+  return counts;
+}
+
+/**
+ * ⭐⭐ WAVE 05 (w5-4): the number of rows of every table of a database.
+ * ⭐ The count is EXACT (not the estimate of the statistics).
+ * ⛔ The result is null when the measurement could not be made: the
+ *   caller must not read an empty result as a database with no rows.
+ */
+export async function countRowsOfDatabase(url: string): Promise<Record<string, number> | null> {
+  return readRowCounts(childConnection(url));
+}
+
+/**
+ * ⭐⭐⭐ THE FACTS OF A MANIFEST (the promise of the backup).
+ * ⭐ The key fingerprint is the fingerprint of the key the operator
+ *   holds, never the key itself.
+ */
+export function manifestFactsOf(
+  manifest: BackupManifest,
+  key?: Buffer,
+): ManifestFacts {
+  return {
+    manifest_version: manifest.manifest_version,
+    cipher: manifest.cipher,
+    plain_sha256: manifest.plain_sha256,
+    artifact_sha256: manifest.artifact_sha256,
+    plain_bytes: manifest.plain_bytes,
+    artifact_bytes: manifest.artifact_bytes,
+    key_fingerprint: key === undefined ? manifest.key_fingerprint : fingerprintOf(key),
+  };
+}
+
+/**
+ * ⭐⭐⭐ THE GATE OF THE MANIFEST (WAVE 05, rule ③).
+ * ⭐ The manifest is read, its shape is checked and it is compared
+ *   with the artifact and with the key of the operator.
+ * ⛔ A missing manifest, a manifest of an unknown version or a
+ *   difference is a REFUSAL: the caller writes nothing.
+ * ⭐ The check is PURE: it reads no disk and opens no connection.
+ */
+export function checkManifestAgainstFacts(
+  manifest: BackupManifest,
+  actual: ManifestFacts,
+): ManifestCheck {
+  const facts = manifestFactsOf(manifest);
+  return checkManifestFacts(facts, actual);
+}
+
+/**
+ * ⭐⭐⭐ Read the manifest of an artifact and check it (rule ③).
+ * ⛔ A missing manifest is a REFUSAL (never a silent fallback).
+ * ⛔ A manifest of an unknown version is a REFUSAL.
+ */
+export function readManifestOf(artifactFile: string): NormalizedManifest {
+  const manifestFile = manifestPathOf(artifactFile);
+  if (!fs.existsSync(manifestFile)) throw new Error(SAFETY_CODES.manifestMissing);
+  const parsed = JSON.parse(fs.readFileSync(manifestFile, 'utf8')) as unknown;
+  return normalizeManifest(parsed);
+}
+
+/**
+ * ⭐⭐⭐ Verify an artifact against its manifest WITHOUT loading it.
  * ⭐ The artifact is read in chunks: the hash of the encrypted bytes
  *   and the hash of the clear text bytes are both measured while the
  *   file streams, so the memory use does not depend on the size of the
@@ -369,8 +588,8 @@ export async function verifyBackupStreaming(
   key: Buffer,
 ): Promise<{ manifest: BackupManifest; plainBytes: number; artifactBytes: number }> {
   if (!fs.existsSync(artifactFile)) throw new Error('backup_artifact_missing');
-  if (!fs.existsSync(manifestFile)) throw new Error('backup_manifest_missing');
-  const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8')) as BackupManifest;
+  if (!fs.existsSync(manifestFile)) throw new Error(SAFETY_CODES.manifestMissing);
+  const manifest = normalizeManifest(JSON.parse(fs.readFileSync(manifestFile, 'utf8')) as unknown);
   const fd = fs.openSync(artifactFile, 'r');
   try {
     const size = fs.fstatSync(fd).size;
@@ -458,8 +677,8 @@ export function verifyBackup(
   key: Buffer,
 ): { manifest: BackupManifest; plainBytes: number } {
   if (!fs.existsSync(artifactFile)) throw new Error('backup_artifact_missing');
-  if (!fs.existsSync(manifestFile)) throw new Error('backup_manifest_missing');
-  const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8')) as BackupManifest;
+  if (!fs.existsSync(manifestFile)) throw new Error(SAFETY_CODES.manifestMissing);
+  const manifest = normalizeManifest(JSON.parse(fs.readFileSync(manifestFile, 'utf8')) as unknown);
   const artifact = fs.readFileSync(artifactFile);
   if (crypto.createHash('sha256').update(artifact).digest('hex') !== manifest.artifact_sha256) {
     throw new Error('backup_artifact_hash_mismatch');
@@ -472,7 +691,7 @@ export function verifyBackup(
 }
 
 /** ⭐ Decrypt a whole artifact that is held in memory. */
-function decryptArtifactBuffer(artifact: Buffer, key: Buffer): Buffer {
+export function decryptArtifactBuffer(artifact: Buffer, key: Buffer): Buffer {
   const header = 8;
   if (artifact.length < header + 12 + 16) throw new Error('backup_artifact_truncated');
   const magic = artifact.subarray(0, header).toString('ascii');
@@ -558,7 +777,7 @@ export async function decryptArtifactToFile(
 }
 
 /**
- * ⭐⭐ Check the access permissions of a backup artifact.
+ * ⭐⭐⭐ Check the access permissions of a backup artifact.
  * ⛔ A file that anybody may read is refused: the dump holds the whole
  *   database.
  */
@@ -569,16 +788,69 @@ export function assertBackupPermissions(artifactFile: string): void {
   }
 }
 
-if (import.meta.filename === process.argv[1]) {
+/**
+ * ⭐⭐⭐ The name of the live database of the operator (the rules need it).
+ * ⭐ The rules are checked even when the configuration cannot be read.
+ */
+export function liveDatabaseName(root: string = ROOT): string {
   try {
-    const result = await runBackup();
-    process.stdout.write(`backup written: ${result.file} (${result.bytes} bytes)\n`);
-    process.stdout.write(`manifest written: ${result.manifestFile}\n`);
-    process.stdout.write(`key fingerprint: ${result.manifest.key_fingerprint}\n`);
-    process.stdout.write(`dump duration: ${result.durationMs} ms\n`);
-    process.stdout.write(`verified: ${result.verified}\n`);
-  } catch (error) {
-    process.stderr.write(`backup failed: ${(error as Error).message}\n`);
+    return loadConfig(process.env, root, { requirePassword: false }).databaseName;
+  } catch {
+    return process.env['WASL_PG_DATABASE'] ?? 'wasl_local';
+  }
+}
+
+/** ⭐⭐⭐ The target of a copy: the rules decide (WAVE 05, rules ① and ②). */
+export function resolveRestoreTarget(options: {
+  readonly requested: string | null;
+  readonly liveDatabase: string;
+  readonly allowLive: boolean;
+}): string {
+  return resolveTargetDatabase(options);
+}
+
+if (import.meta.filename === process.argv[1]) {
+  const cli = parseBackupCli(process.argv.slice(2));
+  if (cli.help) {
+    process.stdout.write(`${BACKUP_USAGE}\n`);
+  } else if (cli.unknownFlags.length > 0) {
+    process.stderr.write(`backup failed: unknown flag ${cli.unknownFlags.join(', ')}\n`);
+    process.stderr.write(`${BACKUP_USAGE}\n`);
     process.exitCode = 1;
+  } else {
+    try {
+      const live = liveDatabaseName(ROOT);
+      // ⭐⭐ WAVE 05: the source is resolved BEFORE anything is done, so
+      //   the refusal happens before a single byte is written.
+      const source = resolveSourceDatabase({
+        requested: cli.source,
+        liveDatabase: live,
+        allowLive: cli.allowLive,
+      });
+      const result = await runBackup(ROOT, {
+        sourceDatabase: source.database,
+        allowLive: cli.allowLive,
+      });
+      const lines = [
+        `backup written: ${result.file} (${result.bytes} bytes)`,
+        `manifest written: ${result.manifestFile}`,
+        `source database: ${result.sourceDatabase}`,
+        `key fingerprint: ${result.manifest.key_fingerprint}`,
+        `dump duration: ${result.durationMs} ms`,
+        `verified: ${result.verified}`,
+        `tables measured: ${Object.keys(result.rowCounts).length}`,
+      ];
+      // ⭐⭐ WAVE 05 (rule ④): the guard proves that no secret is in the
+      //   lines before they reach the terminal.
+      assertNoSecretInText(lines.join('\n'), [process.env['WASL_PG_PASSWORD']]);
+      process.stdout.write(`${lines.join('\n')}\n`);
+    } catch (error) {
+      const message = redactSecrets((error as Error).message);
+      process.stderr.write(`backup failed: ${message}\n`);
+      if ((error as Error).message === SAFETY_CODES.sourceIsLive) {
+        process.stderr.write('the live database needs the flag --allow-live\n');
+      }
+      process.exitCode = 1;
+    }
   }
 }

@@ -32,7 +32,7 @@ import { UnitOfWork } from '../../server/db/unit-of-work.ts';
 import { startHarness } from '../server/harness.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
-const SHOT_DIR = path.join(ROOT, 'docs', 'previews');
+const SHOT_DIR = path.join(ROOT, '.local', 'previews');
 const PASSCODE = process.env['WASL_TEST_PASSCODE'] ?? 'wasl-local-test';
 const RUN = Math.random().toString(36).slice(2, 10);
 
@@ -568,6 +568,7 @@ test('FOUNDATION 22) the CRM and the refresh in a real browser (D-071)', async (
     assert.ok(name.length > 0, '⭐⭐⭐ the name of the customer is missing');
     // ⭐⭐⭐ The form of the edit is there (the owner may edit).
     assert.equal(await page.isVisible('#edit-form'), true, '⭐⭐⭐ the form of the edit is not visible');
+    fs.mkdirSync(SHOT_DIR, { recursive: true });
     await page.screenshot({ path: path.join(SHOT_DIR, 'crm-desktop.png'), fullPage: false });
   });
 

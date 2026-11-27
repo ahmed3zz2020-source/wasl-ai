@@ -1,0 +1,173 @@
+file	line	column	verdict	user_input	holes	reason
+server/api/server.ts	500	9	static	no	-	the text of the statement is a constant of the code
+server/api/server.ts	627	9	static	no	-	the text of the statement is a constant of the code
+server/api/server.ts	951	9	static	no	-	the text of the statement is a constant of the code
+server/api/server.ts	1005	9	static	no	-	the text of the statement is a constant of the code
+server/api/server.ts	1009	9	static	no	-	the text of the statement is a constant of the code
+server/api/server.ts	1246	9	static	no	constant:where	the text of the statement is a constant of the code
+server/api/server.ts	1279	9	parameterized	no	placeholder:conditions.join(' and ')	every value travels as a bound parameter ($n)
+server/api/server.ts	1322	9	static	no	-	the text of the statement is a constant of the code
+server/api/server.ts	1349	9	static	no	-	the text of the statement is a constant of the code
+server/api/server.ts	1367	9	static	no	-	the text of the statement is a constant of the code
+server/api/server.ts	1396	25	parameterized	no	placeholder:add(context.session.actorId)	every value travels as a bound parameter ($n)
+server/api/server.ts	1405	9	static	no	constant:where	the text of the statement is a constant of the code
+server/api/server.ts	1428	9	static	no	-	the text of the statement is a constant of the code
+server/api/server.ts	1455	11	static	no	-	the text of the statement is a constant of the code
+server/api/server.ts	2133	11	static	no	-	the text of the statement is a constant of the code
+server/api/server.ts	2143	13	static	no	-	the text of the statement is a constant of the code
+server/api/server.ts	2164	13	static	no	-	the text of the statement is a constant of the code
+server/api/server.ts	2180	11	static	no	-	the text of the statement is a constant of the code
+server/api/server.ts	2203	11	static	no	-	the text of the statement is a constant of the code
+server/api/server.ts	2367	13	static	no	-	the text of the statement is a constant of the code
+server/api/server.ts	2383	11	static	no	-	the text of the statement is a constant of the code
+server/api/server.ts	2408	11	static	no	-	the text of the statement is a constant of the code
+server/auth/rate-limit.ts	267	7	static	no	-	the text of the statement is a constant of the code
+server/auth/rate-limit.ts	286	7	static	no	-	the text of the statement is a constant of the code
+server/auth/rate-limit.ts	307	7	static	no	-	the text of the statement is a constant of the code
+server/auth/rate-limit.ts	327	7	static	no	-	the text of the statement is a constant of the code
+server/auth/rate-limit.ts	398	7	static	no	-	the text of the statement is a constant of the code
+server/auth/rate-limit.ts	426	7	static	no	-	the text of the statement is a constant of the code
+server/auth/rate-limit.ts	450	7	static	no	-	the text of the statement is a constant of the code
+server/auth/rate-limit.ts	461	7	static	no	-	the text of the statement is a constant of the code
+server/auth/rate-limit.ts	476	7	static	no	-	the text of the statement is a constant of the code
+server/auth/sessions.ts	223	7	static	no	-	the text of the statement is a constant of the code
+server/auth/sessions.ts	270	7	static	no	-	the text of the statement is a constant of the code
+server/auth/sessions.ts	326	7	static	no	-	the text of the statement is a constant of the code
+server/auth/sessions.ts	415	7	static	no	-	the text of the statement is a constant of the code
+server/auth/sessions.ts	439	7	static	no	-	the text of the statement is a constant of the code
+server/auth/sessions.ts	477	7	static	no	-	the text of the statement is a constant of the code
+server/crm/queries.ts	90	12	parameterized	no	placeholder:assignee	every value travels as a bound parameter ($n)
+server/crm/queries.ts	155	5	parameterized	no	constant:derivedScope;constant:derivedScope;placeholder:where;constant:order;placeholder:limit;placeholder:offset	every value travels as a bound parameter ($n)
+server/crm/queries.ts	187	5	parameterized	no	placeholder:where	every value travels as a bound parameter ($n)
+server/crm/queries.ts	222	5	parameterized	no	placeholder:conditions.join(' and ')	every value travels as a bound parameter ($n)
+server/crm/queries.ts	241	5	parameterized	no	placeholder:conversationConditions.join(' and ')	every value travels as a bound parameter ($n)
+server/crm/queries.ts	316	5	parameterized	no	constant:sets.join(', ');placeholder:add(patch.expected_version)	every value travels as a bound parameter ($n)
+server/crm/queries.ts	328	7	static	no	-	the text of the statement is a constant of the code
+server/db/repositories/persistence.ts	98	5	static	no	-	the text of the statement is a constant of the code
+server/db/repositories/persistence.ts	127	5	static	no	-	the text of the statement is a constant of the code
+server/db/repositories/persistence.ts	162	5	static	no	-	the text of the statement is a constant of the code
+server/db/repositories/persistence.ts	206	5	static	no	-	the text of the statement is a constant of the code
+server/db/repositories/persistence.ts	242	5	static	no	-	the text of the statement is a constant of the code
+server/db/repositories/persistence.ts	250	5	static	no	-	the text of the statement is a constant of the code
+server/db/repositories/persistence.ts	293	7	static	no	-	the text of the statement is a constant of the code
+server/db/repositories/persistence.ts	324	7	static	no	-	the text of the statement is a constant of the code
+server/db/repositories/persistence.ts	359	7	static	no	-	the text of the statement is a constant of the code
+server/db/repositories/persistence.ts	383	7	static	no	-	the text of the statement is a constant of the code
+server/db/setup.ts	66	7	static	no	-	the text of the statement is a constant of the code
+server/db/setup.ts	67	7	static	no	-	the text of the statement is a constant of the code
+server/db/setup.ts	82	7	static	no	-	the text of the statement is a constant of the code
+server/db/setup.ts	88	24	locked-identifier	no	identifier:quoteIdent(options.databaseName)	a name of a column or of a table travels as text, but it comes from a list of the code
+server/db/setup.ts	93	7	static	no	-	the text of the statement is a constant of the code
+server/db/setup.ts	107	11	parameterized	no	server-quoted:await roleStatement(client, false, 'wasl_owner', ownerAttrs, options.ownerPassword)	every value travels as a bound parameter ($n)
+server/db/setup.ts	112	11	parameterized	no	server-quoted:await roleStatement(client, true, 'wasl_owner', ownerAttrs, options.ownerPassword)	every value travels as a bound parameter ($n)
+server/db/setup.ts	118	11	parameterized	no	server-quoted:await roleStatement(client, false, 'wasl_app', ownerAttrs, options.appPassword)	every value travels as a bound parameter ($n)
+server/db/setup.ts	123	11	parameterized	no	server-quoted:await roleStatement(client, true, 'wasl_app', ownerAttrs, options.appPassword)	every value travels as a bound parameter ($n)
+server/db/setup.ts	135	30	static	no	-	the text of the statement is a constant of the code
+server/db/setup.ts	136	30	static	no	-	the text of the statement is a constant of the code
+server/db/setup.ts	137	30	static	no	-	the text of the statement is a constant of the code
+server/db/setup.ts	187	24	static	no	-	the text of the statement is a constant of the code
+server/db/setup.ts	206	11	static	no	-	the text of the statement is a constant of the code
+server/db/setup.ts	220	28	static	no	from-file:fs.readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8')	the text of the statement is a constant of the code
+server/db/setup.ts	224	26	static	no	-	the text of the statement is a constant of the code
+server/db/setup.ts	329	9	static	no	-	the text of the statement is a constant of the code
+server/db/setup.ts	335	11	static	no	-	the text of the statement is a constant of the code
+server/db/setup.ts	347	11	static	no	-	the text of the statement is a constant of the code
+server/db/setup.ts	357	11	static	no	-	the text of the statement is a constant of the code
+server/db/setup.ts	373	11	static	no	-	the text of the statement is a constant of the code
+server/db/setup.ts	381	13	static	no	-	the text of the statement is a constant of the code
+server/db/setup.ts	396	11	static	no	-	the text of the statement is a constant of the code
+server/inbox/queries.ts	135	21	parameterized	no	placeholder:needle;placeholder:needle;placeholder:needle	every value travels as a bound parameter ($n)
+server/inbox/queries.ts	152	5	parameterized	no	placeholder:where;placeholder:limit;placeholder:offset	every value travels as a bound parameter ($n)
+server/inbox/queries.ts	185	5	parameterized	no	placeholder:where	every value travels as a bound parameter ($n)
+server/inbox/queries.ts	231	5	parameterized	no	placeholder:where	every value travels as a bound parameter ($n)
+server/inbox/queries.ts	252	5	static	no	constant:messageSince	the text of the statement is a constant of the code
+server/inbox/queries.ts	258	50	static	no	-	the text of the statement is a constant of the code
+server/inbox/queries.ts	276	5	static	no	-	the text of the statement is a constant of the code
+server/policy/retention.ts	177	5	parameterized	no	placeholder:tenantId === undefined ? '' : 'where tenant_id = $1'	every value travels as a bound parameter ($n)
+server/policy/retention.ts	201	5	static	no	-	the text of the statement is a constant of the code
+server/policy/retention.ts	232	55	locked-identifier	no	identifier:table	a name of a column or of a table travels as text, but it comes from a list of the code
+server/policy/retention.ts	265	5	static	no	-	the text of the statement is a constant of the code
+server/policy/retention.ts	337	5	static	no	-	the text of the statement is a constant of the code
+server/policy/retention.ts	382	5	static	no	-	the text of the statement is a constant of the code
+server/policy/retention.ts	435	5	static	no	-	the text of the statement is a constant of the code
+server/policy/retention.ts	490	5	static	no	-	the text of the statement is a constant of the code
+server/policy/retention.ts	511	36	parameterized	no	placeholder:sql	every value travels as a bound parameter ($n)
+server/policy/retention.ts	530	5	static	no	-	the text of the statement is a constant of the code
+server/policy/retention.ts	542	35	static	no	-	the text of the statement is a constant of the code
+server/policy/retention.ts	544	38	static	no	-	the text of the statement is a constant of the code
+server/policy/retention.ts	576	36	static	no	-	the text of the statement is a constant of the code
+server/policy/retention.ts	585	34	static	no	-	the text of the statement is a constant of the code
+server/policy/retention.ts	592	5	static	no	-	the text of the statement is a constant of the code
+server/policy/retention.ts	614	37	static	no	-	the text of the statement is a constant of the code
+server/policy/retention.ts	615	41	static	no	-	the text of the statement is a constant of the code
+server/policy/retention.ts	616	36	static	no	-	the text of the statement is a constant of the code
+server/policy/retention.ts	617	35	static	no	-	the text of the statement is a constant of the code
+server/policy/retention.ts	618	39	static	no	-	the text of the statement is a constant of the code
+server/policy/retention.ts	623	43	static	no	-	the text of the statement is a constant of the code
+server/policy/retention.ts	628	5	static	no	-	the text of the statement is a constant of the code
+server/tickets/queries.ts	83	28	static	no	-	the text of the statement is a constant of the code
+server/tickets/queries.ts	225	5	parameterized	no	constant:FIRST_RESPONSE_COLUMNS;constant:FIRST_RESPONSE_SQL;placeholder:where;constant:order;placeholder:limit;placeholder:offset	every value travels as a bound parameter ($n)
+server/tickets/queries.ts	248	5	parameterized	no	placeholder:where	every value travels as a bound parameter ($n)
+server/tickets/queries.ts	280	5	parameterized	no	placeholder:where	every value travels as a bound parameter ($n)
+server/tickets/queries.ts	331	5	parameterized	no	constant:FIRST_RESPONSE_COLUMNS;constant:FIRST_RESPONSE_SQL;placeholder:scopeFilter	every value travels as a bound parameter ($n)
+server/tickets/queries.ts	361	5	static	no	-	the text of the statement is a constant of the code
+server/tickets/queries.ts	388	5	static	no	constant:scopeFilter	the text of the statement is a constant of the code
+server/tickets/queries.ts	409	5	static	no	constant:scopeFilter	the text of the statement is a constant of the code
+server/tickets/queries.ts	442	5	static	no	-	the text of the statement is a constant of the code
+server/tickets/queries.ts	458	5	static	no	-	the text of the statement is a constant of the code
+tools/wasl-d084-pictures.ts	32	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-d084-pictures.ts	33	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-d084-pictures.ts	34	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-d084-pictures.ts	35	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-d084-pictures.ts	37	5	static	no	-	the text of the statement is a constant of the code
+tools/wasl-d084-pictures.ts	41	5	static	no	-	the text of the statement is a constant of the code
+tools/wasl-d084-pictures.ts	46	5	static	no	-	the text of the statement is a constant of the code
+tools/wasl-d084-pictures.ts	51	5	static	no	-	the text of the statement is a constant of the code
+tools/wasl-d084-pictures.ts	56	5	static	no	-	the text of the statement is a constant of the code
+tools/wasl-d084-pictures.ts	61	5	static	no	-	the text of the statement is a constant of the code
+tools/wasl-d084-pictures.ts	69	5	static	no	-	the text of the statement is a constant of the code
+tools/wasl-d084-pictures.ts	77	5	static	no	-	the text of the statement is a constant of the code
+tools/wasl-d084-pictures.ts	166	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-d084-pictures.ts	167	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-d084-pictures.ts	168	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-d084-pictures.ts	169	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-d084-pictures.ts	170	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-d084-pictures.ts	171	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-d084-pictures.ts	172	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-d084-pictures.ts	173	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-d084-pictures.ts	174	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-db-rebuild.ts	70	7	static	no	-	the text of the statement is a constant of the code
+tools/wasl-db-rebuild.ts	74	23	UNSAFE	maybe	unknown:config.databaseName	the function `loadConfig` is not a function of this file
+tools/wasl-db-restore.ts	132	5	static	no	-	the text of the statement is a constant of the code
+tools/wasl-db-restore.ts	139	7	static	no	-	the text of the statement is a constant of the code
+tools/wasl-db-restore.ts	143	22	locked-identifier	no	identifier:quoteIdent(databaseName)	a name of a column or of a table travels as text, but it comes from a list of the code
+tools/wasl-db-restore.ts	145	20	locked-identifier	no	identifier:quoteIdent(databaseName)	a name of a column or of a table travels as text, but it comes from a list of the code
+tools/wasl-db-restore.ts	314	11	static	no	-	the text of the statement is a constant of the code
+tools/wasl-db-restore.ts	316	58	static	no	-	the text of the statement is a constant of the code
+tools/wasl-db-restore.ts	317	59	static	no	-	the text of the statement is a constant of the code
+tools/wasl-db-restore.ts	320	11	static	no	-	the text of the statement is a constant of the code
+tools/wasl-db-restore.ts	406	22	locked-identifier	no	identifier:quoteIdent(databaseName)	a name of a column or of a table travels as text, but it comes from a list of the code
+tools/wasl-metrics.ts	422	53	read-only	no	read-only:sql	a name of a column or of a table travels as text, but it comes from a list of the code
+tools/wasl-metrics.ts	890	41	read-only	no	read-only:sql	a name of a column or of a table travels as text, but it comes from a list of the code
+tools/wasl-ops-check.ts	147	3	static	no	-	the text of the statement is a constant of the code
+tools/wasl-round-screenshots.ts	112	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-round-screenshots.ts	113	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-round-screenshots.ts	114	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-round-screenshots.ts	115	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-round-screenshots.ts	116	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-round-screenshots.ts	118	5	static	no	-	the text of the statement is a constant of the code
+tools/wasl-round-screenshots.ts	123	5	static	no	-	the text of the statement is a constant of the code
+tools/wasl-round-screenshots.ts	129	5	static	no	-	the text of the statement is a constant of the code
+tools/wasl-round-screenshots.ts	135	5	static	no	-	the text of the statement is a constant of the code
+tools/wasl-round-screenshots.ts	143	5	static	no	-	the text of the statement is a constant of the code
+tools/wasl-round-screenshots.ts	149	5	static	no	-	the text of the statement is a constant of the code
+tools/wasl-round-screenshots.ts	158	7	static	no	-	the text of the statement is a constant of the code
+tools/wasl-round-screenshots.ts	303	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-round-screenshots.ts	304	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-round-screenshots.ts	305	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-round-screenshots.ts	306	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-round-screenshots.ts	307	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-round-screenshots.ts	308	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-round-screenshots.ts	309	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-round-screenshots.ts	310	19	static	no	-	the text of the statement is a constant of the code
+tools/wasl-round-screenshots.ts	311	19	static	no	-	the text of the statement is a constant of the code

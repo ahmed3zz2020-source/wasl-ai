@@ -17,6 +17,16 @@
 //   ⑧ a password inside a connection string
 //   ⑨ an AWS access key id (AKIA + 16 characters)
 //
+// ⭐⭐ WAVE 5 (w5-6) — WHAT CHANGED IN THIS FILE
+//   ⭐⭐ (1) the whole work tree is scanned (before this wave the
+//   ⭐⭐     only guard that ran was the one of the workflows of
+//   ⭐⭐     `.github/`, and those files are not in the tree of Git);
+//   ⭐⭐ (2) the exception list of the demo maps is explicit and it
+//   ⭐⭐     is reported (the names of the files it left alone);
+//   ⭐⭐ (3) the synthetic values of the project and the values that
+//   ⭐⭐     are only the NAME of a credential are not secrets;
+//   ⭐⭐ (4) the value of a secret is never printed: the strict mode
+//   ⭐⭐     (`--no-mask`) prints the file, the line and the rule only.
 // ⭐⭐ WHAT IS NOT A SECRET (the placeholders)
 //   A value that declares itself a placeholder is never reported:
 //   YOUR_… · xxx… · <…> · changeme · example · dummy · TODO ·
@@ -39,6 +49,7 @@
 
 import fs from 'node:fs';
 import nodePath from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // ------------------------------------------------------------ the model
 
@@ -64,7 +75,8 @@ export interface SecretHit {
   readonly rule: RuleId;
   /** ⭐ The name of the rule, in words. */
   readonly label: string;
-  /** ⭐ The value, MASKED (the first four characters + the length). */
+  /** ⭐ The value, MASKED (the first four characters + the length) or null. */
+  readonly masked: string | null;
   readonly masked: string;
   /** ⭐ The length of the real value. */
   readonly length: number;
@@ -86,11 +98,19 @@ export interface ScanReport {
   readonly skippedUnreadable: number;
   /** ⭐⭐ The files that the allowlist left alone. */
   readonly skippedAllowed: number;
+  /** ⭐⭐⭐ The names of the files that the exception list left alone. */
+  readonly allowedFiles: readonly string[];
+  /** ⭐⭐⭐ The files that the extension filter left alone. */
+  readonly skippedExtension: number;
+  readonly skippedAllowed: number;
   /** ⭐ The number of hits per rule. */
   readonly byRule: Readonly<Record<string, number>>;
 }
 
 // ------------------------------------------------------------ the limits
+
+/** ⭐⭐⭐ The replacement character (the code point that marks a broken text). */
+const REPLACEMENT_CHARACTER = String.fromCharCode(0xfffd);
 
 /** ⭐⭐ The biggest file that is read (1 MiB) — a big file never stalls the scan. */
 export const DEFAULT_MAX_BYTES = 1024 * 1024;
@@ -129,6 +149,128 @@ export const BINARY_EXTENSIONS: readonly string[] = Object.freeze([
   '.sqlite', '.sqlite3', '.db', '.pyc', '.pyo', '.o', '.a',
 ]);
 
+// ------------------------------------------------------------ the exceptions
+
+/** ⭐⭐⭐ One exception of the scan (a demo map that is left alone). */
+export interface AllowedPath {
+  /** ⭐⭐⭐ The identifier of the exception (stable => the report counts by it). */
+  readonly id: string;
+  /** ⭐⭐⭐ The fragment of the path that the exception covers. */
+  readonly fragment: string;
+  /** ⭐⭐⭐ Why the exception is there (it is written in the report). */
+  readonly reason: string;
+}
+
+/**
+ * ⭐⭐⭐ THE EXCEPTION LIST — the demo maps that are left alone.
+ *   ⭐⭐⭐ Every entry carries the reason it is there, and the report
+ *   ⭐⭐⭐ names every file that an exception left alone => the blind
+ *   ⭐⭐⭐ spot of the guard is visible and never silent.
+ *   ⭐⭐⭐ `--no-default-allow` switches the whole list off.
+ */
+export const DEFAULT_ALLOWED_PATHS: readonly AllowedPath[] = Object.freeze([
+  {
+    id: 'synthetic-tree',
+    fragment: 'tests/',
+    reason: 'the synthetic tree: the drills hold the fake values of the project on purpose',
+  },
+  {
+    id: 'local-store',
+    fragment: '.local/',
+    reason: 'the local store of the secrets: it is not part of the repository',
+  },
+  {
+    id: 'policy-document',
+    fragment: 'docs/operations/SECRETS-HYGIENE.md',
+    reason: 'the policy that shows the shape of a secret by example',
+  },
+]);
+
+/** ⭐⭐⭐ Does the path of the file fall under the exception? */
+export function matchesAllowedPath(relative: string, fragment: string): boolean {
+  if (fragment === '') return false;
+  if (relative === fragment) return true;
+  if (fragment.endsWith('/')) {
+    return relative.startsWith(fragment) || relative.includes(`/${fragment}`);
+  }
+  return relative.includes(fragment);
+}
+
+/** ⭐⭐⭐ The kinds of file that the guard covers (every one of them is read). */
+export const GUARDED_EXTENSIONS: readonly string[] = Object.freeze([
+  '.ts',
+  '.js',
+  '.json',
+  '.md',
+  '.yml',
+  '.yaml',
+  '.html',
+]);
+
+/** ⭐⭐⭐ The synthetic seeds of the project (the local passcode of the drills). */
+export const PROJECT_DEMO_SEEDS: readonly string[] = Object.freeze(['wasl-local-test']);
+
+/** ⭐⭐⭐ The values that are only the NAME of a credential (not a value). */
+export const CREDENTIAL_NAME_VALUES: readonly string[] = Object.freeze([
+  'pass',
+  'pwd',
+  'password',
+  'passcode',
+  'secret',
+  'token',
+  'apikey',
+  'api_key',
+  'credential',
+]);
+
+/** ⭐⭐⭐ Is the value a synthetic seed of the project? */
+export function isProjectDemoSeed(value: string): boolean {
+  return PROJECT_DEMO_SEEDS.includes(value.trim());
+}
+
+/** ⭐⭐⭐ Is the value only the NAME of a credential? */
+export function isCredentialName(value: string): boolean {
+  return CREDENTIAL_NAME_VALUES.includes(value.trim().toLowerCase());
+}
+
+/** ⭐⭐⭐ The words that are too common to identify a value. */
+const GENERIC_WORDS: readonly string[] = Object.freeze([
+  'key',
+  'keys',
+  'value',
+  'values',
+  'id',
+  'ids',
+  'name',
+  'names',
+  'code',
+  'codes',
+  'data',
+  'field',
+  'fields',
+  'item',
+  'items',
+  'secret',
+  'secrets',
+  'token',
+  'tokens',
+  'password',
+  'passwords',
+  'passcode',
+  'passcodes',
+  'pwd',
+  'credential',
+  'credentials',
+]);
+
+/** ⭐⭐⭐ Does the value repeat a distinctive word of the name of its key? */
+export function isSelfReference(key: string, value: string): boolean {
+  const words = wordsOfKey(key).filter((word) => word.length >= 4 && !GENERIC_WORDS.includes(word));
+  if (words.length === 0) return false;
+  const haystack = value.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return words.some((word) => haystack.includes(word));
+}
+
 // ------------------------------------------------------------ the rules
 
 /** ⭐⭐ One rule of the scanner. */
@@ -138,6 +280,8 @@ interface SecretRule {
   /** ⭐ The shape of the secret (the whole match, or one group of it). */
   readonly pattern: RegExp;
   /** ⭐ The group that holds the secret (1 = the first group). */
+  /** ⭐ The group that holds the user of a connection string. */
+  readonly userGroup?: number;
   readonly group?: number;
   /** ⭐ The public prefix that is NOT part of the secret (it is printed in every hit). */
   readonly prefix?: RegExp;
@@ -194,8 +338,9 @@ export const VALUE_RULES: readonly SecretRule[] = Object.freeze([
     id: 'connection-string-password',
     label: 'a password inside a connection string',
     pattern:
-      /(?:postgres|postgresql|mysql|mongodb(?:\+srv)?|redis|rediss|amqp|amqps|mssql):\/\/[^\s:/@"']+:([^\s/@"'\\]+)@/g,
-    group: 1,
+      /(?:postgres|postgresql|mysql|mongodb(?:\+srv)?|redis|rediss|amqp|amqps|mssql):\/\/([^\s:/@"']+):([^\s/@"'\\]+)@/g,
+    group: 2,
+    userGroup: 1,
   },
 ]);
 
@@ -414,7 +559,8 @@ export type SkipReason =
   | 'code'
   | 'description'
   | 'prose'
-  | 'shape';
+  | 'shape'
+  | 'demo';
 
 /** ⭐⭐ The outcome of reading one assigned value. */
 interface ValueVerdict {
@@ -424,7 +570,12 @@ interface ValueVerdict {
 }
 
 /** ⭐⭐ Read one assigned value and decide whether it is a secret. */
-export function readValue(raw: string, quoted: boolean, declared?: ReadonlySet<string>): ValueVerdict {
+export function readValue(
+  raw: string,
+  quoted: boolean,
+  declared?: ReadonlySet<string>,
+  key = '',
+): ValueVerdict {
   let value = raw.trim();
   if (!quoted) {
     // ⭐ A bare value ends with the line ⇒ the closing bracket of a block
@@ -446,6 +597,10 @@ export function readValue(raw: string, quoted: boolean, declared?: ReadonlySet<s
     }
   }
   if (DESCRIPTION_PATTERN.test(value)) return { secret: null, reason: 'description', detail: value };
+  // ⭐⭐ The name of a credential is not a value.
+  if (isCredentialName(value)) return { secret: null, reason: 'description', detail: value };
+  // ⭐⭐ The synthetic seed of the project is not a secret.
+  if (isProjectDemoSeed(value)) return { secret: null, reason: 'demo', detail: value };
   if (/\s/.test(value)) return { secret: null, reason: 'prose', detail: value.slice(0, 40) };
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) {
     return { secret: null, reason: 'reference', detail: 'a link' };
@@ -458,6 +613,10 @@ export function readValue(raw: string, quoted: boolean, declared?: ReadonlySet<s
     return { secret: null, reason: 'reference', detail: 'a name of the file' };
   }
   if (!hasCredentialShape(value)) return { secret: null, reason: 'shape', detail: value };
+  // ⭐⭐ A value that repeats the name of its key is a name.
+  if (key !== '' && isSelfReference(key, value)) {
+    return { secret: null, reason: 'reference', detail: 'the name of the key' };
+  }
   return { secret: value, reason: null, detail: null };
 }
 
@@ -513,6 +672,16 @@ export function scanText(text: string): RawHit[] {
         if (!rule.isShape) {
           if (placeholderFormOf(secret) !== null) continue;
           if (referenceOf(secret) !== null) continue;
+          // ⭐⭐ The synthetic seed of the project is not a secret.
+          if (isProjectDemoSeed(secret)) continue;
+          // ⭐⭐ The name of a credential is not a value.
+          if (isCredentialName(secret)) continue;
+        }
+        // ⭐⭐ A connection string whose password is the name of
+        //   the user is the default of a local database => it is not a secret.
+        if (rule.userGroup !== undefined) {
+          const user = match[rule.userGroup] ?? '';
+          if (user !== '' && user === secret) continue;
         }
         if (rule.needsShape && !hasCredentialShape(secret)) continue;
         hits.push({ rule: rule.id, label: rule.label, line: lineNumber, secret });
@@ -531,7 +700,7 @@ export function scanText(text: string): RawHit[] {
       if (!isCredentialKey(key)) continue;
       const read = readAssignedValue(line, valueStart);
       assignment.lastIndex = valueStart;
-      const verdict = readValue(read.raw, read.quoted, declared);
+      const verdict = readValue(read.raw, read.quoted, declared, key);
       if (verdict.secret === null) continue;
       // ⭐⭐ A value that a stronger rule already reported on the same
       //   line is ONE secret ⇒ it is reported once.
@@ -560,6 +729,12 @@ export interface ScanOptions {
    *   holds one of them is not read. The reason is written in the report.
    */
   readonly allowed?: readonly string[];
+  /** ⭐⭐⭐ The mask of the value (false => the value is never printed). */
+  readonly mask?: boolean;
+  /** ⭐⭐⭐ Use the exception list of the demo maps (the default is true). */
+  readonly useDefaultAllowed?: boolean;
+  /** ⭐⭐⭐ Only the files of these extensions are read (empty = every file). */
+  readonly extensions?: readonly string[];
 }
 
 /** ⭐⭐ Is the file a binary file? (the extension or a zero byte in the head). */
@@ -639,15 +814,17 @@ export function scanFile(file: string, root: string, options: ScanOptions = {}):
     return { hits: [], binary: true, tooLarge: false, unreadable: false };
   }
   const text = buffer.toString('utf8');
-  if (text.includes('\uFFFD')) {
+  if (text.includes(REPLACEMENT_CHARACTER)) {
     return { hits: [], binary: true, tooLarge: false, unreadable: false };
   }
+  const mask = options.mask ?? true;
   const hits = scanText(text).map((hit) => ({
     file: relative,
     line: hit.line,
     rule: hit.rule,
     label: hit.label,
-    masked: maskValue(hit.secret),
+    // ⭐ The value is printed only when the mask is on.
+    masked: mask ? maskValue(hit.secret) : null,
     length: hit.secret.length,
   }));
   return { hits, binary: false, tooLarge: false, unreadable: false };
@@ -658,22 +835,41 @@ export function scanPath(target: string, options: ScanOptions = {}): ScanReport 
   const root = nodePath.resolve(target);
   const maxBytes = options.maxBytes ?? DEFAULT_MAX_BYTES;
   const files = collectFiles(root, { maxBytes });
-  const allowed = options.allowed ?? [];
+  const allowed = [...(options.allowed ?? [])];
+  // ⭐⭐ The exception list of the demo maps is on by default.
+  if (options.useDefaultAllowed !== false) {
+    for (const entry of DEFAULT_ALLOWED_PATHS) allowed.push(entry.fragment);
+  }
+  const extensions = (options.extensions ?? []).map((value) => value.toLowerCase());
+  const mask = options.mask ?? true;
   const hits: SecretHit[] = [];
   let skippedBinary = 0;
   let skippedTooLarge = 0;
   let skippedUnreadable = 0;
   let skippedAllowed = 0;
+  let skippedExtension = 0;
+  const allowedFiles: string[] = [];
   let read = 0;
   for (const file of files) {
     const relative = nodePath.relative(root, file) || nodePath.basename(file);
     // ⭐⭐⭐ The allowlist is visible ⇒ the report says how many
     //   files it left alone and the owner can see the name of every one.
-    if (allowed.some((fragment) => relative.includes(fragment))) {
+    if (allowed.some((fragment) => matchesAllowedPath(relative, fragment))) {
       skippedAllowed += 1;
+      allowedFiles.push(relative);
       continue;
     }
-    const result = scanFile(file, root, { maxBytes });
+    // ⭐⭐ The filter of the extensions (off by default).
+    if (extensions.length > 0) {
+      const name = nodePath.basename(file).toLowerCase();
+      const extension = nodePath.extname(file).toLowerCase();
+      const isEnvFamily = name === '.env' || name.startsWith('.env.');
+      if (!isEnvFamily && !extensions.includes(extension)) {
+        skippedExtension += 1;
+        continue;
+      }
+    }
+    const result = scanFile(file, root, { maxBytes, mask });
     if (result.binary) skippedBinary += 1;
     else if (result.tooLarge) skippedTooLarge += 1;
     else if (result.unreadable) skippedUnreadable += 1;
@@ -697,6 +893,8 @@ export function scanPath(target: string, options: ScanOptions = {}): ScanReport 
     skippedTooLarge,
     skippedUnreadable,
     skippedAllowed,
+    allowedFiles,
+    skippedExtension,
     byRule,
   };
 }
@@ -705,7 +903,9 @@ export function scanPath(target: string, options: ScanOptions = {}): ScanReport 
 
 /** ⭐⭐ One line of the report: `file:line  rule  masked value`. */
 export function formatHit(hit: SecretHit): string {
-  return `${hit.file}:${hit.line}  ${hit.rule}  ${hit.label}  ${hit.masked}`;
+  // ⭐⭐ The masked value is written only when there is one.
+  const masked = hit.masked === null ? '' : `  ${hit.masked}`;
+  return `${hit.file}:${hit.line}  ${hit.rule}  ${hit.label}${masked}`;
 }
 
 /** ⭐⭐ The summary line of the run. */
@@ -731,25 +931,49 @@ export const PROJECT_ROOT = nodePath.resolve(import.meta.dirname, '..');
 
 /** ⭐⭐ The usage of the command. */
 export const USAGE = [
-  'usage: secrets_scan [--json] [--max-bytes <n>] [--allow <fragment>] ... [file or directory] ...',
+  'usage: secrets_scan [options] ... [file or directory] ...',
   '',
-  '  --json           print the report as JSON',
-  '  --max-bytes <n>  the biggest file that is read (the default is 1048576)',
-  '  --allow <text>   leave the files whose path holds <text> alone (it may be repeated)',
+  '  --json              print the report as JSON',
+  '  --no-mask           print the file, the line and the rule only (no character of the value)',
+  '  --no-default-allow  ignore the exception list of the demo maps',
+  '  --max-bytes <n>     the biggest file that is read (the default is 1048576)',
+  '  --allow <text>      leave the files whose path holds <text> alone (it may be repeated)',
+  '  --ext <list>        only the files of these extensions are read (for example: .ts,.md)',
   '',
   'The exit code: 0 = no secret · 1 = a secret was found · 2 = a bad call.',
 ].join('\n');
 
-if (import.meta.filename === process.argv[1]) {
+/**
+ * ⭐⭐⭐ Is this file the one that the command runs?
+ *   ⭐⭐⭐ The two paths are compared after `realpath` ⇒ the command
+ *   ⭐⭐⭐ works when the file is reached through a symbolic link too
+ *   ⭐⭐⭐ (the path of the shell and the path of the loader differ then).
+ */
+function isEntryPoint(): boolean {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  try {
+    return fs.realpathSync(entry) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isEntryPoint()) {
   const args = process.argv.slice(2);
   const asJson = args.includes('--json');
+  const mask = !args.includes('--no-mask');
+  const useDefaultAllowed = !args.includes('--no-default-allow');
   const paths: string[] = [];
   const allowed: string[] = [];
+  const extensions: string[] = [];
   let maxBytes = DEFAULT_MAX_BYTES;
   let badCall = false;
+  let helpRequested = false;
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index]!;
-    if (arg === '--json') continue;
+    // ⭐⭐ The switches that carry no value are read here.
+    if (arg === '--json' || arg === '--no-mask' || arg === '--no-default-allow') continue;
     if (arg === '--allow') {
       const fragment = args[index + 1];
       if (!fragment) {
@@ -769,6 +993,29 @@ if (import.meta.filename === process.argv[1]) {
         break;
       }
       allowed.push(fragment);
+      continue;
+    }
+    if (arg === '--ext') {
+      const list = args[index + 1];
+      if (!list) {
+        process.stderr.write(`${USAGE}\n`);
+        badCall = true;
+        break;
+      }
+      for (const item of list.split(',')) {
+        const extension = item.trim().toLowerCase();
+        if (extension === '') continue;
+        extensions.push(extension.startsWith('.') ? extension : `.${extension}`);
+      }
+      index += 1;
+      continue;
+    }
+    if (arg.startsWith('--ext=')) {
+      for (const item of arg.slice('--ext='.length).split(',')) {
+        const extension = item.trim().toLowerCase();
+        if (extension === '') continue;
+        extensions.push(extension.startsWith('.') ? extension : `.${extension}`);
+      }
       continue;
     }
     if (arg === '--max-bytes') {
@@ -795,8 +1042,7 @@ if (import.meta.filename === process.argv[1]) {
     }
     if (arg === '--help' || arg === '-h') {
       process.stdout.write(`${USAGE}\n`);
-      process.exitCode = 0;
-      badCall = true;
+      helpRequested = true;
       break;
     }
     if (arg.startsWith('--')) {
@@ -806,7 +1052,12 @@ if (import.meta.filename === process.argv[1]) {
     }
     paths.push(arg);
   }
-  if (!badCall) {
+  if (helpRequested) {
+    process.exitCode = 0;
+  } else if (badCall) {
+    // " + chr(0x2B50)*2 + " The usage says it: a bad call is 2.
+    process.exitCode = 2;
+  } else {
     const targets = paths.length > 0 ? paths : [PROJECT_ROOT];
     const reports: ScanReport[] = [];
     let failed = false;
@@ -818,7 +1069,7 @@ if (import.meta.filename === process.argv[1]) {
         continue;
       }
       try {
-        reports.push(scanPath(resolved, { maxBytes, allowed }));
+        reports.push(scanPath(resolved, { maxBytes, allowed, mask, useDefaultAllowed, extensions }));
       } catch (error) {
         process.stderr.write(`secrets scan failed: ${(error as Error).message}\n`);
         failed = true;
@@ -836,6 +1087,17 @@ if (import.meta.filename === process.argv[1]) {
         }
         for (const report of reports) {
           process.stdout.write(`${formatSummary(report)}\n`);
+          // ⭐⭐ The files that the exception list left alone are
+          //   named => the blind spot of the guard is visible.
+          if (report.allowedFiles.length > 0) {
+            const shown = report.allowedFiles.slice(0, 10);
+            process.stdout.write(`allowed (exception list): ${shown.join(', ')}\n`);
+            if (report.allowedFiles.length > shown.length) {
+              process.stdout.write(
+                `allowed (exception list): ${report.allowedFiles.length - shown.length} more file(s)\n`,
+              );
+            }
+          }
         }
       }
       process.exitCode = hits.length > 0 ? 1 : 0;

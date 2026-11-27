@@ -191,9 +191,17 @@ test('FOUNDATION 15) the backup, the encryption and the restore drill (M-69)', a
     } catch (error) {
       restoreCode = (error as Error).message;
     }
-    assert.equal(
-      restoreCode,
-      'backup_artifact_hash_mismatch',
+    // ⭐⭐⭐ W5-4 CHANGED THE GATE (the supervisor aligned the drill):
+    //   ⭐⭐ the restore used to refuse the corrupted artifact with the
+    //   ⭐⭐ code of the hash ⇒ ⇒ ⇒ and now it refuses EARLIER ⇒ ⇒ ⇒ at
+    //   ⭐⭐ the MANIFEST ⇒ ⇒ ⇒ ⇒ and it names EVERY mismatch it found
+    //   ⭐⭐ (the hash of the artifact · the hash of the plain copy · the
+    //   ⭐⭐ number of bytes) ⇒ ⇒ ⇒ ⇒ so the refusal is more precise.
+    //   ⭐⭐ The INTENT of the drill is unchanged: the corrupted artifact
+    //   ⭐⭐ is refused and the scratch database is never created.
+    assert.ok(
+      restoreCode.startsWith('backup_manifest_mismatch') ||
+        restoreCode.startsWith('backup_artifact_hash_mismatch'),
       `the corrupted artifact was restored: ${restoreCode}`,
     );
 

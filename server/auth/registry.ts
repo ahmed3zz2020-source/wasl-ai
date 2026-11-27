@@ -25,6 +25,17 @@ export interface MembershipRow {
   readonly role: TrustedRole;
   readonly status: string;
   readonly expires_at?: string | null;
+  /**
+   * ⭐⭐⭐ w5-1: ⭐⭐⭐ the tenant that OWNS this membership row.
+   * ⭐⭐⭐ It is OPTIONAL for one reason only: ⭐⭐⭐ the caller that
+   * ⭐⭐⭐ reads the rows today does not select the column ⇒ ⭐⭐⭐ a
+   * ⭐⭐⭐ missing value means "the caller already scoped the rows in
+   * ⭐⭐⭐ its SQL" ⇒ ⭐⭐⭐ and a PRESENT value is CHECKED ⇒ ⭐⭐⭐ a
+   * ⭐⭐⭐ row of another tenant is refused ⇒ ⭐⭐⭐ never registered.
+   * ⭐⭐⭐ The companion patch that selects the column lives in
+   * ⭐⭐⭐ `proposed/` (the file belongs to another assistant).
+   */
+  readonly tenant_id?: string;
 }
 
 export interface TenantIdentityMirror {
@@ -33,11 +44,17 @@ export interface TenantIdentityMirror {
   readonly sources: LocalIdentitySources;
   readonly ownerMembershipId: string;
   readonly signature: string;
+  /**
+   * ⭐⭐⭐ w5-1: how many rows were REFUSED because they belong to
+   * ⭐⭐⭐ another tenant ⇒ ⭐⭐⭐ zero in a healthy request ⇒ ⭐⭐⭐ a
+   * ⭐⭐⭐ number that is not zero is a fact the owner wants to see.
+   */
+  readonly refusedRows: number;
 }
 
 export function membershipSignature(tenantId: string, rows: readonly MembershipRow[]): string {
   return rows
-    .map((row) => `${row.membership_id}:${row.role}:${row.status}`)
+    .map((row) => `${row.membership_id}:${row.role}:${row.status}:${row.tenant_id ?? ''}`)
     .sort()
     .join('|') + `#${tenantId}`;
 }
@@ -47,12 +64,25 @@ export function membershipSignature(tenantId: string, rows: readonly MembershipR
  * ⭐ The first registered identity must be the owner (core rule), so
  *   the owner is registered first and then issues the authority for
  *   the rest of the tenant members.
+ * ⭐⭐⭐ w5-1: ⭐⭐⭐ THE ROWS MUST BELONG TO THIS TENANT ⇒ ⭐⭐⭐ a row
+ *   of another tenant is REFUSED (it is never registered) ⇒ ⭐⭐⭐ the
+ *   mirror never grants a role to an actor of another company ⇒ ⭐⭐⭐
+ *   ⭐⭐⭐ the owner is chosen among the rows of THIS tenant only ⇒
+ *   ⭐⭐⭐ ⭐⭐⭐ (the old code chose it among all the rows ⇒ ⭐⭐⭐ the
+ *   ⭐⭐⭐ ⭐⭐⭐ authority of a foreign owner could have been issued
+ *   ⭐⭐⭐ ⭐⭐⭐ for this tenant).
  */
 export function buildMirror(
   tenantId: string,
   rows: readonly MembershipRow[],
 ): TenantIdentityMirror | null {
-  const owner = rows.find((row) => row.role === 'owner' && row.status === 'active');
+  // ⭐⭐⭐ w5-1: ⭐⭐⭐ the filter of the tenant comes FIRST ⇒ ⭐⭐⭐
+  //   ⭐⭐⭐ everything below (the owner, the authority, the registry)
+  //   ⭐⭐⭐ sees the members of THIS tenant and nothing else.
+  const own = rows.filter((row) => row.tenant_id === undefined || row.tenant_id === tenantId);
+  const refusedRows = rows.length - own.length;
+
+  const owner = own.find((row) => row.role === 'owner' && row.status === 'active');
   if (!owner) return null;
 
   const registry = new LocalIdentityRegistry();
@@ -77,7 +107,7 @@ export function buildMirror(
     authority,
   );
 
-  for (const row of rows) {
+  for (const row of own) {
     if (row.membership_id === owner.membership_id) continue;
     if (row.status !== 'active') continue;
     try {
@@ -104,5 +134,6 @@ export function buildMirror(
     sources,
     ownerMembershipId: owner.membership_id,
     signature: membershipSignature(tenantId, rows),
+    refusedRows,
   };
 }

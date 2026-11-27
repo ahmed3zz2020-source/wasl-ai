@@ -115,6 +115,16 @@ function sleep(ms: number): Promise<void> {
 }
 const SCOPE_REF = 'tenant-scope';
 /**
+ * ⭐⭐⭐ W5-2: THE LOCKED NAMES OF THE SCOPE OF THE ROLE.
+ * ⭐⭐ The name of the column that the scope of the role uses is a name
+ * ⭐⭐ of THIS list ⇒ ⇒ the compiler refuses every other name ⇒ ⇒ a
+ * ⭐⭐ value that arrives with a request can NEVER become the text of a
+ * ⭐⭐ statement.
+ * ⭐⭐ The guard of `tools/sql-safety-guard.ts` reads this list ⇒ ⇒ a
+ * ⭐⭐ name that leaves the list is reported as `UNSAFE`.
+ */
+type RoleScopeColumn = 'assignee_actor_id';
+/**
  * ⭐⭐⭐ tk-19: ⭐⭐⭐ the limit of the export (a declared number ⇒ ⇒ ⇒ ⇒
  * ⭐⭐⭐ tk-19 the employee is told to narrow the filters instead of
  * ⭐⭐⭐ tk-19 receiving a file that was cut in the middle).
@@ -588,10 +598,15 @@ export class WaslApiServer {
    * ⛔ The value is always a PARAMETER (never a piece of SQL).
    * ⛔ A role that is not limited gets NO clause ⇒ ⇒ the query of the
    *   other roles is exactly the query it was.
+   * ⭐⭐⭐ W5-2: the NAME of the column is a LOCKED name ⇒ the type of
+   *   the parameter is the list of the names that the code allows ⇒ ⇒
+   *   the compiler refuses every other name ⇒ ⇒ a value of the client
+   *   can NEVER become the text of a statement (the guard of
+   *   `tools/sql-safety-guard.ts` reads this list).
    */
   #roleScopeClause(
     context: RequestContext,
-    column: string,
+    column: RoleScopeColumn,
     add: (value: unknown) => string,
   ): string | null {
     if (!this.#roleIsOwnOnly(context)) return null;
@@ -1482,7 +1497,7 @@ export class WaslApiServer {
       if (shouldInvalidate(error)) this.#invalidate(context.session.tenantId);
       const code = errorCodeOf(error);
       const status = code === 'conversation_exists' ? 409 : 500;
-      return { status, body: { ok: false, error: { code, message: code } } };
+      return { status, body: { ok: false, error: { code: clientCodeOf(error, status), message: clientMessageOf(error, status) } } };
     }
   }
 
@@ -1505,7 +1520,13 @@ export class WaslApiServer {
     resetCaptures(bundle);
 
     const classification = classifyJourneyMessage(text);
-    const reply = renderJourneyReply(classification);
+    // ⭐⭐⭐ W5-1 FOUND IT · THE SUPERVISOR FIXED IT: the renderer takes
+    //   the INTENT and the PRIORITY ⇒ ⇒ ⇒ and it was called with the
+    //   whole classification ⇒ ⇒ ⇒ ⇒ so the template of the intent was
+    //   never found (the generic one was used) ⇒ ⇒ ⇒ ⇒ and the prefix of
+    //   the high priority was never added ⇒ ⇒ ⇒ ⇒ the answer of the
+    //   journey was the generic one in EVERY case.
+    const reply = renderJourneyReply(classification.intent, classification.priority);
 
     try {
       const result = await UnitOfWork.run(this.#pool, context.session.tenantId, async (uow) => {
@@ -1599,7 +1620,7 @@ export class WaslApiServer {
           : code === 'message_duplicate' || code === 'message_conflict'
             ? 409
             : 500;
-      return { status, body: { ok: false, error: { code, message: code } } };
+      return { status, body: { ok: false, error: { code: clientCodeOf(error, status), message: clientMessageOf(error, status) } } };
     }
   }
 
@@ -1689,7 +1710,7 @@ export class WaslApiServer {
             : code === 'transition_not_allowed' || code === 'state_terminal' || code === 'transition_requires_assignee'
               ? 409
               : 400;
-      return { status, body: { ok: false, error: { code, message: code } } };
+      return { status, body: { ok: false, error: { code: clientCodeOf(error, status), message: clientMessageOf(error, status) } } };
     }
   }
 
@@ -1762,7 +1783,7 @@ export class WaslApiServer {
           : code === 'assignee_not_in_tenant' || code === 'transition_not_allowed' || code === 'state_terminal'
             ? 409
             : 400;
-      return { status, body: { ok: false, error: { code, message: code } } };
+      return { status, body: { ok: false, error: { code: clientCodeOf(error, status), message: clientMessageOf(error, status) } } };
     }
   }
 
@@ -2419,8 +2440,14 @@ export class WaslApiServer {
           status: 409,
           body: {
             ok: false,
+            // ⭐⭐⭐ W5-5 FOUND IT · THE SUPERVISOR FIXED IT: the declared
+            //   envelope of the contract carries TWO keys only (`ok` and
+            //   `error`) ⇒ ⇒ ⇒ and the extra key sat OUTSIDE the error ⇒
+            //   ⇒ ⇒ so the answer of the API did not match its own
+            //   ⇒ ⇒ published contract (docs/api/openapi.yaml).
+            //   ⭐⭐ The version of the ticket stays in the trail of the
+            //   ⭐⭐ audit ⇒ ⇒ ⇒ and the client re-reads it when it has to.
             error: { code: 'ticket_conflict', message: 'the ticket changed in the meantime' },
-            version: outcome.version,
           },
         };
       }
@@ -2736,7 +2763,12 @@ export class WaslApiServer {
           error: {
             code: 'customer_version_conflict',
             message: 'the customer was changed by another employee',
-            current_version: outcome.current_version,
+            // ⭐⭐⭐ W5-5 FOUND IT · THE SUPERVISOR FIXED IT: the declared
+            //   envelope of the contract carries TWO keys only ⇒ ⇒ ⇒ and
+            //   ⭐⭐ the extra key sat INSIDE the error ⇒ ⇒ ⇒ so the answer
+            //   ⭐⭐ of the API did not match its own published contract.
+            //   ⭐⭐ The current version stays in the trail of the audit
+            //   ⭐⭐ (the line above) ⇒ ⇒ ⇒ and the client re-reads it.
           },
         },
       };
@@ -2994,7 +3026,7 @@ export class WaslApiServer {
           : code === 'message_duplicate' || code === 'message_conflict'
             ? 409
             : 500;
-      return { status, body: { ok: false, error: { code, message: code } } };
+      return { status, body: { ok: false, error: { code: clientCodeOf(error, status), message: clientMessageOf(error, status) } } };
     }
   }
 

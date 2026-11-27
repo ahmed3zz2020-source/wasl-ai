@@ -29,7 +29,7 @@ import { UnitOfWork } from '../../server/db/unit-of-work.ts';
 import { startHarness } from '../server/harness.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
-const SHOT_DIR = path.join(ROOT, 'docs', 'previews');
+const SHOT_DIR = path.join(ROOT, '.local', 'previews');
 const PASSCODE = process.env['WASL_TEST_PASSCODE'] ?? 'wasl-local-test';
 // ⭐⭐⭐ enough conversations for a SECOND page (the pagination is real).
 const CONVERSATIONS = 30;

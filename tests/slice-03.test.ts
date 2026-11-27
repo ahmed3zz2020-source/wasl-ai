@@ -644,7 +644,7 @@ test('١٣) ⭐⭐ التحقّق: الصلاحيات لا تُشتق من مد�
   });
 
   await t.test('⭐⭐⭐ حقل `capabilities` في الحمولة مُتجاهل تماماً (إصلاح D-055)', () => {
-    // ⭐ الجلسةSynthetic مُصنَّعة ودورها `viewer` ⇒ ⇒⇒给她 صلاحيات في الحمولة ⇒ ⇒⇒
+    // ⭐ الجلسةSynthetic مُصنَّعة ودورها `viewer` ⇒ ⇒⇒تعطيها الصلاحيات في الحمولة ⇒ ⇒⇒
     // ⭐ ⇒⇒⇒ النتيجة: **نفس** صلاحيات الدور (لا تُضاف ولا تُزاد).
     const genuine = createSyntheticSession(1, 11, 101, 1, 'viewer');
     const tampered = { ...genuine, capabilities: [...CAPS, 'super.admin', 'conversation.assign'] };

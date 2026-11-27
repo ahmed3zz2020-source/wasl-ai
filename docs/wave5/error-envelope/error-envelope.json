@@ -1,0 +1,5405 @@
+{
+  "meta": {
+    "wave": "w5-5",
+    "title": "the error envelope of the local API",
+    "source_file": "server/api/server.ts",
+    "source_sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+    "spec_file": "docs/api/openapi.yaml",
+    "spec_sha256": "db4d708785c183a2c46843950276009791c97b075462c0594b373954d35a1d70",
+    "built_by": "tools/build_report.py",
+    "commands": [
+      "python3 tools/extract_envelope.py --repo <repo> --summary",
+      "python3 tools/build_report.py --repo <repo> --out docs/wave5/error-envelope/error-envelope.json",
+      "node --experimental-strip-types tools/api-spec-drift.ts"
+    ],
+    "cross_check": {
+      "command": "node --experimental-strip-types tools/api-spec-drift.ts",
+      "routes_in_code": 52,
+      "routes_in_spec": 52,
+      "drift": 0,
+      "note": "the list of the routes of this table was compared with the list of the tool of the repository — the two are equal"
+    },
+    "counts": {
+      "routes": 52,
+      "api_routes": 36,
+      "ui_routes": 13,
+      "error_sites": 85,
+      "anomalies": 5,
+      "anomalies_by_kind": {
+        "message": 4,
+        "status": 1
+      },
+      "probes": 34
+    }
+  },
+  "canonical_envelope": {
+    "declared_by": "docs/api/openapi.yaml:2735 (components.schemas.Error)",
+    "shape": "{ \"ok\": false, \"error\": { \"code\": \"<declared code>\", \"message\": \"<declared message>\" } }",
+    "top_level_keys": [
+      "ok",
+      "error"
+    ],
+    "error_keys": [
+      "code",
+      "message"
+    ],
+    "declared_token_pattern": "^[a-z][a-z0-9_]{2,63}$",
+    "declared_status_messages": {
+      "400": "invalid_request",
+      "401": "unauthorized",
+      "403": "forbidden",
+      "404": "not_found",
+      "409": "conflict",
+      "413": "body_too_large",
+      "429": "too_many_requests"
+    },
+    "rules": [
+      {
+        "id": "R1",
+        "text": "الجواب يحمل مفتاحين فقط في الأعلى (ok وerror) وداخل الخطأ مفتاحين فقط (code وmessage)",
+        "source": "docs/api/openapi.yaml:2735 (components.schemas.Error)"
+      },
+      {
+        "id": "R2",
+        "text": "رمز الخطأ رمز معلَن يطابق /^[a-z][a-z0-9_]{2,63}$/ (نفس قاعدة isDeclaredToken)",
+        "source": "server/api/server.ts:287"
+      },
+      {
+        "id": "R3",
+        "text": "رسالة الخطأ رمز معلَن أو الرسالة المعلنة للحالة (نفس قاعدة clientMessageOf)",
+        "source": "server/api/server.ts:313"
+      },
+      {
+        "id": "R4",
+        "text": "رفض المنتج يُجاب بحالة 4xx ولا يُجاب أبداً بحالة 5xx",
+        "source": "docs/api/openapi.yaml:63"
+      }
+    ]
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/",
+      "route_line": 710,
+      "handler": "#health",
+      "success_status": [],
+      "success_status_expr": [],
+      "error_sites": [],
+      "declared_codes_spec": [],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/audit",
+      "route_line": 821,
+      "handler": "#readAudit",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 270,
+          "line": 1362,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/conversations",
+      "route_line": 809,
+      "handler": "#listConversations",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 268,
+          "line": 1226,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "identity_unknown",
+        "identity_revoked",
+        "identity_expired",
+        "tenant_mismatch",
+        "membership_owner_missing",
+        "user_disabled",
+        "membership_revoked",
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "conversation_exists",
+        "message_rejected",
+        "json_invalid",
+        "body_too_large"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/conversations",
+      "route_line": 812,
+      "handler": "#createConversation",
+      "success_status": 201,
+      "success_status_expr": [
+        "201"
+      ],
+      "error_sites": [
+        {
+          "index": 272,
+          "line": 1442,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 3148,
+          "line": 1499,
+          "status_raw": "status",
+          "status": null,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: clientCodeOf(error, status), message: clientMessageOf(error, status) } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "declared_helper",
+            "value": "clientCodeOf(error, status)",
+            "token": false
+          },
+          "message": {
+            "kind": "declared_helper",
+            "value": "clientMessageOf(error, status)",
+            "token": false
+          },
+          "status_expr": "code === 'conversation_exists' ? 409 : 500",
+          "statuses": [
+            409,
+            500
+          ],
+          "status_map": {
+            "conversation_exists": 409
+          }
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "identity_unknown",
+        "identity_revoked",
+        "identity_expired",
+        "tenant_mismatch",
+        "membership_owner_missing",
+        "user_disabled",
+        "membership_revoked",
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "conversation_exists",
+        "message_rejected",
+        "json_invalid",
+        "body_too_large"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/conversations/{ref}",
+      "route_line": 917,
+      "handler": "#readConversation",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 275,
+          "line": 1290,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 662,
+          "line": 1297,
+          "status_raw": "404",
+          "status": 404,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'conversation_not_found', message: ref } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "conversation_not_found",
+            "token": true
+          },
+          "message": {
+            "kind": "client_value",
+            "value": "ref",
+            "token": false
+          },
+          "status_expr": "404",
+          "statuses": [
+            404
+          ],
+          "status_map": {}
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "conversation_not_found"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/conversations/{ref}/assign",
+      "route_line": 932,
+      "handler": "#assign",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 279,
+          "line": 1720,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 523,
+          "line": 1725,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'actor_id_required', message: 'actor_id is required' } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "actor_id_required",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "actor_id is required",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 3103,
+          "line": 1781,
+          "status_raw": "status",
+          "status": null,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: clientCodeOf(error, status), message: clientMessageOf(error, status) } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "declared_helper",
+            "value": "clientCodeOf(error, status)",
+            "token": false
+          },
+          "message": {
+            "kind": "declared_helper",
+            "value": "clientMessageOf(error, status)",
+            "token": false
+          },
+          "status_expr": "code === 'conversation_not_found'\n          ? 404\n          : code === 'assignee_not_in_tenant' || code === 'transition_not_allowed' || code === 'state_terminal'\n            ? 409\n            : 400",
+          "statuses": [
+            400,
+            404,
+            409
+          ],
+          "status_map": {
+            "conversation_not_found": 404,
+            "assignee_not_in_tenant": 409,
+            "transition_not_allowed": 409,
+            "state_terminal": 409
+          }
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "actor_id_required",
+        "conversation_not_found",
+        "assignee_not_in_tenant",
+        "transition_not_allowed",
+        "state_terminal",
+        "json_invalid",
+        "body_too_large"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/conversations/{ref}/changes",
+      "route_line": 926,
+      "handler": "#readChanges",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 281,
+          "line": 1335,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 715,
+          "line": 1343,
+          "status_raw": "404",
+          "status": 404,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'conversation_not_found', message: ref } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "conversation_not_found",
+            "token": true
+          },
+          "message": {
+            "kind": "client_value",
+            "value": "ref",
+            "token": false
+          },
+          "status_expr": "404",
+          "statuses": [
+            404
+          ],
+          "status_map": {}
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/conversations/{ref}/messages",
+      "route_line": 920,
+      "handler": "#readMessages",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 275,
+          "line": 1307,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 777,
+          "line": 1316,
+          "status_raw": "404",
+          "status": 404,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'conversation_not_found', message: ref } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "conversation_not_found",
+            "token": true
+          },
+          "message": {
+            "kind": "client_value",
+            "value": "ref",
+            "token": false
+          },
+          "status_expr": "404",
+          "statuses": [
+            404
+          ],
+          "status_map": {}
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "body_required",
+        "conversation_not_found",
+        "message_duplicate",
+        "message_conflict",
+        "json_invalid",
+        "body_too_large"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/conversations/{ref}/messages",
+      "route_line": 923,
+      "handler": "#appendMessage",
+      "success_status": 201,
+      "success_status_expr": [
+        "201"
+      ],
+      "error_sites": [
+        {
+          "index": 277,
+          "line": 1507,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 509,
+          "line": 1512,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'body_required', message: 'body is required' } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "body_required",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "body is required",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 5483,
+          "line": 1618,
+          "status_raw": "status",
+          "status": null,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: clientCodeOf(error, status), message: clientMessageOf(error, status) } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "declared_helper",
+            "value": "clientCodeOf(error, status)",
+            "token": false
+          },
+          "message": {
+            "kind": "declared_helper",
+            "value": "clientMessageOf(error, status)",
+            "token": false
+          },
+          "status_expr": "code === 'conversation_not_found'\n          ? 404\n          : code === 'message_duplicate' || code === 'message_conflict'\n            ? 409\n            : 500",
+          "statuses": [
+            404,
+            409,
+            500
+          ],
+          "status_map": {
+            "conversation_not_found": 404,
+            "message_duplicate": 409,
+            "message_conflict": 409
+          }
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "body_required",
+        "conversation_not_found",
+        "message_duplicate",
+        "message_conflict",
+        "json_invalid",
+        "body_too_large"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/conversations/{ref}/state",
+      "route_line": 929,
+      "handler": "#updateState",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 291,
+          "line": 1630,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 517,
+          "line": 1635,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'target_state_required', message: 'to is required' } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "target_state_required",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "to is required",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 3986,
+          "line": 1708,
+          "status_raw": "status",
+          "status": null,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: clientCodeOf(error, status), message: clientMessageOf(error, status) } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "declared_helper",
+            "value": "clientCodeOf(error, status)",
+            "token": false
+          },
+          "message": {
+            "kind": "declared_helper",
+            "value": "clientMessageOf(error, status)",
+            "token": false
+          },
+          "status_expr": "code === 'conversation_not_found'\n          ? 404\n          : code === 'state_conflict'\n            ? 409\n            : code === 'transition_not_allowed' || code === 'state_terminal' || code === 'transition_requires_assignee'\n              ? 409\n              : 400",
+          "statuses": [
+            400,
+            404,
+            409
+          ],
+          "status_map": {
+            "conversation_not_found": 404,
+            "state_conflict": 409,
+            "transition_not_allowed": 409,
+            "state_terminal": 409,
+            "transition_requires_assignee": 409
+          }
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "target_state_required",
+        "conversation_not_found",
+        "state_conflict",
+        "transition_not_allowed",
+        "state_terminal",
+        "transition_requires_assignee",
+        "json_invalid",
+        "body_too_large"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/customers",
+      "route_line": 871,
+      "handler": "#listCrmCustomers",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 334,
+          "line": 2542,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/customers/{customerId}",
+      "route_line": 876,
+      "handler": "#readCrmCustomer",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 353,
+          "line": 2600,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 1318,
+          "line": 2624,
+          "status_raw": "404",
+          "status": 404,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'customer_not_found', message: customerId } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "customer_not_found",
+            "token": true
+          },
+          "message": {
+            "kind": "client_value",
+            "value": "customerId",
+            "token": false
+          },
+          "status_expr": "404",
+          "statuses": [
+            404
+          ],
+          "status_map": {}
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "customer_not_found",
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "version_required",
+        "name_invalid",
+        "email_invalid",
+        "phone_invalid",
+        "nothing_to_change",
+        "customer_not_found",
+        "customer_version_conflict",
+        "json_invalid",
+        "body_too_large"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/crm/customers/{customerId}",
+      "route_line": 879,
+      "handler": "#updateCrmCustomer",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 353,
+          "line": 2672,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 649,
+          "line": 2677,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'version_required', message: 'the version is required' } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "version_required",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "the version is required",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 1149,
+          "line": 2689,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'name_invalid', message: 'the name is not valid' } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "name_invalid",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "the name is not valid",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 1545,
+          "line": 2700,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'email_invalid', message: 'the email is not valid' } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "email_invalid",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "the email is not valid",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 1923,
+          "line": 2711,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'phone_invalid', message: 'the phone is not valid' } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "phone_invalid",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "the phone is not valid",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 2180,
+          "line": 2720,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'nothing_to_change', message: 'no field to change' } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "nothing_to_change",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "no field to change",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 2786,
+          "line": 2739,
+          "status_raw": "404",
+          "status": 404,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'customer_not_found', message: customerId } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "customer_not_found",
+            "token": true
+          },
+          "message": {
+            "kind": "client_value",
+            "value": "customerId",
+            "token": false
+          },
+          "status_expr": "404",
+          "statuses": [
+            404
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 3263,
+          "line": 2754,
+          "status_raw": "409",
+          "status": 409,
+          "kind": "error",
+          "body_raw": "{\n          ok: false,\n          error: {\n            code: 'customer_version_conflict',\n            message: 'the custo",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "customer_version_conflict",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "the customer was changed by another employee",
+            "token": false
+          },
+          "status_expr": "409",
+          "statuses": [
+            409
+          ],
+          "status_map": {}
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "customer_not_found",
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "version_required",
+        "name_invalid",
+        "email_invalid",
+        "phone_invalid",
+        "nothing_to_change",
+        "customer_not_found",
+        "customer_version_conflict",
+        "json_invalid",
+        "body_too_large"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/customers",
+      "route_line": 815,
+      "handler": "#listCustomers",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 115,
+          "line": 1377,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "display_name_required",
+        "json_invalid",
+        "body_too_large"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/customers",
+      "route_line": 818,
+      "handler": "#createCustomer",
+      "success_status": 201,
+      "success_status_expr": [
+        "201"
+      ],
+      "error_sites": [
+        {
+          "index": 264,
+          "line": 1416,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 518,
+          "line": 1421,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'display_name_required', message: 'display_name is required' } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "display_name_required",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "display_name is required",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "display_name_required",
+        "json_invalid",
+        "body_too_large"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "route_line": 710,
+      "handler": "#health",
+      "success_status": [],
+      "success_status_expr": [],
+      "error_sites": [],
+      "declared_codes_spec": [],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/inbox/agents",
+      "route_line": 844,
+      "handler": "#listInboxAgents",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 117,
+          "line": 3040,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/inbox/conversations",
+      "route_line": 841,
+      "handler": "#listInbox",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 326,
+          "line": 2806,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 540,
+          "line": 2810,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'state_unknown', message: 'the state is not known' } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "state_unknown",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "the state is not known",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "state_unknown"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/inbox/conversations/{ref}",
+      "route_line": 849,
+      "handler": "#readInboxConversation",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 333,
+          "line": 2862,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 923,
+          "line": 2879,
+          "status_raw": "404",
+          "status": 404,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'conversation_not_found', message: ref } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "conversation_not_found",
+            "token": true
+          },
+          "message": {
+            "kind": "client_value",
+            "value": "ref",
+            "token": false
+          },
+          "status_expr": "404",
+          "statuses": [
+            404
+          ],
+          "status_map": {}
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "conversation_not_found"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/inbox/conversations/{ref}/assign",
+      "route_line": 857,
+      "handler": "#assign",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 279,
+          "line": 1720,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 523,
+          "line": 1725,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'actor_id_required', message: 'actor_id is required' } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "actor_id_required",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "actor_id is required",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 3103,
+          "line": 1781,
+          "status_raw": "status",
+          "status": null,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: clientCodeOf(error, status), message: clientMessageOf(error, status) } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "declared_helper",
+            "value": "clientCodeOf(error, status)",
+            "token": false
+          },
+          "message": {
+            "kind": "declared_helper",
+            "value": "clientMessageOf(error, status)",
+            "token": false
+          },
+          "status_expr": "code === 'conversation_not_found'\n          ? 404\n          : code === 'assignee_not_in_tenant' || code === 'transition_not_allowed' || code === 'state_terminal'\n            ? 409\n            : 400",
+          "statuses": [
+            400,
+            404,
+            409
+          ],
+          "status_map": {
+            "conversation_not_found": 404,
+            "assignee_not_in_tenant": 409,
+            "transition_not_allowed": 409,
+            "state_terminal": 409
+          }
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "actor_id_required",
+        "conversation_not_found",
+        "assignee_not_in_tenant",
+        "transition_not_allowed",
+        "state_terminal",
+        "json_invalid",
+        "body_too_large"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/inbox/conversations/{ref}/replies",
+      "route_line": 852,
+      "handler": "#sendReply",
+      "success_status": 201,
+      "success_status_expr": [
+        "201"
+      ],
+      "error_sites": [
+        {
+          "index": 335,
+          "line": 2945,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 567,
+          "line": 2950,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'body_required', message: 'body is required' } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "body_required",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "body is required",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 3565,
+          "line": 3024,
+          "status_raw": "status",
+          "status": null,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: clientCodeOf(error, status), message: clientMessageOf(error, status) } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "declared_helper",
+            "value": "clientCodeOf(error, status)",
+            "token": false
+          },
+          "message": {
+            "kind": "declared_helper",
+            "value": "clientMessageOf(error, status)",
+            "token": false
+          },
+          "status_expr": "code === 'conversation_not_found'\n          ? 404\n          : code === 'message_duplicate' || code === 'message_conflict'\n            ? 409\n            : 500",
+          "statuses": [
+            404,
+            409,
+            500
+          ],
+          "status_map": {
+            "conversation_not_found": 404,
+            "message_duplicate": 409,
+            "message_conflict": 409
+          }
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "body_required",
+        "conversation_not_found",
+        "message_duplicate",
+        "message_conflict",
+        "json_invalid",
+        "body_too_large"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/inbox/conversations/{ref}/state",
+      "route_line": 860,
+      "handler": "#updateState",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 291,
+          "line": 1630,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 517,
+          "line": 1635,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'target_state_required', message: 'to is required' } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "target_state_required",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "to is required",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 3986,
+          "line": 1708,
+          "status_raw": "status",
+          "status": null,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: clientCodeOf(error, status), message: clientMessageOf(error, status) } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "declared_helper",
+            "value": "clientCodeOf(error, status)",
+            "token": false
+          },
+          "message": {
+            "kind": "declared_helper",
+            "value": "clientMessageOf(error, status)",
+            "token": false
+          },
+          "status_expr": "code === 'conversation_not_found'\n          ? 404\n          : code === 'state_conflict'\n            ? 409\n            : code === 'transition_not_allowed' || code === 'state_terminal' || code === 'transition_requires_assignee'\n              ? 409\n              : 400",
+          "statuses": [
+            400,
+            404,
+            409
+          ],
+          "status_map": {
+            "conversation_not_found": 404,
+            "state_conflict": 409,
+            "transition_not_allowed": 409,
+            "state_terminal": 409,
+            "transition_requires_assignee": 409
+          }
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "target_state_required",
+        "conversation_not_found",
+        "state_conflict",
+        "transition_not_allowed",
+        "state_terminal",
+        "transition_requires_assignee",
+        "json_invalid",
+        "body_too_large"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/privacy/deletion/execute",
+      "route_line": 762,
+      "handler": "#executeDeletion",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 270,
+          "line": 3108,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 518,
+          "line": 3113,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'request_id_required', message: 'request_id is required' } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "request_id_required",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "request_id is required",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        }
+      ],
+      "declared_codes_spec": [
+        "request_id_required",
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "deletion_request_unknown",
+        "deletion_already_executed",
+        "json_invalid",
+        "body_too_large"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/privacy/deletion/preview",
+      "route_line": 833,
+      "handler": "#previewDeletion",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 270,
+          "line": 3093,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "json_invalid",
+        "body_too_large"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/privacy/deletion/status",
+      "route_line": 745,
+      "handler": "#deletionStatus",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 140,
+          "line": 1153,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'request_id_required', message: 'request_id is required' } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "request_id_required",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "request_id is required",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        }
+      ],
+      "declared_codes_spec": [
+        "request_id_required",
+        "json_invalid",
+        "body_too_large"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/privacy/export",
+      "route_line": 830,
+      "handler": "#exportData",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 262,
+          "line": 3082,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "json_invalid",
+        "body_too_large"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/ready",
+      "route_line": 719,
+      "handler": "#ready",
+      "success_status": [],
+      "success_status_expr": [],
+      "error_sites": [],
+      "declared_codes_spec": [],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/retention",
+      "route_line": 824,
+      "handler": "#readRetention",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 262,
+          "line": 3052,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "data_class_invalid",
+        "json_invalid",
+        "body_too_large"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/retention",
+      "route_line": 827,
+      "handler": "#writeRetention",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 404,
+          "line": 3064,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "data_class_invalid",
+        "json_invalid",
+        "body_too_large"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/session",
+      "route_line": 800,
+      "handler": null,
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "user_disabled",
+        "membership_revoked",
+        "identity_status_invalid",
+        "membership_owner_missing",
+        "login_input_invalid",
+        "tenant_invalid",
+        "passcode_invalid",
+        "credentials_invalid",
+        "user_disabled",
+        "membership_revoked",
+        "identity_status_invalid",
+        "login_rate_limited",
+        "login_platform_saturated",
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "user_disabled",
+        "membership_revoked",
+        "identity_status_invalid"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/session",
+      "route_line": 785,
+      "handler": null,
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "user_disabled",
+        "membership_revoked",
+        "identity_status_invalid",
+        "membership_owner_missing",
+        "login_input_invalid",
+        "tenant_invalid",
+        "passcode_invalid",
+        "credentials_invalid",
+        "user_disabled",
+        "membership_revoked",
+        "identity_status_invalid",
+        "login_rate_limited",
+        "login_platform_saturated",
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "user_disabled",
+        "membership_revoked",
+        "identity_status_invalid"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/session",
+      "route_line": 734,
+      "handler": "#login",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 256,
+          "line": 1034,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'login_input_invalid', message: 'tenant_id, user_id and passcode are required' } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "login_input_invalid",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "tenant_id, user_id and passcode are required",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 1661,
+          "line": 1070,
+          "status_raw": "429",
+          "status": 429,
+          "kind": "error",
+          "body_raw": "{\n          ok: false,\n          error: {\n            code: 'login_platform_saturated',\n            message: 'the login ",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "login_platform_saturated",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "the login service is saturated, retry in a moment",
+            "token": false
+          },
+          "status_expr": "429",
+          "statuses": [
+            429
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 3839,
+          "line": 1128,
+          "status_raw": "429",
+          "status": 429,
+          "kind": "error",
+          "body_raw": "{\n              ok: false,\n              error: { code: 'login_rate_limited', message: 'too many failed login attempts' ",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "login_rate_limited",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "too many failed login attempts",
+            "token": false
+          },
+          "status_expr": "429",
+          "statuses": [
+            429
+          ],
+          "status_map": {}
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "user_disabled",
+        "membership_revoked",
+        "identity_status_invalid",
+        "membership_owner_missing",
+        "login_input_invalid",
+        "tenant_invalid",
+        "passcode_invalid",
+        "credentials_invalid",
+        "user_disabled",
+        "membership_revoked",
+        "identity_status_invalid",
+        "login_rate_limited",
+        "login_platform_saturated",
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "user_disabled",
+        "membership_revoked",
+        "identity_status_invalid"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/tickets",
+      "route_line": 891,
+      "handler": "#listTickets",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 327,
+          "line": 1860,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "subject_invalid",
+        "customer_required",
+        "state_invalid",
+        "priority_invalid",
+        "customer_not_found",
+        "conversation_not_found",
+        "conversation_customer_mismatch",
+        "assignee_not_in_tenant",
+        "json_invalid",
+        "body_too_large"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/tickets",
+      "route_line": 901,
+      "handler": "#createTicket",
+      "success_status": [],
+      "success_status_expr": [
+        "created.created ? 201 : 200"
+      ],
+      "error_sites": [
+        {
+          "index": 331,
+          "line": 2076,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 1272,
+          "line": 2097,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: assign.code, message: assign.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "assign.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "assign.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 1482,
+          "line": 2102,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'subject_invalid', message: 'the subject is required' } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "subject_invalid",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "the subject is required",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 1711,
+          "line": 2109,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'customer_required', message: 'customer_id is required' } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "customer_required",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "customer_id is required",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 1951,
+          "line": 2116,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'state_invalid', message: 'the state is not declared' } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "state_invalid",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "the state is not declared",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 2203,
+          "line": 2123,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'priority_invalid', message: 'the priority is not declared' } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "priority_invalid",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "the priority is not declared",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 7123,
+          "line": 2238,
+          "status_raw": "404",
+          "status": 404,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'customer_not_found', message: customerId } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "customer_not_found",
+            "token": true
+          },
+          "message": {
+            "kind": "client_value",
+            "value": "customerId",
+            "token": false
+          },
+          "status_expr": "404",
+          "statuses": [
+            404
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 7323,
+          "line": 2244,
+          "status_raw": "404",
+          "status": 404,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'conversation_not_found', message: conversationRef } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "conversation_not_found",
+            "token": true
+          },
+          "message": {
+            "kind": "client_value",
+            "value": "conversationRef",
+            "token": false
+          },
+          "status_expr": "404",
+          "statuses": [
+            404
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 7703,
+          "line": 2253,
+          "status_raw": "409",
+          "status": 409,
+          "kind": "error",
+          "body_raw": "{\n            ok: false,\n            error: {\n              code: 'conversation_customer_mismatch',\n              messag",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "conversation_customer_mismatch",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "the conversation belongs to another customer",
+            "token": false
+          },
+          "status_expr": "409",
+          "statuses": [
+            409
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 8179,
+          "line": 2268,
+          "status_raw": "404",
+          "status": 404,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'assignee_not_in_tenant', message: 'the assignee is not an active member of this company' } ",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "assignee_not_in_tenant",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "the assignee is not an active member of this company",
+            "token": false
+          },
+          "status_expr": "404",
+          "statuses": [
+            404
+          ],
+          "status_map": {}
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "subject_invalid",
+        "customer_required",
+        "state_invalid",
+        "priority_invalid",
+        "customer_not_found",
+        "conversation_not_found",
+        "conversation_customer_mismatch",
+        "assignee_not_in_tenant",
+        "json_invalid",
+        "body_too_large"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/tickets/export",
+      "route_line": 898,
+      "handler": "#exportTickets",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 345,
+          "line": 1949,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 1588,
+          "line": 1985,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{\n          ok: false,\n          error: {\n            code: 'export_too_large',\n            message: `التصدير محدود بـ $",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "export_too_large",
+            "token": true
+          },
+          "message": {
+            "kind": "template",
+            "value": "التصدير محدود بـ ${EXPORT_LIMIT} تذكرة — ضيّق البحث أو الفلتر.",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "export_too_large"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/tickets/{ref}",
+      "route_line": 906,
+      "handler": "#readTicketHandler",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 334,
+          "line": 2022,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: decision.code, message: decision.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "decision.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "decision.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 823,
+          "line": 2031,
+          "status_raw": "404",
+          "status": 404,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'ticket_not_found', message: ref } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "ticket_not_found",
+            "token": true
+          },
+          "message": {
+            "kind": "client_value",
+            "value": "ref",
+            "token": false
+          },
+          "status_expr": "404",
+          "statuses": [
+            404
+          ],
+          "status_map": {}
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "ticket_not_found",
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "version_required",
+        "state_invalid",
+        "priority_invalid",
+        "subject_invalid",
+        "ticket_not_found",
+        "ticket_conflict",
+        "assignee_not_in_tenant",
+        "transition_not_allowed",
+        "json_invalid",
+        "body_too_large"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/tickets/{ref}",
+      "route_line": 909,
+      "handler": "#updateTicket",
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [
+        {
+          "index": 639,
+          "line": 2300,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: base.code, message: base.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "base.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "base.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 927,
+          "line": 2305,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'version_required', message: 'the version is required' } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "version_required",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "the version is required",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 1729,
+          "line": 2326,
+          "status_raw": "403",
+          "status": 403,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: assign.code, message: assign.reason } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "assign.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "assign.reason",
+            "token": false
+          },
+          "status_expr": "403",
+          "statuses": [
+            403
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 2058,
+          "line": 2336,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'state_invalid', message: 'the state is not declared' } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "state_invalid",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "the state is not declared",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 2381,
+          "line": 2343,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'priority_invalid', message: 'the priority is not declared' } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "priority_invalid",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "the priority is not declared",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 6010,
+          "line": 2428,
+          "status_raw": "404",
+          "status": 404,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'ticket_not_found', message: ref } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "ticket_not_found",
+            "token": true
+          },
+          "message": {
+            "kind": "client_value",
+            "value": "ref",
+            "token": false
+          },
+          "status_expr": "404",
+          "statuses": [
+            404
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 6192,
+          "line": 2434,
+          "status_raw": "409",
+          "status": 409,
+          "kind": "error",
+          "body_raw": "{\n            ok: false,\n                                                                        \n                      ",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "ticket_conflict",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "the ticket changed in the meantime",
+            "token": false
+          },
+          "status_expr": "409",
+          "statuses": [
+            409
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 6956,
+          "line": 2450,
+          "status_raw": "409",
+          "status": 409,
+          "kind": "error",
+          "body_raw": "{\n            ok: false,\n            error: { code: 'assignee_not_in_tenant', message: 'the assignee is not in this comp",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "assignee_not_in_tenant",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "the assignee is not in this company",
+            "token": false
+          },
+          "status_expr": "409",
+          "statuses": [
+            409
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 7220,
+          "line": 2459,
+          "status_raw": "400",
+          "status": 400,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: 'subject_invalid', message: 'the subject is not valid' } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "literal",
+            "value": "subject_invalid",
+            "token": true
+          },
+          "message": {
+            "kind": "literal",
+            "value": "the subject is not valid",
+            "token": false
+          },
+          "status_expr": "400",
+          "statuses": [
+            400
+          ],
+          "status_map": {}
+        },
+        {
+          "index": 7804,
+          "line": 2477,
+          "status_raw": "status",
+          "status": null,
+          "kind": "error",
+          "body_raw": "{ ok: false, error: { code: error.code, message: error.message } }",
+          "top_keys": [
+            "ok",
+            "error"
+          ],
+          "error_keys": [
+            "code",
+            "message"
+          ],
+          "extra_top_keys": [],
+          "extra_error_keys": [],
+          "code": {
+            "kind": "dynamic_code",
+            "value": "error.code",
+            "token": false
+          },
+          "message": {
+            "kind": "dynamic_reason",
+            "value": "error.message",
+            "token": false
+          },
+          "status_expr": "error.code === 'transition_not_allowed' ? 409 : 400",
+          "statuses": [
+            400,
+            409
+          ],
+          "status_map": {
+            "transition_not_allowed": 409
+          }
+        }
+      ],
+      "declared_codes_spec": [
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "ticket_not_found",
+        "token_missing",
+        "token_invalid",
+        "session_unknown",
+        "session_revoked",
+        "session_expired",
+        "capability_missing",
+        "version_required",
+        "state_invalid",
+        "priority_invalid",
+        "subject_invalid",
+        "ticket_not_found",
+        "ticket_conflict",
+        "assignee_not_in_tenant",
+        "transition_not_allowed",
+        "json_invalid",
+        "body_too_large"
+      ],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "route_line": 710,
+      "handler": "#health",
+      "success_status": [],
+      "success_status_expr": [],
+      "error_sites": [],
+      "declared_codes_spec": [],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/ready",
+      "route_line": 719,
+      "handler": "#ready",
+      "success_status": [],
+      "success_status_expr": [],
+      "error_sites": [],
+      "declared_codes_spec": [],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/ui",
+      "route_line": 722,
+      "handler": null,
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [],
+      "declared_codes_spec": [],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/ui/app.js",
+      "route_line": 725,
+      "handler": null,
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [],
+      "declared_codes_spec": [],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/ui/crm.css",
+      "route_line": 725,
+      "handler": null,
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [],
+      "declared_codes_spec": [],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/ui/crm.html",
+      "route_line": 725,
+      "handler": null,
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [],
+      "declared_codes_spec": [],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/ui/crm.js",
+      "route_line": 725,
+      "handler": null,
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [],
+      "declared_codes_spec": [],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/ui/inbox.css",
+      "route_line": 725,
+      "handler": null,
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [],
+      "declared_codes_spec": [],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/ui/inbox.html",
+      "route_line": 725,
+      "handler": null,
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [],
+      "declared_codes_spec": [],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/ui/inbox.js",
+      "route_line": 725,
+      "handler": null,
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [],
+      "declared_codes_spec": [],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/ui/index.html",
+      "route_line": 725,
+      "handler": null,
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [],
+      "declared_codes_spec": [],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/ui/style.css",
+      "route_line": 725,
+      "handler": null,
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [],
+      "declared_codes_spec": [],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/ui/tickets.css",
+      "route_line": 725,
+      "handler": null,
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [],
+      "declared_codes_spec": [],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/ui/tickets.html",
+      "route_line": 725,
+      "handler": null,
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [],
+      "declared_codes_spec": [],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    },
+    {
+      "method": "GET",
+      "path": "/ui/tickets.js",
+      "route_line": 725,
+      "handler": null,
+      "success_status": 200,
+      "success_status_expr": [
+        "200"
+      ],
+      "error_sites": [],
+      "declared_codes_spec": [],
+      "probes": [],
+      "error_shape": "canonical",
+      "error_shape_extra_top": [],
+      "error_shape_extra_error": []
+    }
+  ],
+  "fallbacks": {
+    "router": [
+      {
+        "index": 1965,
+        "line": 751,
+        "status_raw": "404",
+        "status": 404,
+        "kind": "error",
+        "body_raw": "{ ok: false, error: { code: 'route_not_found', message: path } }",
+        "top_keys": [
+          "ok",
+          "error"
+        ],
+        "error_keys": [
+          "code",
+          "message"
+        ],
+        "extra_top_keys": [],
+        "extra_error_keys": [],
+        "code": {
+          "kind": "literal",
+          "value": "route_not_found",
+          "token": true
+        },
+        "message": {
+          "kind": "client_value",
+          "value": "path",
+          "token": false
+        },
+        "status_expr": "404",
+        "statuses": [
+          404
+        ],
+        "status_map": {},
+        "scope": "every path under /api that matches no route"
+      },
+      {
+        "index": 9540,
+        "line": 937,
+        "status_raw": "404",
+        "status": 404,
+        "kind": "error",
+        "body_raw": "{ ok: false, error: { code: 'route_not_found', message: path } }",
+        "top_keys": [
+          "ok",
+          "error"
+        ],
+        "error_keys": [
+          "code",
+          "message"
+        ],
+        "extra_top_keys": [],
+        "extra_error_keys": [],
+        "code": {
+          "kind": "literal",
+          "value": "route_not_found",
+          "token": true
+        },
+        "message": {
+          "kind": "client_value",
+          "value": "path",
+          "token": false
+        },
+        "status_expr": "404",
+        "statuses": [
+          404
+        ],
+        "status_map": {},
+        "scope": "every path under /api that matches no route"
+      }
+    ],
+    "dispatch": [
+      {
+        "line": 668,
+        "status_raw": "error instanceof Error && error.message === 'json_invalid'",
+        "status": null,
+        "top_keys": [
+          "ok",
+          "error"
+        ],
+        "error_keys": [
+          "code",
+          "message"
+        ],
+        "extra_top_keys": [],
+        "extra_error_keys": [],
+        "code": {
+          "kind": "declared_helper",
+          "value": "clientCodeOf(error, status)",
+          "token": false
+        },
+        "message": {
+          "kind": "declared_helper",
+          "value": "clientMessageOf(error, status)",
+          "token": false
+        },
+        "index": 1271,
+        "scope": "every route of the server (the catch of the dispatch)"
+      }
+    ]
+  },
+  "probes": [
+    {
+      "id": "P01",
+      "kind": "no_token",
+      "method": "GET",
+      "path": "/api/conversations",
+      "expect_status": 401,
+      "expect_code": "token_missing",
+      "site_line": 653,
+      "what": "طلب بلا رمز دخول",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P02",
+      "kind": "bad_token",
+      "method": "GET",
+      "path": "/api/conversations",
+      "expect_status": 401,
+      "expect_code": "token_invalid",
+      "site_line": 653,
+      "what": "طلب برمز دخول غير موجود",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P03",
+      "kind": "unknown_api_route",
+      "method": "GET",
+      "path": "/api/does-not-exist",
+      "expect_status": 404,
+      "expect_code": "route_not_found",
+      "site_line": 922,
+      "what": "مسار تحت /api لا يطابق أي مسار",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P04",
+      "kind": "unknown_root_path",
+      "method": "GET",
+      "path": "/not-the-api",
+      "expect_status": 404,
+      "expect_code": "route_not_found",
+      "site_line": 736,
+      "what": "مسار خارج /api",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P05",
+      "kind": "viewer_denied",
+      "method": "POST",
+      "path": "/api/conversations",
+      "expect_status": 403,
+      "expect_code": "capability_missing",
+      "site_line": 1427,
+      "what": "مشاهد يحاول إنشاء محادثة",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P06",
+      "kind": "empty_message",
+      "method": "POST",
+      "path": "/api/conversations",
+      "expect_status": 500,
+      "expect_code": "message_rejected",
+      "site_line": 1484,
+      "what": "محادثة رسالتها فارغة",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P07",
+      "kind": "duplicate_conversation",
+      "method": "POST",
+      "path": "/api/conversations",
+      "expect_status": 409,
+      "expect_code": "conversation_exists",
+      "site_line": 1484,
+      "what": "نفس مرجع المحادثة مرتين",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P08",
+      "kind": "empty_payload",
+      "method": "POST",
+      "path": "/api/conversations/{ref}/messages",
+      "expect_status": 400,
+      "expect_code": "body_required",
+      "site_line": 1497,
+      "what": "رسالة بلا نص",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P09",
+      "kind": "unknown_conversation",
+      "method": "GET",
+      "path": "/api/conversations/{ref}",
+      "expect_status": 404,
+      "expect_code": "conversation_not_found",
+      "site_line": 1282,
+      "what": "محادثة غير موجودة",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P10",
+      "kind": "empty_payload",
+      "method": "POST",
+      "path": "/api/conversations/{ref}/state",
+      "expect_status": 400,
+      "expect_code": "target_state_required",
+      "site_line": 1614,
+      "what": "تغيير حالة بلا هدف",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P11",
+      "kind": "wrong_expected_version",
+      "method": "POST",
+      "path": "/api/conversations/{ref}/state",
+      "expect_status": 409,
+      "expect_code": "state_conflict",
+      "site_line": 1687,
+      "what": "تغيير حالة بإصدار تحرّك",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P12",
+      "kind": "empty_payload",
+      "method": "POST",
+      "path": "/api/conversations/{ref}/assign",
+      "expect_status": 400,
+      "expect_code": "actor_id_required",
+      "site_line": 1704,
+      "what": "إسناد بلا موظف",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P13",
+      "kind": "empty_payload",
+      "method": "POST",
+      "path": "/api/customers",
+      "expect_status": 400,
+      "expect_code": "display_name_required",
+      "site_line": 1406,
+      "what": "عميل بلا اسم",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P14",
+      "kind": "login_without_passcode",
+      "method": "POST",
+      "path": "/api/session",
+      "expect_status": 400,
+      "expect_code": "login_input_invalid",
+      "site_line": 1019,
+      "what": "دخول بلا كلمة سر",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P15",
+      "kind": "login_wrong_passcode",
+      "method": "POST",
+      "path": "/api/session",
+      "expect_status": 401,
+      "expect_code": "credentials_invalid",
+      "site_line": 653,
+      "allow_status": [
+        429
+      ],
+      "allow_codes": [
+        "login_rate_limited"
+      ],
+      "what": "دخول بكلمة سر خاطئة",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P16",
+      "kind": "empty_payload",
+      "method": "POST",
+      "path": "/api/privacy/deletion/status",
+      "expect_status": 400,
+      "expect_code": "request_id_required",
+      "site_line": 1138,
+      "what": "إيصال الحذف بلا معرّف الطلب",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P17",
+      "kind": "empty_payload",
+      "method": "POST",
+      "path": "/api/tickets",
+      "expect_status": 400,
+      "expect_code": "subject_invalid",
+      "site_line": 2081,
+      "what": "تذكرة بلا عنوان",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P18",
+      "kind": "unknown_ticket",
+      "method": "GET",
+      "path": "/api/tickets/{ref}",
+      "expect_status": 404,
+      "expect_code": "ticket_not_found",
+      "site_line": 2010,
+      "what": "تذكرة غير موجودة",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P19",
+      "kind": "empty_payload",
+      "method": "PATCH",
+      "path": "/api/tickets/{ref}",
+      "expect_status": 400,
+      "expect_code": "version_required",
+      "site_line": 2284,
+      "what": "تعديل تذكرة بلا إصدار",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P20",
+      "kind": "wrong_expected_version",
+      "method": "PATCH",
+      "path": "/api/tickets/{ref}",
+      "expect_status": 409,
+      "expect_code": "ticket_conflict",
+      "site_line": 2413,
+      "expect_extra_top": [
+        "version"
+      ],
+      "expect_extra_error": [],
+      "what": "تعديل تذكرة بإصدار تحرّك",
+      "anomalies": []
+    },
+    {
+      "id": "P21",
+      "kind": "unknown_customer",
+      "method": "GET",
+      "path": "/api/crm/customers/{customerId}",
+      "expect_status": 404,
+      "expect_code": "customer_not_found",
+      "site_line": 2597,
+      "what": "عميل غير موجود",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P22",
+      "kind": "wrong_expected_version",
+      "method": "PATCH",
+      "path": "/api/crm/customers/{customerId}",
+      "expect_status": 409,
+      "expect_code": "customer_version_conflict",
+      "site_line": 2727,
+      "expect_extra_top": [],
+      "expect_extra_error": [
+        "current_version"
+      ],
+      "what": "تعديل عميل بإصدار تحرّك",
+      "anomalies": []
+    },
+    {
+      "id": "P23",
+      "kind": "customer_bad_email",
+      "method": "PATCH",
+      "path": "/api/crm/customers/{customerId}",
+      "expect_status": 400,
+      "expect_code": "email_invalid",
+      "site_line": 2673,
+      "what": "تعديل عميل ببريد غير صالح",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P24",
+      "kind": "unknown_inbox_state",
+      "method": "GET",
+      "path": "/api/inbox/conversations",
+      "expect_status": 400,
+      "expect_code": "state_unknown",
+      "site_line": 2778,
+      "what": "فلتر الصندوق بحالة غير معلنة",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P25",
+      "kind": "viewer_denied",
+      "method": "GET",
+      "path": "/api/inbox/agents",
+      "expect_status": 403,
+      "expect_code": "capability_missing",
+      "site_line": 3008,
+      "what": "مشاهد يسرد الموظفين",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P26",
+      "kind": "empty_payload",
+      "method": "POST",
+      "path": "/api/inbox/conversations/{ref}/replies",
+      "expect_status": 400,
+      "expect_code": "body_required",
+      "site_line": 2918,
+      "what": "رد بلا نص",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P27",
+      "kind": "viewer_denied",
+      "method": "GET",
+      "path": "/api/retention",
+      "expect_status": 403,
+      "expect_code": "capability_missing",
+      "site_line": 3020,
+      "what": "مشاهد يقرأ مدة الاحتفاظ",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P28",
+      "kind": "viewer_denied",
+      "method": "POST",
+      "path": "/api/privacy/export",
+      "expect_status": 403,
+      "expect_code": "capability_missing",
+      "site_line": 3050,
+      "what": "مشاهد يصدّر بيانات الشركة",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P29",
+      "kind": "viewer_denied",
+      "method": "PATCH",
+      "path": "/api/crm/customers/{customerId}",
+      "expect_status": 403,
+      "expect_code": "capability_missing",
+      "site_line": 2645,
+      "what": "مشاهد يغيّر عميلاً",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P30",
+      "kind": "viewer_denied",
+      "method": "POST",
+      "path": "/api/tickets",
+      "expect_status": 403,
+      "expect_code": "capability_missing",
+      "site_line": 2055,
+      "what": "مشاهد ينشئ تذكرة",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P31",
+      "kind": "unknown_inbox_conversation",
+      "method": "GET",
+      "path": "/api/inbox/conversations/{ref}",
+      "expect_status": 404,
+      "expect_code": "conversation_not_found",
+      "site_line": 2847,
+      "what": "محادثة الصندوق غير موجودة",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P32",
+      "kind": "viewer_denied",
+      "method": "POST",
+      "path": "/api/privacy/deletion/preview",
+      "expect_status": 403,
+      "expect_code": "capability_missing",
+      "site_line": 3061,
+      "what": "مشاهد يعاين حذفاً",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P33",
+      "kind": "duplicate_message_ref",
+      "method": "POST",
+      "path": "/api/conversations",
+      "expect_status": 500,
+      "expect_code": "message_conflict",
+      "site_line": 1484,
+      "allow_codes": [
+        "message_duplicate"
+      ],
+      "what": "محادثة رسالتها تحمل مرجعاً موجوداً",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    },
+    {
+      "id": "P34",
+      "kind": "foreign_key_violation",
+      "method": "POST",
+      "path": "/api/conversations",
+      "expect_status": 500,
+      "expect_code": "database_error",
+      "site_line": 1484,
+      "what": "محادثة عميلها غير موجود (رمز المحرك لا يصل إلى العميل)",
+      "anomalies": [],
+      "expect_extra_top": [],
+      "expect_extra_error": []
+    }
+  ],
+  "anomalies": [
+    {
+      "kind": "message",
+      "pattern": "الرسالة نص حر (ليست رمزاً معلناً)",
+      "severity": "متوسط",
+      "rule": "R3",
+      "why": "الرسالة ليست من الرسائل المعلنة — العميل يرى ثلاث رسائل مختلفة في وقت واحد",
+      "fix": "الجواب يستعمل clientMessageOf(error, status) أو رمزاً معلناً",
+      "sites": [
+        {
+          "method": "POST",
+          "path": "/api/conversations/{ref}/assign",
+          "line": 1725,
+          "actual": "the message of the answer is \"actor_id is required\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/conversations/{ref}/messages",
+          "line": 1512,
+          "actual": "the message of the answer is \"body is required\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/conversations/{ref}/state",
+          "line": 1635,
+          "actual": "the message of the answer is \"to is required\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/crm/customers/{customerId}",
+          "line": 2677,
+          "actual": "the message of the answer is \"the version is required\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/crm/customers/{customerId}",
+          "line": 2689,
+          "actual": "the message of the answer is \"the name is not valid\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/crm/customers/{customerId}",
+          "line": 2700,
+          "actual": "the message of the answer is \"the email is not valid\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/crm/customers/{customerId}",
+          "line": 2711,
+          "actual": "the message of the answer is \"the phone is not valid\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/crm/customers/{customerId}",
+          "line": 2720,
+          "actual": "the message of the answer is \"no field to change\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/crm/customers/{customerId}",
+          "line": 2754,
+          "actual": "the message of the answer is \"the customer was changed by another employee\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/customers",
+          "line": 1421,
+          "actual": "the message of the answer is \"display_name is required\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "GET",
+          "path": "/api/inbox/conversations",
+          "line": 2810,
+          "actual": "the message of the answer is \"the state is not known\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/inbox/conversations/{ref}/assign",
+          "line": 1725,
+          "actual": "the message of the answer is \"actor_id is required\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/inbox/conversations/{ref}/replies",
+          "line": 2950,
+          "actual": "the message of the answer is \"body is required\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/inbox/conversations/{ref}/state",
+          "line": 1635,
+          "actual": "the message of the answer is \"to is required\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/privacy/deletion/execute",
+          "line": 3113,
+          "actual": "the message of the answer is \"request_id is required\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/privacy/deletion/status",
+          "line": 1153,
+          "actual": "the message of the answer is \"request_id is required\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/session",
+          "line": 1034,
+          "actual": "the message of the answer is \"tenant_id, user_id and passcode are required\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/session",
+          "line": 1070,
+          "actual": "the message of the answer is \"the login service is saturated, retry in a moment\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/session",
+          "line": 1128,
+          "actual": "the message of the answer is \"too many failed login attempts\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/tickets",
+          "line": 2102,
+          "actual": "the message of the answer is \"the subject is required\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/tickets",
+          "line": 2109,
+          "actual": "the message of the answer is \"customer_id is required\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/tickets",
+          "line": 2116,
+          "actual": "the message of the answer is \"the state is not declared\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/tickets",
+          "line": 2123,
+          "actual": "the message of the answer is \"the priority is not declared\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/tickets",
+          "line": 2253,
+          "actual": "the message of the answer is \"the conversation belongs to another customer\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/tickets",
+          "line": 2268,
+          "actual": "the message of the answer is \"the assignee is not an active member of this company\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/tickets/{ref}",
+          "line": 2305,
+          "actual": "the message of the answer is \"the version is required\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/tickets/{ref}",
+          "line": 2336,
+          "actual": "the message of the answer is \"the state is not declared\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/tickets/{ref}",
+          "line": 2343,
+          "actual": "the message of the answer is \"the priority is not declared\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/tickets/{ref}",
+          "line": 2434,
+          "actual": "the message of the answer is \"the ticket changed in the meantime\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/tickets/{ref}",
+          "line": 2450,
+          "actual": "the message of the answer is \"the assignee is not in this company\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/tickets/{ref}",
+          "line": 2459,
+          "actual": "the message of the answer is \"the subject is not valid\"",
+          "expected": "a declared token or the declared message of the status"
+        }
+      ],
+      "id": "A-01",
+      "count": 31
+    },
+    {
+      "kind": "message",
+      "pattern": "الرسالة نص عربي (ليست رمزاً معلناً)",
+      "severity": "متوسط",
+      "rule": "R3",
+      "why": "الرسالة ليست من الرسائل المعلنة — العميل يرى ثلاث رسائل مختلفة في وقت واحد",
+      "fix": "الجواب يستعمل clientMessageOf(error, status) أو رمزاً معلناً",
+      "sites": [
+        {
+          "method": "GET",
+          "path": "/api/tickets/export",
+          "line": 1985,
+          "actual": "the message of the answer is \"التصدير محدود بـ ${EXPORT_LIMIT} تذكرة — ضيّق البحث أو الفلتر.\"",
+          "expected": "a declared token or the declared message of the status"
+        }
+      ],
+      "id": "A-02",
+      "count": 1
+    },
+    {
+      "kind": "message",
+      "pattern": "الرسالة هي سبب الرفض الذي كتبته النواة (نص حر)",
+      "severity": "متوسط",
+      "rule": "R3",
+      "why": "الرسالة ليست من الرسائل المعلنة — العميل يرى ثلاث رسائل مختلفة في وقت واحد",
+      "fix": "الجواب يستعمل clientMessageOf(error, status) أو رمزاً معلناً",
+      "sites": [
+        {
+          "method": "GET",
+          "path": "/api/audit",
+          "line": 1362,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "GET",
+          "path": "/api/conversations",
+          "line": 1226,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/conversations",
+          "line": 1442,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "GET",
+          "path": "/api/conversations/{ref}",
+          "line": 1290,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/conversations/{ref}/assign",
+          "line": 1720,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "GET",
+          "path": "/api/conversations/{ref}/changes",
+          "line": 1335,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "GET",
+          "path": "/api/conversations/{ref}/messages",
+          "line": 1307,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/conversations/{ref}/messages",
+          "line": 1507,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/conversations/{ref}/state",
+          "line": 1630,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "GET",
+          "path": "/api/crm/customers",
+          "line": 2542,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "GET",
+          "path": "/api/crm/customers/{customerId}",
+          "line": 2600,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/crm/customers/{customerId}",
+          "line": 2672,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "GET",
+          "path": "/api/customers",
+          "line": 1377,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/customers",
+          "line": 1416,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "GET",
+          "path": "/api/inbox/agents",
+          "line": 3040,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "GET",
+          "path": "/api/inbox/conversations",
+          "line": 2806,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "GET",
+          "path": "/api/inbox/conversations/{ref}",
+          "line": 2862,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/inbox/conversations/{ref}/assign",
+          "line": 1720,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/inbox/conversations/{ref}/replies",
+          "line": 2945,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/inbox/conversations/{ref}/state",
+          "line": 1630,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/privacy/deletion/execute",
+          "line": 3108,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/privacy/deletion/preview",
+          "line": 3093,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/privacy/export",
+          "line": 3082,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "GET",
+          "path": "/api/retention",
+          "line": 3052,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/retention",
+          "line": 3064,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "GET",
+          "path": "/api/tickets",
+          "line": 1860,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/tickets",
+          "line": 2076,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/tickets",
+          "line": 2097,
+          "actual": "the message of the answer is \"assign.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "GET",
+          "path": "/api/tickets/export",
+          "line": 1949,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "GET",
+          "path": "/api/tickets/{ref}",
+          "line": 2022,
+          "actual": "the message of the answer is \"decision.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/tickets/{ref}",
+          "line": 2300,
+          "actual": "the message of the answer is \"base.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/tickets/{ref}",
+          "line": 2326,
+          "actual": "the message of the answer is \"assign.reason\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/tickets/{ref}",
+          "line": 2477,
+          "actual": "the message of the answer is \"error.message\"",
+          "expected": "a declared token or the declared message of the status"
+        }
+      ],
+      "id": "A-03",
+      "count": 33
+    },
+    {
+      "kind": "message",
+      "pattern": "الرسالة هي قيمة من الطلب (تُعاد كما هي)",
+      "severity": "متوسط",
+      "rule": "R3",
+      "why": "الرسالة ليست من الرسائل المعلنة — العميل يرى ثلاث رسائل مختلفة في وقت واحد",
+      "fix": "الجواب يستعمل clientMessageOf(error, status) أو رمزاً معلناً",
+      "sites": [
+        {
+          "method": "GET",
+          "path": "/api/conversations/{ref}",
+          "line": 1297,
+          "actual": "the message of the answer is \"ref\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "GET",
+          "path": "/api/conversations/{ref}/changes",
+          "line": 1343,
+          "actual": "the message of the answer is \"ref\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "GET",
+          "path": "/api/conversations/{ref}/messages",
+          "line": 1316,
+          "actual": "the message of the answer is \"ref\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "GET",
+          "path": "/api/crm/customers/{customerId}",
+          "line": 2624,
+          "actual": "the message of the answer is \"customerId\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/crm/customers/{customerId}",
+          "line": 2739,
+          "actual": "the message of the answer is \"customerId\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "GET",
+          "path": "/api/inbox/conversations/{ref}",
+          "line": 2879,
+          "actual": "the message of the answer is \"ref\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/tickets",
+          "line": 2238,
+          "actual": "the message of the answer is \"customerId\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/tickets",
+          "line": 2244,
+          "actual": "the message of the answer is \"conversationRef\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "GET",
+          "path": "/api/tickets/{ref}",
+          "line": 2031,
+          "actual": "the message of the answer is \"ref\"",
+          "expected": "a declared token or the declared message of the status"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/tickets/{ref}",
+          "line": 2428,
+          "actual": "the message of the answer is \"ref\"",
+          "expected": "a declared token or the declared message of the status"
+        }
+      ],
+      "id": "A-04",
+      "count": 10
+    },
+    {
+      "kind": "status",
+      "pattern": "رفض من المنتج يُجاب بحالة 500",
+      "severity": "عالٍ",
+      "rule": "R4",
+      "why": "رفض المنتج يقع في الفرع الافتراضي للثلاثي (code === 'conversation_exists' ? 409 : 500) — والخريطة تعرف فقط الرموز المكتوبة فيها",
+      "fix": "خريطة الحالة تتعلّم رمز الرفض (409 للتكرار و400 للرسالة المرفوضة)",
+      "sites": [
+        {
+          "method": "POST",
+          "path": "/api/conversations",
+          "line": 1499,
+          "actual": "the code \"message_duplicate\" is answered with 500",
+          "expected": "the same code is answered with 4xx"
+        },
+        {
+          "method": "POST",
+          "path": "/api/conversations",
+          "line": 1499,
+          "actual": "the code \"message_rejected\" is answered with 500",
+          "expected": "the same code is answered with 4xx"
+        },
+        {
+          "method": "POST",
+          "path": "/api/conversations",
+          "line": 1499,
+          "actual": "the code \"message_conflict\" is answered with 500",
+          "expected": "the same code is answered with 4xx"
+        },
+        {
+          "method": "POST",
+          "path": "/api/conversations/{ref}/messages",
+          "line": 1618,
+          "actual": "the code \"message_rejected\" is answered with 500",
+          "expected": "the same code is answered with 4xx"
+        },
+        {
+          "method": "POST",
+          "path": "/api/inbox/conversations/{ref}/replies",
+          "line": 3024,
+          "actual": "the code \"message_rejected\" is answered with 500",
+          "expected": "the same code is answered with 4xx"
+        }
+      ],
+      "id": "A-05",
+      "count": 5
+    }
+  ]
+}

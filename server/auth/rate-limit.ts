@@ -49,10 +49,40 @@
 //   never stops, every login of the installation waits, and the wait
 //   grows with the flood. The refusal survives only as the last
 //   resort: a wait longer than the ceiling.
+//
+// ⭐⭐⭐ W5-8 — THE HARDENING OF THE WAVE FIVE (this file)
+//   ① THE WINDOW IS TEMPORAL AND IT IS PROVED BY THE CODE.
+//      ⭐ The counter of a level is `attempted_at > now() - interval`:
+//        it is a SLIDING WINDOW on the time of the attempt, never a
+//        counter that is reset by a tick.
+//   ② THE CONFIGURATION IS VALIDATED BY THE MODULE (fail closed).
+//      ⛔ Before: the module trusted the numbers it was given. A
+//        window of zero seconds made the predicate
+//        `attempted_at > now() - make_interval(secs => 0)` — that is
+//        `attempted_at > now()` — which NO row satisfies, so the
+//        counter was always zero and the limit was silently OFF.
+//      ⭐ Now every entry point refuses a configuration that could
+//        switch a level off, and it refuses it LOUDLY (the error
+//        code is `rate_limit_invalid`).
+//   ③ THE TENANT CONTEXT IS VALIDATED BEFORE IT REACHES THE DATABASE.
+//      ⛔ Before: a malformed tenant id reached the RLS context and
+//        the answer was a 500 of the engine.
+//      ⭐ Now the module refuses it with the declared code
+//        `tenant_invalid` (400).
+//   ④ THE PEER ADDRESS IS NORMALIZED ON BOTH SIDES.
+//      ⭐ The same client must always fall in the same bucket: the
+//        address is lowercased and the IPv4 mapped IPv6 form is
+//        reduced, on the WRITE and on the READ, so the counter of the
+//        peer really finds the rows it wrote.
 // ============================================================
 
 import type { PgPool } from '../db/pool.ts';
 import { UnitOfWork } from '../db/unit-of-work.ts';
+// ⭐⭐ W5-8: the error of the session module is the declared error of
+//   the server (the API maps a `SessionError` to its status), so the
+//   refusals of this module reach the client as 400 and not as the
+//   500 of the engine.
+import { SessionError, TENANT_ID_PATTERN } from './sessions.ts';
 
 export interface RateLimitConfig {
   /** ⭐ Failures allowed for one account inside the window. */
@@ -142,7 +172,7 @@ export interface RateLimitState {
 }
 
 /**
- * ⭐⭐ D-070 / M-73: the decision of the admission control.
+ * ⭐⭐⭐ D-070 / M-73: the decision of the admission control.
  * ⭐ `refused` is true ONLY when the wait is longer than the ceiling:
  *   that is the last resort of a platform that is completely flooded.
  */
@@ -155,6 +185,75 @@ export interface AdmissionDecision {
   readonly refused: boolean;
 }
 
+/**
+ * ⭐⭐ W5-8: the configuration of the limit is VALIDATED here.
+ * ⭐ It is PURE and it FAILS CLOSED: a number that could switch a
+ *   level off is refused, never used.
+ * ⛔ A window of zero seconds (or less) would make the count of the
+ *   failures always zero: the limit would be silently off.
+ * ⛔ A budget of zero attempts would refuse EVERY guess: the tenant
+ *   would be locked out by its own configuration.
+ * ⛔ The peer budget of zero is LEGITIMATE: it is the way to say that
+ *   the peer dimension is off.
+ */
+export function validateRateLimitConfig(config: RateLimitConfig): void {
+  const positiveIntegers: readonly (readonly [string, number])[] = [
+    ['maxAccountAttempts', config.maxAccountAttempts],
+    ['maxTenantAttempts', config.maxTenantAttempts],
+    ['maxGlobalAttempts', config.maxGlobalAttempts],
+    ['windowSeconds', config.windowSeconds],
+    ['globalRatePerSecond', config.globalRatePerSecond],
+    ['globalBurst', config.globalBurst],
+    ['tenantRatePerSecond', config.tenantRatePerSecond],
+    ['tenantBurst', config.tenantBurst],
+  ];
+  for (const [name, value] of positiveIntegers) {
+    if (!Number.isInteger(value) || value < 1) {
+      throw new SessionError('rate_limit_invalid', 500, `the rate limit value ${name} is not valid`);
+    }
+  }
+  if (!Number.isInteger(config.maxPeerAttempts) || config.maxPeerAttempts < 0) {
+    throw new SessionError('rate_limit_invalid', 500, 'the rate limit value maxPeerAttempts is not valid');
+  }
+  if (!Number.isInteger(config.degradedWaitMs) || config.degradedWaitMs < 0) {
+    throw new SessionError('rate_limit_invalid', 500, 'the rate limit value degradedWaitMs is not valid');
+  }
+  if (!Number.isInteger(config.maxWaitMs) || config.maxWaitMs < 0) {
+    throw new SessionError('rate_limit_invalid', 500, 'the rate limit value maxWaitMs is not valid');
+  }
+  if (typeof config.trustPeerAddress !== 'boolean') {
+    throw new SessionError('rate_limit_invalid', 500, 'the rate limit value trustPeerAddress is not valid');
+  }
+}
+
+/**
+ * ⭐⭐ W5-8: the tenant context is validated BEFORE it reaches the
+ *   database. ⛔ Without it a malformed tenant id reached the RLS
+ *   context and the answer was a 500 of the engine.
+ */
+export function assertTenantContext(tenantId: string): void {
+  if (typeof tenantId !== 'string' || !TENANT_ID_PATTERN.test(tenantId)) {
+    throw new SessionError('tenant_invalid', 400, 'tenant id is not valid');
+  }
+}
+
+/**
+ * ⭐⭐ W5-8: the peer address is NORMALIZED.
+ * ⭐ The same client must always fall in the same bucket: the
+ *   address is lowercased and the IPv4 mapped IPv6 form is reduced.
+ * ⭐ It is PURE and it is applied on the WRITE and on the READ, so
+ *   the counter of the peer finds the rows it wrote.
+ */
+export function normalizePeerAddress(address: string | null | undefined): string | null {
+  if (typeof address !== 'string') return null;
+  const trimmed = address.trim();
+  if (trimmed === '') return null;
+  const lower = trimmed.toLowerCase();
+  if (lower.startsWith('::ffff:')) return lower.slice('::ffff:'.length);
+  if (lower === '0:0:0:0:0:0:0:1') return '::1';
+  return lower;
+}
+
 /** ⭐ Count the recent failures of one account (the tenant context). */
 export async function countRecentFailures(
   pool: PgPool,
@@ -162,6 +261,7 @@ export async function countRecentFailures(
   userId: string,
   windowSeconds: number,
 ): Promise<number> {
+  assertTenantContext(tenantId);
   return UnitOfWork.run(pool, tenantId, async (uow) => {
     const result = await uow.query<{ count: string }>(
       `select count(*)::text as count
@@ -180,6 +280,7 @@ export async function countRecentTenantFailures(
   tenantId: string,
   windowSeconds: number,
 ): Promise<number> {
+  assertTenantContext(tenantId);
   return UnitOfWork.run(pool, tenantId, async (uow) => {
     const result = await uow.query<{ count: string }>(
       `select count(*)::text as count
@@ -219,10 +320,12 @@ export async function countRecentPeerFailures(
   peerAddress: string,
   windowSeconds: number,
 ): Promise<number> {
+  const address = normalizePeerAddress(peerAddress);
+  if (address === null) return 0;
   return UnitOfWork.run(pool, 'wasl_platform', async (uow) => {
     const result = await uow.query<{ count: string }>(
       `select wasl_peer_login_failures($1, $2)::text as count`,
-      [peerAddress, windowSeconds],
+      [address, windowSeconds],
     );
     return Number(result.rows[0]?.count ?? '0');
   });
@@ -236,10 +339,13 @@ export async function readRateLimitState(
   config: RateLimitConfig,
   peerAddress: string | null = null,
 ): Promise<RateLimitState> {
+  // ⭐⭐ W5-8: the configuration is validated before it is used.
+  validateRateLimitConfig(config);
+  assertTenantContext(tenantId);
   const accountFailures = await countRecentFailures(pool, tenantId, userId, config.windowSeconds);
   const tenantFailures = await countRecentTenantFailures(pool, tenantId, config.windowSeconds);
   const globalFailures = await countRecentGlobalFailures(pool, config.windowSeconds);
-  const trustedPeer = config.trustPeerAddress ? peerAddress : null;
+  const trustedPeer = config.trustPeerAddress ? normalizePeerAddress(peerAddress) : null;
   const peerFailures =
     trustedPeer && config.maxPeerAttempts > 0
       ? await countRecentPeerFailures(pool, trustedPeer, config.windowSeconds)
@@ -283,6 +389,9 @@ export async function admitLoginAttempt(
   config: RateLimitConfig,
   degraded: boolean,
 ): Promise<AdmissionDecision> {
+  // ⭐⭐ W5-8: the configuration is validated before it is used.
+  validateRateLimitConfig(config);
+  assertTenantContext(tenantId);
   const extraWaitMs = degraded ? config.degradedWaitMs : 0;
   const result = await UnitOfWork.run(pool, 'wasl_platform', async (uow) => {
     const rows = await uow.query<{ wait_ms: string }>(
@@ -311,6 +420,7 @@ export async function readAdmissionState(
   pool: PgPool,
   tenantId: string,
 ): Promise<{ globalTokens: number; tenantTokens: number }> {
+  assertTenantContext(tenantId);
   return UnitOfWork.run(pool, 'wasl_platform', async (uow) => {
     const result = await uow.query<{ global_tokens: string; tenant_tokens: string }>(
       `select global_tokens::text, tenant_tokens::text from wasl_login_admission_state($1)`,
@@ -331,6 +441,10 @@ export async function recordLoginFailure(
   userId: string,
   peerAddress: string | null = null,
 ): Promise<void> {
+  assertTenantContext(tenantId);
+  if (typeof userId !== 'string' || userId === '') {
+    throw new SessionError('user_invalid', 400, 'user id is not valid');
+  }
   await UnitOfWork.run(pool, tenantId, async (uow) => {
     await uow.query(
       `insert into login_attempts (tenant_id, user_id, succeeded) values ($1,$2,false)`,
@@ -339,10 +453,13 @@ export async function recordLoginFailure(
   });
   // ⭐ The platform counter is written through its narrow function:
   //   the request role has no privilege on the table itself.
+  // ⭐⭐ W5-8: the peer address is normalized on the WRITE, exactly
+  //   like on the READ, so the counter finds its own rows.
+  const address = normalizePeerAddress(peerAddress);
   await UnitOfWork.run(pool, 'wasl_platform', async (uow) => {
     await uow.query(
       `select wasl_record_global_login_attempt($1, $2, $3, false)`,
-      [tenantId, userId, peerAddress],
+      [tenantId, userId, address],
     );
   });
 }
@@ -353,6 +470,7 @@ export async function clearLoginFailures(
   tenantId: string,
   userId: string,
 ): Promise<void> {
+  assertTenantContext(tenantId);
   await UnitOfWork.run(pool, tenantId, async (uow) => {
     await uow.query(
       `delete from login_attempts where tenant_id = $1 and user_id = $2 and succeeded = false`,
