@@ -459,12 +459,17 @@ def render(inventory: dict, computed: dict) -> str:
                 before = "يحتاج إعادة تقييم"
                 after = "يحتاج إعادة تقييم"
                 delta = "—"
-                evidence = (
-                    "⏳ بند واحد يحتاج إعادة تقييم: "
-                    + " · ".join(
-                        f"**{capability.get('id')}** — {capability.get('title')}"
-                        for capability in row["review"]
-                    )
+                # ⭐⭐⭐ D-087: ⭐⭐⭐ the count is the COUNT of the items ⇒
+                # ⭐⭐⭐ the sentence never contradicts the list under it
+                # ⭐⭐⭐ (it said "one item" while listing two of them).
+                pending = row["review"]
+                if len(pending) == 1:
+                    headline = "⏳ بند واحد يحتاج إعادة تقييم: "
+                else:
+                    headline = f"⏳ {len(pending)} بنود تحتاج إعادة تقييم: "
+                evidence = headline + " · ".join(
+                    f"**{capability.get('id')}** — {capability.get('title')}"
+                    for capability in pending
                 )
             else:
                 before = f"{row['percent_before']:.1f}%"
