@@ -27,7 +27,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { STRINGS } from '../src/i18n/strings.ts';
+import { SCRIPT_STRINGS } from '../src/i18n/scripts.ts';
 
 // ------------------------------------------------------------ the model
 
@@ -307,7 +307,7 @@ export function arabicOf(table: TableLike, key: string): string | undefined {
 }
 
 /** ⭐ The keys of a table, with the group. */
-export function tableKeysOf(table: TableLike = STRINGS): string[] {
+export function tableKeysOf(table: TableLike = SCRIPT_STRINGS): string[] {
   const keys: string[] = [];
   for (const screen of Object.keys(table)) {
     for (const name of Object.keys(table[screen] ?? {})) {
@@ -340,7 +340,7 @@ export function listGuardedFiles(repoRoot: string): string[] {
 export function guardFile(
   source: string,
   file: string,
-  table: TableLike = STRINGS,
+  table: TableLike = SCRIPT_STRINGS,
 ): { readonly findings: GuardFinding[]; readonly sites: number; readonly calls: number } {
   const tokens = tokenize(source);
   const calls = findCalls(tokens);
@@ -399,7 +399,7 @@ export function guardFile(
 }
 
 /** ⭐ The whole run of the guard over a tree. */
-export function guardRepo(repoRoot: string, table: TableLike = STRINGS): GuardReport {
+export function guardRepo(repoRoot: string, table: TableLike = SCRIPT_STRINGS): GuardReport {
   const files: FileReport[] = [];
   const findings: GuardFinding[] = [];
   let sites = 0;

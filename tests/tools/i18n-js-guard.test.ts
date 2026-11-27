@@ -22,7 +22,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 
-import { STRINGS } from '../../src/i18n/strings.ts';
+import { SCRIPT_STRINGS } from '../../src/i18n/scripts.ts';
 import {
   arabicOf,
   exitCodeFor,
@@ -89,7 +89,7 @@ test('wave6 (w6-4) the guard of the Arabic of the JavaScript', async (t) => {
       "const label = t('shared.state.open', 'مفتوحة');",
       "const counter = t('inbox.list.counter', '{total} محادثة', { total: state.total });",
     ].join('\n');
-    const goodResult = guardFile(good, 'server/ui/demo.js', STRINGS);
+    const goodResult = guardFile(good, 'server/ui/demo.js', SCRIPT_STRINGS);
     assert.deepEqual(goodResult.findings, [], '⭐⭐⭐ the good file has no finding');
     assert.equal(goodResult.sites, 2, '⭐⭐⭐ the two Arabic sites are examined');
     assert.equal(goodResult.calls, 2, '⭐⭐⭐ the two calls are counted');
@@ -99,13 +99,13 @@ test('wave6 (w6-4) the guard of the Arabic of the JavaScript', async (t) => {
       "const label = t('shared.state.open', 'مفتوحة');",
       "const broken = 'نص عربي عارٍ';",
     ].join('\n');
-    const badResult = guardFile(bad, 'server/ui/demo.js', STRINGS);
+    const badResult = guardFile(bad, 'server/ui/demo.js', SCRIPT_STRINGS);
     assert.equal(badResult.findings.length, 1, '⭐⭐⭐ the bare Arabic is found');
     assert.equal(badResult.findings[0]?.kind, 'bare-arabic', '⭐⭐⭐ the kind is right');
     assert.equal(badResult.findings[0]?.line, 3, '⭐⭐⭐ the finding names its line');
 
     const commented = ["// the label is «مفتوحة»", 'const a = 1;'].join('\n');
-    const commentedResult = guardFile(commented, 'server/ui/demo.js', STRINGS);
+    const commentedResult = guardFile(commented, 'server/ui/demo.js', SCRIPT_STRINGS);
     assert.equal(commentedResult.findings.length, 1, '⭐⭐⭐ the Arabic of a comment is found');
     assert.equal(
       commentedResult.findings[0]?.kind,
@@ -115,7 +115,7 @@ test('wave6 (w6-4) the guard of the Arabic of the JavaScript', async (t) => {
   });
 
   await t.test('⭐⭐⭐ ② every key is real and every default is the `ar`, byte for byte', () => {
-    const keys = tableKeysOf(STRINGS);
+    const keys = tableKeysOf(SCRIPT_STRINGS);
     assert.ok(keys.length > 0, 'the table holds keys');
     const files = listGuardedFiles(REPO);
     assert.ok(files.length > 0, 'the tree holds the JavaScript of the interface');
@@ -128,7 +128,7 @@ test('wave6 (w6-4) the guard of the Arabic of the JavaScript', async (t) => {
       for (const call of found) {
         sites += 1;
         assert.ok(keys.includes(call.key), `⭐⭐⭐ the key is real: ${call.key}`);
-        const arabic = arabicOf(STRINGS, call.key);
+        const arabic = arabicOf(SCRIPT_STRINGS, call.key);
         assert.equal(
           arabic,
           call.fallback,
@@ -161,7 +161,7 @@ test('wave6 (w6-4) the guard of the Arabic of the JavaScript', async (t) => {
       assert.equal(broken.status, 1, '⭐⭐⭐ a breach gives the code 1');
       assert.match(broken.stdout, /bare|Arabic/, '⭐⭐⭐ the finding is printed');
 
-      const report = guardRepo(folder, STRINGS);
+      const report = guardRepo(folder, SCRIPT_STRINGS);
       assert.equal(exitCodeFor(report), 1, '⭐⭐⭐ the report gives the code 1');
     });
   });

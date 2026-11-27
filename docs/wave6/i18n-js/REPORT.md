@@ -18,10 +18,10 @@
 | الرقم | الأمر |
 |---|---|
 | 177 مفتاحًا قبل المهمة | `node --experimental-strip-types -e "import('/workspace/wasl-ai/src/i18n/strings.ts').then(m=>{const t=m.STRINGS;console.log(Object.keys(t).map(g=>g+':'+Object.keys(t[g]).length).join(' '))})"` |
-| 336 مفتاحًا بعد المهمة | نفس الأمر على `/workspace/wave6/w6-4-i18n-js/src/i18n/strings.ts` |
-| **159 مفتاحًا جديدًا** | 336 ناقص 177 (الفرق بين الأمرين) |
-| shared 52 · inbox 84 · tickets 122 · crm 54 · dashboard 24 | نفس الأمر على الملف المُسلَّم |
-| shared +26 · inbox +43 · tickets +62 · crm +28 · dashboard +0 | الفرق بين المجموعتين |
+| 177 مفتاحًا في جدول الصفحات (بلا تغيير) | نفس الأمر على `/workspace/wasl-ai/src/i18n/strings.ts` |
+| **159 مفتاحًا في جدول السكربتات (جديد)** | `node --experimental-strip-types -e "import('/workspace/wasl-ai/src/i18n/scripts.ts').then(m=>console.log(m.SCRIPT_KEY_COUNT))"` |
+| جدول الصفحات: shared 26 · inbox 41 · tickets 60 · crm 26 · dashboard 24 | نفس الأمر على `src/i18n/strings.ts` |
+| جدول السكربتات: shared 26 · inbox 43 · tickets 62 · crm 28 | نفس الأمر على `src/i18n/scripts.ts` |
 | 219 استدعاء `t(...)` في الملفات التلاتة | `node --experimental-strip-types tools/i18n-js-guard.ts --repo /workspace/wave6/w6-4-i18n-js` (سطر `TOTAL`) |
 
 - كل مفتاح جديد الـ`ar` فيه **النصّ الحالي بالبايت**، والـ`en` فيه ترجمة إنجليزية.

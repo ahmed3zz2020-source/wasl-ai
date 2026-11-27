@@ -26,7 +26,14 @@ import { UnitOfWork } from '../server/db/unit-of-work.ts';
 import { startHarness } from '../tests/server/harness.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const SHOT_DIR = path.join(ROOT, 'docs', 'previews');
+// ⭐⭐⭐ THE SCREENSHOTS GO OUTSIDE THE TREE THAT GIT WATCHES:
+// ⭐⭐⭐ a tool that writes into the repository overwrites the evidence
+// ⭐⭐⭐ that is already committed ⇒ ⇒ ⇒ so the default is the folder
+// ⭐⭐⭐ that Git ignores (`.local/previews/`) ⇒ ⇒ ⇒ and the owner can
+// ⭐⭐⭐ refresh the evidence on purpose with WASL_SHOT_DIR.
+const SHOT_DIR = path.resolve(
+  process.env['WASL_SHOT_DIR'] ?? path.join(ROOT, '.local', 'previews'),
+);
 const PASSCODE = process.env['WASL_TEST_PASSCODE'] ?? 'wasl-local-test';
 const TENANT = 'tnt_shot_ui';
 const OWNER = 'usr_shot_ui_owner';

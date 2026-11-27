@@ -21,7 +21,14 @@ import { pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const PREVIEW = path.join(ROOT, 'docs', 'wasl-workbench-preview.html');
-const SHOT_DIR = path.join(ROOT, 'docs', 'previews');
+// ⭐⭐⭐ THE SCREENSHOTS GO OUTSIDE THE TREE THAT GIT WATCHES:
+// ⭐⭐⭐ a tool that writes into the repository overwrites the evidence
+// ⭐⭐⭐ that is already committed ⇒ ⇒ ⇒ so the default is the folder
+// ⭐⭐⭐ that Git ignores (`.local/previews/`) ⇒ ⇒ ⇒ and the owner can
+// ⭐⭐⭐ refresh the evidence on purpose with WASL_SHOT_DIR.
+const SHOT_DIR = path.resolve(
+  process.env['WASL_SHOT_DIR'] ?? path.join(ROOT, '.local', 'previews'),
+);
 
 /** ⭐ playwright إما من الاعتماد العام أو من متغيّر بيئة ⇒ ⇒ (بلا اعتماد بالمشروع). */
 function resolvePlaywright(): Promise<{ chromium: unknown }> {
