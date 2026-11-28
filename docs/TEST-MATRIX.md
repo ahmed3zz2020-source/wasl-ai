@@ -39,16 +39,17 @@
 > **1332 + 322 + 139 + 16 = 1809** = the number of `npm test` exactly
 > (1808 of the 1809 pass and **1 is SKIPPED**: the dynamic Docker drill,
 > see §6).
-> ⭐⭐ **The +71 of this round are the acceptance tests of the wave nine**
-> ⇒ ⇒ ⇒ the eight new files of the wave nine are in the `unit` group only
-> (`tests/tools/a11y-dashboard.test.ts` ·
-> `tests/tools/a11y-lang-rule.test.ts` ·
-> `tests/tools/idempotency-check.test.ts` ·
-> `tests/tools/time-contract-check.test.ts` ·
-> `tests/tools/pagination-check.test.ts` ·
-> `tests/tools/review-packet.test.ts` ·
-> `tests/tools/owner-choice-cost.test.ts` ·
-> `tests/tools/review-signature.test.ts`) ⇒ ⇒ ⇒ ⇒ they read the
+> ⭐⭐ **The +106 of this round are the acceptance tests of the wave ten**
+> ⇒ ⇒ ⇒ the nine new files of the wave ten are in the `unit` group only
+> (`tests/tools/ledger-skip-reason-check.test.ts` ·
+> `tests/tools/open-items-check.test.ts` ·
+> `tests/tools/review-ledger-check.test.ts` ·
+> `tests/tools/oncall-table-shape-check.test.ts` ·
+> `tests/tools/secret-vault-policy-check.test.ts` ·
+> `tests/tools/wasl-monitor-config-check.test.ts` ·
+> `tests/tools/knowledge-arabic-check.test.ts` ·
+> `tests/tools/rate-limit-check.test.ts` ·
+> `tests/tools/csv-injection-check.test.ts`) ⇒ ⇒ ⇒ ⇒ they read the
 > tree and the files and they touch no database ⇒ ⇒ ⇒ ⇒ ⇒ the other
 > three groups did not move.
 > ⭐⭐ **The tool fails when a published number is not the measured one**
