@@ -27,6 +27,17 @@
 //   1 = at least one line has a missing evidence or a missing path
 //   2 = the tool could not read the ledger at all
 //
+// ⭐⭐⭐ W10-2 — THE CHECK MODE (the guard that writes nothing):
+//   ⭐⭐⭐ the flag `--check` builds the WHOLE result in memory and
+//     PRINTS it
+//     ⇒ and it writes NO file at all
+//     ⇒ so the sheet is never written even when `--emit` asks for it
+//     ⇒ so the guard runs on every push and leaves no trace on the disk;
+//   ⭐⭐⭐ the default behaviour is the one of today (the sheet is
+//     written when `--emit` asks for it) ⇒ so the user is not
+//     affected;
+//   ⭐⭐⭐ the exit code does not change ⇒ 0 · 1 · 2 as above.
+//
 // ⭐⭐⭐ THE VERDICT IS NOT THE TOOL'S BUSINESS
 //   The tool NEVER writes a verdict and NEVER writes a reviewer ⇒ ⭐
 //   ⭐⭐ the sheet is empty on purpose ⇒ ⭐⭐⭐ and a row without a
@@ -38,6 +49,7 @@
 //   node --experimental-strip-types tools/review-ledger.ts --ledger <file>
 //   node --experimental-strip-types tools/review-ledger.ts --json
 //   node --experimental-strip-types tools/review-ledger.ts --emit <file.md>
+//   node --experimental-strip-types tools/review-ledger.ts --check
 //   node --experimental-strip-types tools/review-ledger.ts --quiet
 //
 // ⛔ NO RUNTIME DEPENDENCY: only the built-ins of Node.
@@ -445,6 +457,8 @@ export interface Cli {
   readonly emit: string | null;
   readonly json: boolean;
   readonly quiet: boolean;
+  /** ⭐⭐⭐ the mode of the guard: the result is built and printed ⇒ and NOTHING is written. */
+  readonly check: boolean;
 }
 
 export function parseCli(argv: readonly string[]): Cli {
@@ -453,6 +467,7 @@ export function parseCli(argv: readonly string[]): Cli {
   let emit: string | null = null;
   let json = false;
   let quiet = false;
+  let check = false;
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i] ?? '';
     if (token === '--root') {
@@ -474,12 +489,16 @@ export function parseCli(argv: readonly string[]): Cli {
       json = true;
     } else if (token === '--quiet') {
       quiet = true;
+    } else if (token === '--check') {
+      // ⭐⭐⭐ THE MODE OF THE GUARD: the whole result is built in
+      //   memory and printed ⇒ and NOTHING is written to the disk.
+      check = true;
     }
   }
   if (ledger === null) {
     ledger = path.join(root, 'docs', 'wave6', 'review-ledger', 'REVIEW-LEDGER.json');
   }
-  return { root, ledger, emit, json, quiet };
+  return { root, ledger, emit, json, quiet, check };
 }
 
 /** ⭐ Read the sheet from the disk (null when it cannot be read). */
@@ -505,9 +524,19 @@ export function main(argv: readonly string[]): number {
   const findings = checkLedger(ledger, cli.root);
   const summary = summarize(ledger, findings);
 
-  if (cli.emit !== null) {
-    fs.mkdirSync(path.dirname(cli.emit), { recursive: true });
-    fs.writeFileSync(cli.emit, renderSignatureSheet(ledger, findings), 'utf8');
+  // ---------------------------------------------------------------
+  // ⭐⭐⭐ W10-2 — THE GATE OF THE WRITES: the sheet is built in memory
+  // ⭐⭐⭐ ⇒ and it is written to the disk ONLY when the run is not a
+  // ⭐⭐⭐ check
+  // ⭐⭐⭐ ⇒ so the check mode leaves no trace at all
+  // ⭐⭐⭐ ⇒ and the default behaviour is the one of today.
+  // ---------------------------------------------------------------
+  const target = cli.emit;
+  const dir = target === null ? null : path.dirname(target);
+  const sheet = target === null ? null : renderSignatureSheet(ledger, findings);
+  if (target !== null && dir !== null && sheet !== null && !cli.check) {
+    fs.mkdirSync((dir), { recursive: true });
+    fs.writeFileSync((target), sheet, 'utf8');
   }
 
   if (cli.json) {
@@ -542,6 +571,12 @@ export function main(argv: readonly string[]): number {
       process.stdout.write('REVIEW LEDGER OK — every evidence is on the disk\n');
     } else {
       process.stdout.write(`REVIEW LEDGER DEFECTS — ${summary.fatal}\n`);
+    }
+    // ⭐⭐⭐ W10-2: the check mode says plainly that it wrote nothing.
+    if (cli.check) {
+      process.stdout.write('REVIEW LEDGER CHECK — nothing was written\n');
+      process.stdout.write(`  the sheet that would be written: ${target ?? '(none)'}\n`);
+      process.stdout.write(`  the lines of the sheet: ${sheet === null ? 0 : sheet.split('\n').length}\n`);
     }
   }
 

@@ -68,6 +68,8 @@ export interface GuardRow {
   readonly databaseEvidence: string;
   /** Does the tool write inside the repository? */
   readonly writesRepo: WriteRisk;
+  /** Does the tool have a mode that reads and writes nothing? */
+  readonly readOnlyMode: 'check' | 'apply' | '';
   /** Does the tool need a positional argument to work? */
   readonly requiresArgs: boolean;
   /** Does the tool open a connection to the network? */
@@ -149,16 +151,34 @@ const LIVE_PATTERNS: readonly { readonly re: RegExp; readonly label: string }[] 
   { re: /new\s+Client\s*\(/, label: 'pg.Client' },
   { re: /await\s+import\(\s*['"]pg['"]\s*\)/, label: "import('pg')" },
   { re: /from\s+['"]pg['"]/, label: "import 'pg'" },
-  { re: /\bpg_dump\b/, label: 'pg_dump' },
-  { re: /\bpg_restore\b/, label: 'pg_restore' },
-  { re: /\binitdb\b/, label: 'initdb' },
-  { re: /\bpg_ctl\b/, label: 'pg_ctl' },
-  { re: /\bpsql\b/, label: 'psql' },
   { re: /\bnet\.connect\s*\(/, label: 'net.connect' },
   { re: /\bcreateConnection\s*\(/, label: 'net.createConnection' },
   { re: /from\s+['"][^'"]*server\/db\/(?:pool|setup|unit-of-work)\.ts['"]/, label: 'server/db' },
   { re: /from\s+['"][^'"]*server\/api\/server\.ts['"]/, label: 'server/api/server.ts' },
   { re: /from\s+['"][^'"]*tests\/server\/harness\.ts['"]/, label: 'tests/server/harness.ts' },
+  { re: /from\s+['"][^'"]*(?:playwright|puppeteer)['"]/, label: 'a browser (the import)' },
+];
+
+/**
+* ⭐⭐⭐ The programs that a tool really RUNS.
+* ⭐⭐⭐ WHY: a program that appears in a TEXT or in a DATA structure is
+* a MENTION ⇒ ⇒ ⇒ and not a call ⇒ ⇒ ⇒ and a mention must not make the
+* tool look like it needs a database or the network ⇒ ⇒ ⇒ and the proof
+* is the place where the command is handed to a runner.
+*/
+const RUNNER_CALL =
+  /(?:spawnSync|execSync|execFileSync|spawn|execFile|os\.system|subprocess\.(?:run|Popen|call|check_output))\s*\(([^;]{0,800}?)\)/g;
+
+/**
+* ⭐⭐ The commands that open a live database — ⭐⭐ and they count only
+* ⭐⭐ when a runner receives them.
+*/
+const LIVE_COMMANDS: readonly { readonly re: RegExp; readonly label: string }[] = [
+  { re: /\bpg_dump\b/, label: 'pg_dump' },
+  { re: /\bpg_restore\b/, label: 'pg_restore' },
+  { re: /\binitdb\b/, label: 'initdb' },
+  { re: /\bpg_ctl\b/, label: 'pg_ctl' },
+  { re: /\bpsql\b/, label: 'psql' },
   { re: /\b(?:playwright|puppeteer|chromium)\b/, label: 'a browser' },
 ];
 
@@ -167,8 +187,13 @@ const NETWORK_PATTERNS: readonly RegExp[] = [
   /urllib\.request|urllib\.urlopen/,
   /\bimport\s+requests\b|\brequests\.(get|post)\b/,
   /\bhttp\.client\b|\bhttpx\b|\baxios\b/,
-  /\bgit\s+ls-remote\b|\bgit\s+fetch\b|\bgit\s+pull\b|\bgit\s+clone\b|\bgit\s+push\b/,
-  /\bcurl\b|\bwget\b/,
+];
+
+/** ⭐⭐ The commands that open the network — ⭐⭐ and they count only when a runner receives them. */
+const NETWORK_COMMANDS: readonly { readonly re: RegExp; readonly label: string }[] = [
+  { re: /\bgit\s+(?:ls-remote|fetch|pull|clone|push)\b/, label: 'git' },
+  { re: /\bcurl\b/, label: 'curl' },
+  { re: /\bwget\b/, label: 'wget' },
 ];
 
 /** ⭐ The code that writes a file. */
@@ -393,10 +418,28 @@ function detectWrites(code: string): { risk: WriteRisk; evidence: string } {
   return { risk: 'always', evidence: `a write that is not behind a flag: ${ungated[0] ?? ''}` };
 }
 
+/**
+* ⭐⭐⭐ The commands that a runner really receives.
+* ⭐⭐⭐ WHY: a command inside a text or inside a data structure is a
+* MENTION ⇒ ⇒ ⇒ and a mention is not a call ⇒ ⇒ ⇒ and the runner is the
+* only place where a command becomes an action.
+*/
+export function commandsInRunnerCalls(code: string): string {
+  const found: string[] = [];
+  for (const match of code.matchAll(RUNNER_CALL)) {
+    found.push(match[1] ?? '');
+  }
+  return found.join('\n');
+}
+
 /** ⭐ The proof that the tool opens a connection to a live database. */
 export function detectLiveAccess(code: string): { live: boolean; evidence: string } {
   for (const { re, label } of LIVE_PATTERNS) {
     if (re.test(code)) return { live: true, evidence: label };
+  }
+  const runs = commandsInRunnerCalls(code);
+  for (const { re, label } of LIVE_COMMANDS) {
+    if (re.test(runs)) return { live: true, evidence: label };
   }
   const callsTheService = /(?:fetch|fetchImpl|http\.request|https\.request|LocalApiClient)\s*\(/.test(code);
   const localUrl = /https?:\/\/(?:127\.0\.0\.1|localhost)/.test(code);
@@ -408,6 +451,10 @@ export function detectLiveAccess(code: string): { live: boolean; evidence: strin
 export function detectNetworkAccess(code: string): boolean {
   for (const re of NETWORK_PATTERNS) {
     if (re.test(code)) return true;
+  }
+  const runs = commandsInRunnerCalls(code);
+  for (const { re } of NETWORK_COMMANDS) {
+    if (re.test(runs)) return true;
   }
   const remoteUrl = /https?:\/\/(?!127\.0\.0\.1|localhost)[A-Za-z0-9.-]+/.test(code);
   const remoteCall = /(?:fetch|fetchImpl|https?\.request|urllib\.request|urlopen)\s*\(/.test(code);
@@ -552,6 +599,14 @@ export function analyseTool(
     needsDatabase,
     databaseEvidence,
     writesRepo: writes.risk,
+    // ⭐⭐⭐ THE MODE THAT WRITES NOTHING: `--check` reads and writes
+    // ⭐⭐⭐ nothing ⇒ ⇒ ⇒ and `--apply` is the mode that writes ⇒ ⇒ ⇒
+    // ⭐⭐⭐ and the default is the one that reads only.
+    readOnlyMode: /--check\b/.test(code)
+      ? 'check'
+      : /--apply\b/.test(code)
+        ? 'apply'
+        : '',
     requiresArgs: requiresPositionalArgument(usage, code),
     needsNetwork,
     runsDynamicProgram,
@@ -617,7 +672,16 @@ export function skipReason(row: GuardRow): string {
   if (row.needsDatabase) return `needs a live database or service (${row.databaseEvidence})`;
   if (row.needsNetwork) return 'needs the network';
   if (row.runsDynamicProgram) return 'runs a program that it reads from a file';
-  if (row.writesRepo === 'always') return 'writes the repository';
+  if (row.writesRepo === 'always') {
+    // ⭐⭐⭐ THE REASON IS EXACT: the tool writes in its default mode ⇒
+    // ⭐⭐⭐ and when it has a mode that writes nothing ⇒ ⇒ ⇒ then the
+    // ⭐⭐⭐ reason says it ⇒ ⇒ ⇒ and the reader is not misled.
+    return row.readOnlyMode === 'check'
+      ? 'writes the repository (the mode with `--check` writes nothing)'
+      : row.readOnlyMode === 'apply'
+        ? 'writes the repository (the mode without `--apply` writes nothing)'
+        : 'writes the repository';
+  }
   if (row.requiresArgs) return 'needs a positional argument';
   return '';
 }
@@ -631,7 +695,14 @@ export function skipLabel(row: GuardRow): string {
   if (row.needsDatabase) return `يحتاج قاعدة بيانات حيّة أو خدمة (${row.databaseEvidence})`;
   if (row.needsNetwork) return 'يحتاج الشبكة';
   if (row.runsDynamicProgram) return 'يشغّل برنامجاً يقرأه من ملف';
-  if (row.writesRepo === 'always') return 'يكتب في المستودع';
+  if (row.writesRepo === 'always') {
+    // ⭐⭐⭐ THE LABEL IS EXACT — the same truth as the reason above.
+    return row.readOnlyMode === 'check'
+      ? 'يكتب في المستودع (وضع `--check` لا يكتب)'
+      : row.readOnlyMode === 'apply'
+        ? 'يكتب في المستودع (الوضع بلا `--apply` لا يكتب)'
+        : 'يكتب في المستودع';
+  }
   if (row.requiresArgs) return 'يحتاج وسيطاً';
   return '';
 }

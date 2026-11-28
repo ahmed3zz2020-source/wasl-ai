@@ -199,7 +199,7 @@ jobs:
         run: node --experimental-strip-types tools/response-exposure-guard.ts --root .
 
       - name: ⭐ the ledger of the review
-        run: node --experimental-strip-types tools/review-ledger.ts --root .
+        run: node --experimental-strip-types tools/review-ledger.ts --root . --check
 
       - name: ⭐ the i18n of the scripts
         run: node --experimental-strip-types tools/i18n-js-guard.ts --repo .
@@ -227,6 +227,31 @@ jobs:
 
       - name: ⭐ the signature of the review
         run: node --experimental-strip-types tools/review-signature.ts --root .
+
+      # ⭐⭐⭐ THE GUARDS OF WAVE 10 — the new rows of the ledger ⇒ and the
+      #   rules that the wave ten made exact ⇒ ⇒ ⇒ the reason of every
+      #   skip is proved instead of guessed ⇒ ⇒ ⇒ and the guards below
+      #   read the tree and write nothing.
+      - name: ⭐ the reasons of the skips in the ledger
+        run: node --experimental-strip-types tools/ledger-skip-reason-check.ts --root .
+
+      - name: ⭐ the shape of the table of the on-call
+        run: node --experimental-strip-types tools/oncall-table-shape-check.ts --root .
+
+      - name: ⭐ the policy of the vault of the secrets
+        run: node --experimental-strip-types tools/secret-vault-policy-check.ts --root .
+
+      - name: ⭐ the plan of the monitor
+        run: node --experimental-strip-types tools/wasl-monitor-config-check.ts --root .
+
+      - name: ⭐ the contract of the Arabic normalisation
+        run: node --experimental-strip-types tools/knowledge-arabic-check.ts --root .
+
+      - name: ⭐ the ceilings of the rate limit
+        run: node --experimental-strip-types tools/rate-limit-check.ts --root .
+
+      - name: ⭐ the injection of the formula in the export
+        run: node --experimental-strip-types tools/csv-injection-check.ts --root .
 
       - name: ⭐ the ceiling of the project
         run: python3 tools/project-ceiling.py
@@ -283,7 +308,7 @@ jobs:
       #   here with the flag that keeps it from writing anything ⇒
       #   and the test fails when a writer runs without its declaration.
       # GATED tools/completion_board.py :: --check :: it writes the board, and --check writes nothing
-      # GATED tools/review-ledger.ts :: --root . :: it reads the tree with the root, and it writes nothing
+      # GATED tools/review-ledger.ts :: --check :: it reads the tree with the root, and --check writes nothing
       # GATED tools/error-language-audit.ts :: --repo . :: it reads the tree with the repo, and it writes nothing
       # GATED tools/build-open-items.py :: WASL_OPEN_ITEMS_OUT :: it writes outside the tree that git watches
       # GATED tools/build-owner-decision-pack.py :: WASL_OWNER_PACK_OUT :: it writes outside the tree that git watches

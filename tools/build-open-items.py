@@ -15,6 +15,14 @@ W4-4 — باني بيانات البنود غير المنجزة (العدد م
    ④ it writes `open-items.json` — and NOTHING else in the
       repository ⇒ the repository is never touched.
 
+⭐ W10-2 — the check mode (the guard that writes nothing):
+  ⭐ the flag `--check` builds the WHOLE result in memory and PRINTS it
+    ⇒ and it writes NO file at all
+    ⇒ so the guard runs on every push and leaves no trace on the disk;
+  ⭐ the default behaviour is the one of today (the two files are
+    written) ⇒ so the user is not affected;
+  ⭐ the exit code does not change ⇒ 0 on success and 1 on a refusal.
+
 ⭐ W6-1 — the guard against the drift (the pinned deviation):
    ⭐ the analysis must cover EXACTLY the open set of the board;
    ⭐ a deviation (an item of the board that the analysis does not
@@ -583,13 +591,17 @@ STATE_SIGNED = "موقّع"
 STATE_PENDING = "بانتظار التوقيع"
 
 USAGE = """usage:
-  build-open-items.py [--decisions <file>] [--contract <file>]
+  build-open-items.py [--decisions <file>] [--contract <file>] [--check]
 
   --decisions  the file of the keys of the owner (the default: the
                variable WASL_OWNER_DECISION_KEYS · no path at all ⇒
                every key is not decided)
   --contract   the contract of the keys of the owner (the default:
-               server/config/owner-decisions.ts)"""
+               server/config/owner-decisions.ts)
+  --check      the mode of the guard: the whole result is BUILT in
+               memory and PRINTED
+               ⇒ and NOTHING is written
+               ⇒ so the guard leaves no trace on the disk"""
 
 
 class OwnerDecisionError(Exception):
@@ -981,11 +993,13 @@ def load_owner_decisions(decisions_path: str, contract_path: Path) -> dict:
     }
 
 
-def parse_arguments(argv: list[str]) -> tuple[str, Path]:
-    """⭐⭐⭐ THE ARGUMENTS of the run: the file of the keys and the
-    ⭐⭐⭐ contract ⇒ the argument wins over the variable."""
+def parse_arguments(argv: list[str]) -> tuple[str, Path, bool]:
+    """⭐⭐⭐ THE ARGUMENTS of the run: the file of the keys, the
+    ⭐⭐⭐ contract and the mode of the guard ⇒ the argument wins over
+    ⭐⭐⭐ the variable."""
     decisions = DECISIONS_FILE
     contract = CONTRACT
+    check_only = False
     index = 0
     while index < len(argv):
         argument = argv[index]
@@ -999,13 +1013,17 @@ def parse_arguments(argv: list[str]) -> tuple[str, Path]:
             if index >= len(argv):
                 raise SystemExit("the argument `--contract` needs a path")
             contract = Path(argv[index])
+        elif argument == "--check":
+            # ⭐⭐⭐ THE MODE OF THE GUARD: the whole result is built in
+            #   memory and printed ⇒ and NOTHING is written to the disk.
+            check_only = True
         elif argument in ("--help", "-h"):
             print(USAGE)
             raise SystemExit(0)
         else:
             raise SystemExit(f"the argument `{argument}` is not known")
         index += 1
-    return decisions, contract
+    return decisions, contract, check_only
 
 
 def load_board() -> dict:
@@ -1013,7 +1031,7 @@ def load_board() -> dict:
 
 
 def main() -> None:
-    decisions_path, contract_path = parse_arguments(sys.argv[1:])
+    decisions_path, contract_path, check_only = parse_arguments(sys.argv[1:])
     board = load_board()
     items = board["items"]
     open_items = [item for item in items if item.get("done") is not True]
@@ -1222,9 +1240,14 @@ def main() -> None:
         "totals": totals,
     }
 
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    # ---------------------------------------------------------------
+    # ⭐⭐⭐ W10-2: the two artefacts are BUILT in memory first ⇒ and
+    # ⭐⭐⭐ they are written to the disk only when the run is not a
+    # ⭐⭐⭐ check ⇒ so the check mode leaves no trace at all.
+    # ---------------------------------------------------------------
     out = OUT_DIR / "open-items.json"
-    out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    table_out = OUT_DIR / "items-table.md"
+    payload_json = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
 
     # ---------------------------------------------------------------
     # ⭐ the table fragment — the same cells, one idea per line.
@@ -1262,9 +1285,18 @@ def main() -> None:
                 state=record["owner_signature"]["state"],
             )
         )
-    (OUT_DIR / "items-table.md").write_text(
-        "\n".join(table_lines) + "\n", encoding="utf-8"
-    )
+    table_text = "\n".join(table_lines) + "\n"
+
+    # ---------------------------------------------------------------
+    # ⭐⭐⭐ W10-2 — THE GATE OF THE WRITES: the two files are written
+    # ⭐⭐⭐ ONLY when the run is not a check ⇒ so the check mode runs
+    # ⭐⭐⭐ on every push and writes nothing ⇒ and the default
+    # ⭐⭐⭐ behaviour is the one of today.
+    # ---------------------------------------------------------------
+    if (not check_only and payload_json and table_text):
+        OUT_DIR.mkdir(parents=True, exist_ok=True)
+        out.write_text((payload_json), encoding="utf-8")
+        table_out.write_text((table_text), encoding="utf-8")
 
     # ---------------------------------------------------------------
     # ⭐ the printed totals — the numbers the README quotes.
@@ -1300,7 +1332,14 @@ def main() -> None:
         print(f"  the signed by: {owner['signed_by']}")
         print(f"  the signed at: {owner['signed_at']}")
         print(f"  the digest: {owner['digest']}")
-    print(f"=== written: {out}")
+    if check_only:
+        print("=== the check mode ⇒ nothing was written ===")
+        print(f"  the file that would be written: {out}")
+        print(f"  the bytes of the payload: {len(payload_json.encode('utf-8'))}")
+        print(f"  the lines of the table: {len(table_lines)}")
+    else:
+        print(f"=== written: {out}")
+        print(f"=== written: {table_out}")
 
 
 if __name__ == "__main__":
