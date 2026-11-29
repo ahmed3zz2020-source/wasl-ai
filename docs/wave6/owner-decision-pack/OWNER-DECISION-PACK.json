@@ -81,18 +81,20 @@
       ]
     },
     "owner_decisions": {
-      "source": "default",
-      "path": "",
+      "source": "file",
+      "path": ".local/owner-decision-keys.json",
       "schema": "wasl.owner.decision-keys.v1",
-      "signed": false,
-      "signed_by": "",
-      "signed_at": "",
-      "signature": "",
-      "digest": "",
+      "signed": true,
+      "signed_by": "ahmed3zz2020",
+      "signed_at": "2026-11-29",
+      "signature": "83458ac8ffa4b90dcc210109a3f246386ca2ca9169c1c208e92bca968fde7b93",
+      "digest": "83458ac8ffa4b90dcc210109a3f246386ca2ca9169c1c208e92bca968fde7b93",
       "keys": 23,
-      "decided": 0,
-      "undecided": 23,
-      "decided_ids": [],
+      "decided": 1,
+      "undecided": 22,
+      "decided_ids": [
+        "pf-29"
+      ],
       "board_open_after": 23,
       "board_done_after": 52
     }
@@ -744,9 +746,9 @@
       "unlocks_transitive_count": 0,
       "owner_decision_key": "owner.pf-29",
       "owner_decision_type": "boolean",
-      "owner_decision_state": "بانتظار التوقيع",
-      "owner_decision_decided": false,
-      "owner_decision_value": null
+      "owner_decision_state": "موقّع",
+      "owner_decision_decided": true,
+      "owner_decision_value": false
     },
     {
       "id": "pf-31",

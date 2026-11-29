@@ -1,0 +1,123 @@
+{
+  "schema": "wasl.owner.decision-keys.v1",
+  "signed_by": "ahmed3zz2020",
+  "signed_at": "2026-11-29",
+  "signature": "83458ac8ffa4b90dcc210109a3f246386ca2ca9169c1c208e92bca968fde7b93",
+  "keys": [
+    {
+      "id": "pf-08",
+      "type": "enum",
+      "value": null
+    },
+    {
+      "id": "pf-09",
+      "type": "enum",
+      "value": null
+    },
+    {
+      "id": "pf-10",
+      "type": "text",
+      "value": null
+    },
+    {
+      "id": "pf-11",
+      "type": "duration",
+      "value": null
+    },
+    {
+      "id": "pf-12",
+      "type": "text",
+      "value": null
+    },
+    {
+      "id": "pf-13",
+      "type": "text",
+      "value": null
+    },
+    {
+      "id": "pf-14",
+      "type": "boolean",
+      "value": null
+    },
+    {
+      "id": "pf-15",
+      "type": "string",
+      "value": null
+    },
+    {
+      "id": "pf-16",
+      "type": "boolean",
+      "value": null
+    },
+    {
+      "id": "pf-17",
+      "type": "enum",
+      "value": null
+    },
+    {
+      "id": "pf-18",
+      "type": "string",
+      "value": null
+    },
+    {
+      "id": "pf-19",
+      "type": "enum",
+      "value": null
+    },
+    {
+      "id": "pf-20",
+      "type": "duration",
+      "value": null
+    },
+    {
+      "id": "pf-22",
+      "type": "enum",
+      "value": null
+    },
+    {
+      "id": "pf-23",
+      "type": "boolean",
+      "value": null
+    },
+    {
+      "id": "pf-24",
+      "type": "text",
+      "value": null
+    },
+    {
+      "id": "pf-25",
+      "type": "text",
+      "value": null
+    },
+    {
+      "id": "pf-27",
+      "type": "boolean",
+      "value": null
+    },
+    {
+      "id": "pf-28",
+      "type": "locale",
+      "value": null
+    },
+    {
+      "id": "pf-29",
+      "type": "boolean",
+      "value": false
+    },
+    {
+      "id": "pf-31",
+      "type": "text",
+      "value": null
+    },
+    {
+      "id": "pf-34",
+      "type": "boolean",
+      "value": null
+    },
+    {
+      "id": "pf-35",
+      "type": "boolean",
+      "value": null
+    }
+  ]
+}
