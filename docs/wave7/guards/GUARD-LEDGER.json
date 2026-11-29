@@ -8,11 +8,11 @@
     "documented"
   ],
   "counts": {
-    "rows": 92,
-    "guards": 62,
+    "rows": 93,
+    "guards": 63,
     "tools": 30,
     "needsDatabase": 13,
-    "runnable": 51,
+    "runnable": 52,
     "skipped": 41
   },
   "guards": [
@@ -528,6 +528,32 @@
       "autoRun": "skipped",
       "skipReason": "runs a program that it reads from a file",
       "skipLabel": "يشغّل برنامجاً يقرأه من ملف"
+    },
+    {
+      "id": "hosting-shortlist-check",
+      "name": "hosting-shortlist-check.ts",
+      "path": "tools/hosting-shortlist-check.ts",
+      "kind": "guard",
+      "packageScripts": [],
+      "protects": "WASL AI — WAVE 11 (w11-3) — the guard of the shortlist of the hosting",
+      "blocks": "at least one defect in the document",
+      "needsDatabase": false,
+      "databaseEvidence": "a static read of the files",
+      "writesRepo": "never",
+      "readOnlyMode": "",
+      "requiresArgs": false,
+      "needsNetwork": false,
+      "runsDynamicProgram": false,
+      "produces": "نص و`--json` · رمز الخروج",
+      "runCommand": "node --experimental-strip-types tools/hosting-shortlist-check.ts --root <repo>",
+      "discovery": [
+        "documented",
+        "name-signature"
+      ],
+      "exitContract": true,
+      "autoRun": "yes",
+      "skipReason": "",
+      "skipLabel": ""
     },
     {
       "id": "i18n-audit",

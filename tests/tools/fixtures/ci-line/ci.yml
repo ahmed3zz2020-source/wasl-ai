@@ -280,6 +280,9 @@ jobs:
       - name: ⭐ the pack of the CI line
         run: node --experimental-strip-types tools/ci-enablement-pack-check.ts --root .
 
+      - name: ⭐ the shortlist of the hosting
+        run: node --experimental-strip-types tools/hosting-shortlist-check.ts --root .
+
       - name: ⭐ the ceiling of the project
         run: python3 tools/project-ceiling.py
 
