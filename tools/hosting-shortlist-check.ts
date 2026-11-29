@@ -38,6 +38,9 @@ const EXPECTED_PROVIDERS = 6;
 /** ⭐⭐⭐ The number of the constraints of the matrix. */
 const EXPECTED_CONSTRAINTS = 13;
 
+/** ⭐⭐⭐ The number of the questions of one letter. */
+const EXPECTED_QUESTIONS = 13;
+
 /** ⭐⭐⭐ The cell of the owner — it must stay empty. */
 const OWNER_CELL = '____';
 
@@ -83,7 +86,15 @@ function providerRows(text: string): string[] {
   return rowsOfTable(text, 'قرار المالك', 'المزوّد');
 }
 
-/** ⭐⭐⭐ The numbered rows of the matrix of the constraints. */
+/** ⭐⭐⭐ The letters of the questions — the file that the decision to ask produced. */
+const LETTERS_RELATIVE = ['docs', 'hosting-pilot-package', 'provider-question-letters.md'];
+
+/** ⭐⭐⭐ The rows of the table of the blanks of the owner. */
+function blankRows(text: string): string[] {
+  return rowsOfTable(text, 'الخانة', 'القيمة');
+}
+
+/** ⭐⭐⭐ The rows of the matrix of the constraints. */
 function constraintRows(text: string): string[] {
   const rows = rowsOfTable(text, 'القيد', 'AWS');
   const numbers: number[] = [];
@@ -107,7 +118,7 @@ function hasLink(line: string): boolean {
 }
 
 /** ⭐⭐⭐ The judgement of the document. */
-export function judge(text: string): Report {
+export function judge(text: string, docPath: string = ''): Report {
   const defects: Defect[] = [];
   const rows = providerRows(text);
   if (rows.length !== EXPECTED_PROVIDERS) {
@@ -173,6 +184,44 @@ export function judge(text: string): Report {
       detail: `the matrix carries ${constraints.length} constraints and the source carries ${EXPECTED_CONSTRAINTS}`,
     });
   }
+  // ⭐⭐⭐ THE LETTERS: the blanks of the owner stay empty ⇒ and every
+  //   letter carries the thirteen questions.
+  const lettersPath = path.resolve(path.dirname(docPath), path.basename(LETTERS_RELATIVE[2] as string));
+  const letters = fs.existsSync(lettersPath)
+    ? fs.readFileSync(lettersPath, 'utf8')
+    : '';
+  if (letters === '') {
+    defects.push({
+      code: 'letters_absent',
+      subject: path.basename(lettersPath),
+      detail: 'the letters of the questions to the providers are not in the tree',
+    });
+  } else {
+    for (const row of blankRows(letters)) {
+      const cells = row.split('|').slice(1).map((cell) => cell.trim());
+      const name = cells[1] ?? 'a blank';
+      const value = cells[2] ?? '';
+      // ⭐⭐⭐ the blank is empty when what is left of it is only the
+      //   underscores and the slashes of a date ⇒ so a date blank is
+      //   empty too ⇒ and a filled value is not.
+      if (value.replace(/[\s_/]/g, '') !== '') {
+        defects.push({
+          code: 'owner_cell_filled',
+          subject: name,
+          detail: 'a blank of the owner is filled — the signature belongs to the owner',
+        });
+      }
+    }
+    const questions = letters.match(/^\d+\) /gm) ?? [];
+    if (questions.length !== EXPECTED_QUESTIONS * 2) {
+      defects.push({
+        code: 'questions_missing',
+        subject: 'the letters',
+        detail: `the two letters carry ${questions.length} numbered questions and they must carry ${EXPECTED_QUESTIONS * 2}`,
+      });
+    }
+  }
+
   return {
     ok: defects.length === 0,
     providers: rows.length,
@@ -229,7 +278,7 @@ export function main(argv: readonly string[]): number {
     process.stderr.write(`⛔ the shortlist ${parsed.doc} could not be read\n`);
     return 2;
   }
-  const report = judge(fs.readFileSync(parsed.doc, 'utf8'));
+  const report = judge(fs.readFileSync(parsed.doc, 'utf8'), parsed.doc);
   if (parsed.asJson) {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
     return report.ok ? 0 : 1;

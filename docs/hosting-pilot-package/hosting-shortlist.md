@@ -44,7 +44,7 @@
 
 - ⭐ الإصدار: ⭐ `RDS for PostgreSQL` يدعم `13` و`14` و`15` و`16` و`17` — [الأسئلة الشائعة](https://aws.amazon.com/rds/postgresql/faqs/) · ٢٠٢٦-١١-٢٩ — ⭐ وتقويم الإصدارات يضع `15` حتى نوفمبر ٢٠٢٧ — [تقويم الإصدارات](https://docs.aws.amazon.com/AmazonRDS/latest/PostgreSQLReleaseNotes/postgresql-release-calendar.html) · ٢٠٢٦-١١-٢٩.
 - ⭐ الدور متجاوز العزل: ⭐ `postgres` مُعرَّف بـ`NOSUPERUSER` — [صفحة `rds_superuser`](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Appendix.PostgreSQL.CommonDBATasks.Roles.rds_superuser.html) · ٢٠٢٦-١١-٢٩ — ⭐ وقائمة الأدوار تُظهر `Bypass RLS` على `rdsadmin` وحده — [صفحة الأدوار](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Appendix.PostgreSQL.CommonDBATasks.Roles.View.html) · ٢٠٢٦-١١-٢٩.
-- ⭐лок_roles بالاسم: ⭐ `rds_superuser` يسمح بإنشاء الأدوار ومنح الصلاحيات — [الصفحة نفسها](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Appendix.PostgreSQL.CommonDBATasks.Roles.rds_superuser.html) · ٢٠٢٦-١١-٢٩.
+- ⭐الأدوار بالاسم: ⭐ `rds_superuser` يسمح بإنشاء الأدوار ومنح الصلاحيات — [الصفحة نفسها](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Appendix.PostgreSQL.CommonDBATasks.Roles.rds_superuser.html) · ٢٠٢٦-١١-٢٩.
 - ⭐ السعر: ⭐ ‏$14 شهرياً لحساب `db.t4g.micro` في `eu-central-1` — [المرآة](https://www.bytebase.com/dbcost/rds/instance/db.t4g.micro/) · ٢٠٢٦-١١-١٦ — ⭐ والسعر الرسمي بالساعة ‏$0.019 — [جدول المنطقة](https://instances.usage.ai/aws/rds/region/eu-central-1) · ٢٠٢٦-١١-٢٧.
 
 ### ⭐ ٢-ب. Google Cloud

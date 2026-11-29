@@ -89,7 +89,7 @@ test('w11-3 — the guard of the shortlist of the hosting (the two directions)',
   const before = crypto.createHash('sha256').update(deliveredText()).digest('hex');
 
   await t.test('the document of the tree passes with no defect', () => {
-    const report = judge(deliveredText());
+    const report = judge(deliveredText(), DOCUMENT);
     assert.equal(report.ok, true, `⭐⭐⭐ the document of the tree has a defect: ${JSON.stringify(report.defects)}`);
     assert.equal(report.providers, 6, '⭐⭐⭐ the table carries six providers');
     assert.ok(report.prices > 0, '⭐⭐⭐ the table carries no price at all');
@@ -100,7 +100,7 @@ test('w11-3 — the guard of the shortlist of the hosting (the two directions)',
     const text = deliveredText().replace(firstProviderRow(deliveredText()), (row) =>
       row.replace(/https?:\/\/[^\s)·]+/g, 'الرابط'),
     );
-    const report = judge(text);
+    const report = judge(text, DOCUMENT);
     assert.equal(report.ok, false, '⭐⭐⭐ the guard accepted a provider without a source');
     assert.ok(
       report.defects.some((defect) => defect.code === 'price_without_source'),
@@ -112,7 +112,7 @@ test('w11-3 — the guard of the shortlist of the hosting (the two directions)',
     const text = deliveredText().replace(firstProviderRow(deliveredText()), (row) =>
       row.replace(/(?:٢٠٢٦|[0-9]{4})-[٠-٩0-9]{1,2}-[٠-٩0-9]{1,2}/g, ''),
     );
-    const report = judge(text);
+    const report = judge(text, DOCUMENT);
     assert.equal(report.ok, false, '⭐⭐⭐ the guard accepted a price without a date');
     assert.ok(
       report.defects.some((defect) => defect.code === 'price_without_date'),
@@ -122,7 +122,7 @@ test('w11-3 — the guard of the shortlist of the hosting (the two directions)',
 
   await t.test('a cell of the owner that was filled is reported', () => {
     const text = deliveredText().replace(/`____`/g, '`☑ موافق`');
-    const report = judge(text);
+    const report = judge(text, DOCUMENT);
     assert.equal(report.ok, false, '⭐⭐⭐ the guard accepted a filled cell of the owner');
     assert.ok(
       report.defects.some((defect) => defect.code === 'owner_cell_filled'),
@@ -132,7 +132,7 @@ test('w11-3 — the guard of the shortlist of the hosting (the two directions)',
 
   await t.test('a price without a link is reported', () => {
     const text = deliveredText().replace(/\[([^\]]+)\]\(https?:\/\/[^)]+\)/g, '$1');
-    const report = judge(text);
+    const report = judge(text, DOCUMENT);
     assert.equal(report.ok, false, '⭐⭐⭐ the guard accepted a price without a link');
     assert.ok(
       report.defects.some((defect) => defect.code === 'price_without_source'),
@@ -141,7 +141,7 @@ test('w11-3 — the guard of the shortlist of the hosting (the two directions)',
   });
 
   await t.test('a recommendation written in the document is reported', () => {
-    const report = judge(`${deliveredText()}\n\nوهو **الأفضل** للتجربة.\n`);
+    const report = judge(`${deliveredText()}\n\nوهو **الأفضل** للتجربة.\n`, DOCUMENT);
     assert.equal(report.ok, false, '⭐⭐⭐ the guard accepted a recommendation');
     assert.ok(
       report.defects.some((defect) => defect.code === 'recommendation_written'),
@@ -152,12 +152,55 @@ test('w11-3 — the guard of the shortlist of the hosting (the two directions)',
   await t.test('a provider that was dropped is reported', () => {
     const rows = providerRowsOf(deliveredText());
     const text = deliveredText().replace(rows[0] as string, '');
-    const report = judge(text);
+    const report = judge(text, DOCUMENT);
     assert.equal(report.ok, false, '⭐⭐⭐ the guard accepted a table with a provider missing');
     assert.ok(
       report.defects.some((defect) => defect.code === 'providers_count'),
       '⭐⭐⭐ the defect of the missing provider was not reported',
     );
+  });
+
+  await t.test('the letters of the questions are in the tree', () => {
+    assert.ok(
+      fs.existsSync(path.join(path.dirname(DOCUMENT), 'provider-question-letters.md')),
+      '⭐⭐⭐ the letters of the questions to the providers are not in the tree',
+    );
+  });
+
+  await t.test('a filled blank of the letters is reported', () => {
+    const lettersPath = path.join(path.dirname(DOCUMENT), 'provider-question-letters.md');
+    const letters = fs.readFileSync(lettersPath, 'utf8');
+    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'wasl-letters-'));
+    try {
+      const copy = path.join(scratch, 'provider-question-letters.md');
+      fs.writeFileSync(copy, letters.replace('____ |', '☑ اتفق |'), 'utf8');
+      const report = judge(deliveredText(), path.join(scratch, 'hosting-shortlist.md'));
+      assert.equal(report.ok, false, '⭐⭐⭐ the guard accepted a filled blank of the owner');
+      assert.ok(
+        report.defects.some((defect) => defect.code === 'owner_cell_filled'),
+        '⭐⭐⭐ the defect of the filled blank was not reported',
+      );
+    } finally {
+      fs.rmSync(scratch, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('a letter that lost a question is reported', () => {
+    const lettersPath = path.join(path.dirname(DOCUMENT), 'provider-question-letters.md');
+    const letters = fs.readFileSync(lettersPath, 'utf8');
+    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'wasl-letters-'));
+    try {
+      const copy = path.join(scratch, 'provider-question-letters.md');
+      fs.writeFileSync(copy, letters.replace(/^13\) /gm, '13. '), 'utf8');
+      const report = judge(deliveredText(), path.join(scratch, 'hosting-shortlist.md'));
+      assert.equal(report.ok, false, '⭐⭐⭐ the guard accepted a letter with a question missing');
+      assert.ok(
+        report.defects.some((defect) => defect.code === 'questions_missing'),
+        '⭐⭐⭐ the defect of the missing question was not reported',
+      );
+    } finally {
+      fs.rmSync(scratch, { recursive: true, force: true });
+    }
   });
 
   await t.test('the exit code of the tool is the contract', () => {
