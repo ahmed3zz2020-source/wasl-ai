@@ -87,12 +87,13 @@
       "signed": true,
       "signed_by": "ahmed3zz2020",
       "signed_at": "2026-11-29",
-      "signature": "651d61448743d63f68a064d284cbdc6911bd437b05503073e6ce98917273c1d1",
-      "digest": "651d61448743d63f68a064d284cbdc6911bd437b05503073e6ce98917273c1d1",
+      "signature": "25afd43a3c46d8ba2e9eba76afad74ca5fca5ded45ca0b56b276885b8ebdcf16",
+      "digest": "25afd43a3c46d8ba2e9eba76afad74ca5fca5ded45ca0b56b276885b8ebdcf16",
       "keys": 23,
-      "decided": 2,
-      "undecided": 21,
+      "decided": 3,
+      "undecided": 20,
       "decided_ids": [
+        "pf-13",
         "pf-14",
         "pf-29"
       ],
@@ -294,9 +295,9 @@
       "unlocks_transitive_count": 0,
       "owner_decision_key": "owner.pf-13",
       "owner_decision_type": "text",
-      "owner_decision_state": "بانتظار التوقيع",
-      "owner_decision_decided": false,
-      "owner_decision_value": null
+      "owner_decision_state": "موقّع",
+      "owner_decision_decided": true,
+      "owner_decision_value": "محادثة داخل المنتج (الواجهة) — وقناة واتساب قرار منفصل لاحق"
     },
     {
       "id": "pf-14",

@@ -2,7 +2,7 @@
   "schema": "wasl.owner.decision-keys.v1",
   "signed_by": "ahmed3zz2020",
   "signed_at": "2026-11-29",
-  "signature": "651d61448743d63f68a064d284cbdc6911bd437b05503073e6ce98917273c1d1",
+  "signature": "25afd43a3c46d8ba2e9eba76afad74ca5fca5ded45ca0b56b276885b8ebdcf16",
   "keys": [
     {
       "id": "pf-08",
@@ -32,7 +32,7 @@
     {
       "id": "pf-13",
       "type": "text",
-      "value": null
+      "value": "محادثة داخل المنتج (الواجهة) — وقناة واتساب قرار منفصل لاحق"
     },
     {
       "id": "pf-14",
