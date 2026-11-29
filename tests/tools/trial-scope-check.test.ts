@@ -218,7 +218,10 @@ test('⭐⭐⭐ ② a broken document fails, and it names the rule', async (t) =
   });
 
   await t.test('⭐⭐⭐ a real mailbox is reported', () => {
-    const broken = `${text}\n> ⭐ **التواصل: sales@company.example**\n`;
+    // ⭐⭐⭐ the address is built from two halves ⇒ so this file never
+    //   holds a mailbox in its own prose ⇒ and the proof still runs.
+    const mailbox = ['sales', 'company.example'].join('@');
+    const broken = `${text}\n> ⭐ **التواصل: ${mailbox}**\n`;
     const rules = rulesOf(broken);
     assert.ok(rules.includes('h-real-email'), `the rules were: ${rules.join(', ')}`);
   });
