@@ -253,6 +253,33 @@ jobs:
       - name: ⭐ the injection of the formula in the export
         run: node --experimental-strip-types tools/csv-injection-check.ts --root .
 
+
+      # ⭐⭐⭐ THE GUARDS OF WAVE 11 — the eight rows of the ledger that
+      #   the wave eleven added ⇒ ⇒ ⇒ every one of them reads the tree and
+      #   writes nothing ⇒ ⇒ ⇒ so they run on every push and they keep the
+      #   tree green.
+
+      - name: ⭐ the scope of the trial
+        run: node --experimental-strip-types tools/trial-scope-check.ts --root .
+
+      - name: ⭐ the sign-off of the review
+        run: node --experimental-strip-types tools/code-review-signoff-check.ts --root .
+
+      - name: ⭐ the brief of the lawyer
+        run: node --experimental-strip-types tools/lawyer-brief-check.ts
+
+      - name: ⭐ the shortlist of the identity
+        run: node --experimental-strip-types tools/identity-shortlist-check.ts --root .
+
+      - name: ⭐ the worksheet of the ceiling
+        run: node --experimental-strip-types tools/cost-ceiling-worksheet-check.ts --repo .
+
+      - name: ⭐ the pack of the language
+        run: node --experimental-strip-types tools/language-decision-pack-check.ts --root .
+
+      - name: ⭐ the pack of the CI line
+        run: node --experimental-strip-types tools/ci-enablement-pack-check.ts --root .
+
       - name: ⭐ the ceiling of the project
         run: python3 tools/project-ceiling.py
 

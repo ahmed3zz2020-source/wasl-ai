@@ -8,11 +8,11 @@
     "documented"
   ],
   "counts": {
-    "rows": 85,
-    "guards": 55,
+    "rows": 92,
+    "guards": 62,
     "tools": 30,
     "needsDatabase": 13,
-    "runnable": 44,
+    "runnable": 51,
     "skipped": 41
   },
   "guards": [
@@ -323,6 +323,58 @@
       "skipLabel": ""
     },
     {
+      "id": "ci-enablement-pack-check",
+      "name": "ci-enablement-pack-check.ts",
+      "path": "tools/ci-enablement-pack-check.ts",
+      "kind": "guard",
+      "packageScripts": [],
+      "protects": "It reads the pack of the activation of the line of the CI — the document that tells the owner how to turn the line on — and it proves four different things about that document:  the document NAMES the one secret and carries NO value of it,…",
+      "blocks": "at least one defect was found",
+      "needsDatabase": false,
+      "databaseEvidence": "a static read of the files",
+      "writesRepo": "never",
+      "readOnlyMode": "",
+      "requiresArgs": false,
+      "needsNetwork": false,
+      "runsDynamicProgram": false,
+      "produces": "نص و`--json` · رمز الخروج",
+      "runCommand": "node --experimental-strip-types tools/ci-enablement-pack-check.ts --root <repo>",
+      "discovery": [
+        "documented",
+        "name-signature"
+      ],
+      "exitContract": true,
+      "autoRun": "yes",
+      "skipReason": "",
+      "skipLabel": ""
+    },
+    {
+      "id": "code-review-signoff-check",
+      "name": "code-review-signoff-check.ts",
+      "path": "tools/code-review-signoff-check.ts",
+      "kind": "guard",
+      "packageScripts": [],
+      "protects": "It reads TWO files of the repository — the list of the findings (`docs/wave3/code-review/findings.json`) and the sheet that the owner signs (`docs/quality-pilot-package/code-review-signoff.md`) — and it proves ONE thing: THE SHEET IS STILL…",
+      "blocks": "at least one defect (a missing finding · a duplicated one · a filled box · a missing decision)",
+      "needsDatabase": false,
+      "databaseEvidence": "a static read of the files",
+      "writesRepo": "never",
+      "readOnlyMode": "",
+      "requiresArgs": false,
+      "needsNetwork": false,
+      "runsDynamicProgram": false,
+      "produces": "نص و`--json` · رمز الخروج",
+      "runCommand": "node --experimental-strip-types tools/code-review-signoff-check.ts --root <repo>",
+      "discovery": [
+        "documented",
+        "name-signature"
+      ],
+      "exitContract": true,
+      "autoRun": "yes",
+      "skipReason": "",
+      "skipLabel": ""
+    },
+    {
       "id": "completion_board",
       "name": "completion_board.py",
       "path": "tools/completion_board.py",
@@ -346,6 +398,32 @@
       "autoRun": "skipped",
       "skipReason": "writes the repository (the mode with `--check` writes nothing)",
       "skipLabel": "يكتب في المستودع (وضع `--check` لا يكتب)"
+    },
+    {
+      "id": "cost-ceiling-worksheet-check",
+      "name": "cost-ceiling-worksheet-check.ts",
+      "path": "tools/cost-ceiling-worksheet-check.ts",
+      "kind": "guard",
+      "packageScripts": [],
+      "protects": "① it reads the worksheet of the cost ceiling and it proves that EVERY item of the template of the costs is there with its own label, its own category, its own unit and its own quantity, and that no item of its own was added, ② it proves…",
+      "blocks": "the worksheet breaks a rule (every break is printed)",
+      "needsDatabase": false,
+      "databaseEvidence": "a static read of the files",
+      "writesRepo": "never",
+      "readOnlyMode": "",
+      "requiresArgs": false,
+      "needsNetwork": false,
+      "runsDynamicProgram": false,
+      "produces": "نص و`--json` · رمز الخروج",
+      "runCommand": "node --experimental-strip-types tools/cost-ceiling-worksheet-check.ts",
+      "discovery": [
+        "documented",
+        "name-signature"
+      ],
+      "exitContract": true,
+      "autoRun": "yes",
+      "skipReason": "",
+      "skipLabel": ""
     },
     {
       "id": "csv-injection-check",
@@ -556,6 +634,32 @@
       "skipLabel": ""
     },
     {
+      "id": "identity-shortlist-check",
+      "name": "identity-shortlist-check.ts",
+      "path": "tools/identity-shortlist-check.ts",
+      "kind": "guard",
+      "packageScripts": [],
+      "protects": "It checks the shortlist of the production login (`D-4`) against the three alternatives that the repository itself declares, and it proves that every price carries a source and a date, that the cell of the owner is still empty, and that the…",
+      "blocks": "at least one finding",
+      "needsDatabase": false,
+      "databaseEvidence": "a static read of the files",
+      "writesRepo": "never",
+      "readOnlyMode": "",
+      "requiresArgs": false,
+      "needsNetwork": false,
+      "runsDynamicProgram": false,
+      "produces": "نص و`--json` · رمز الخروج",
+      "runCommand": "node --experimental-strip-types tools/identity-shortlist-check.ts --root <repo>",
+      "discovery": [
+        "documented",
+        "name-signature"
+      ],
+      "exitContract": true,
+      "autoRun": "yes",
+      "skipReason": "",
+      "skipLabel": ""
+    },
+    {
       "id": "insert_reply_section",
       "name": "insert_reply_section.py",
       "path": "tools/insert_reply_section.py",
@@ -597,6 +701,58 @@
       "runsDynamicProgram": false,
       "produces": "نص و`--json` · رمز الخروج",
       "runCommand": "node --experimental-strip-types tools/knowledge-arabic-check.ts --root <repo>",
+      "discovery": [
+        "documented",
+        "name-signature"
+      ],
+      "exitContract": true,
+      "autoRun": "yes",
+      "skipReason": "",
+      "skipLabel": ""
+    },
+    {
+      "id": "language-decision-pack-check",
+      "name": "language-decision-pack-check.ts",
+      "path": "tools/language-decision-pack-check.ts",
+      "kind": "guard",
+      "packageScripts": [],
+      "protects": "It reads the two documents that this wave hands to the owner and it proves four things: the two documents are on the disk · the byte count that the language document writes is the byte count that the table of the strings really has · the…",
+      "blocks": "a defect (a missing document · a wrong number · a filled field · a missing option · a stale citation)",
+      "needsDatabase": false,
+      "databaseEvidence": "a static read of the files",
+      "writesRepo": "never",
+      "readOnlyMode": "",
+      "requiresArgs": false,
+      "needsNetwork": false,
+      "runsDynamicProgram": false,
+      "produces": "نص و`--json` · رمز الخروج",
+      "runCommand": "node --experimental-strip-types tools/language-decision-pack-check.ts --root <repo>",
+      "discovery": [
+        "documented",
+        "name-signature"
+      ],
+      "exitContract": true,
+      "autoRun": "yes",
+      "skipReason": "",
+      "skipLabel": ""
+    },
+    {
+      "id": "lawyer-brief-check",
+      "name": "lawyer-brief-check.ts",
+      "path": "tools/lawyer-brief-check.ts",
+      "kind": "guard",
+      "packageScripts": [],
+      "protects": "It reads ONE file — the brief that the owner sends to the lawyer — and it asks FOUR mechanical questions of it: ① are the four questions of the brief there, word for word? ② are the four empty fields still empty? ③ does the brief attribute…",
+      "blocks": "at least one violation",
+      "needsDatabase": false,
+      "databaseEvidence": "a static read of the files",
+      "writesRepo": "never",
+      "readOnlyMode": "",
+      "requiresArgs": false,
+      "needsNetwork": false,
+      "runsDynamicProgram": false,
+      "produces": "نص و`--json` · رمز الخروج",
+      "runCommand": "node --experimental-strip-types tools/lawyer-brief-check.ts",
       "discovery": [
         "documented",
         "name-signature"
@@ -1337,6 +1493,32 @@
       "runsDynamicProgram": false,
       "produces": "نص و`--json` · رمز الخروج",
       "runCommand": "node --experimental-strip-types tools/time-contract-check.ts --root <repo>",
+      "discovery": [
+        "documented",
+        "name-signature"
+      ],
+      "exitContract": true,
+      "autoRun": "yes",
+      "skipReason": "",
+      "skipLabel": ""
+    },
+    {
+      "id": "trial-scope-check",
+      "name": "trial-scope-check.ts",
+      "path": "tools/trial-scope-check.ts",
+      "kind": "guard",
+      "packageScripts": [],
+      "protects": "It reads the scope document of the trial — the sheet that the owner signs — and it asks EIGHT questions of it: ① are the eight required sections there? ② do the signed limits sit in the list of what will not work, word for word? ③ is every…",
+      "blocks": "the document has defects (they are printed, one by one)",
+      "needsDatabase": false,
+      "databaseEvidence": "a static read of the files",
+      "writesRepo": "never",
+      "readOnlyMode": "",
+      "requiresArgs": false,
+      "needsNetwork": false,
+      "runsDynamicProgram": false,
+      "produces": "نص و`--json` · رمز الخروج",
+      "runCommand": "node --experimental-strip-types tools/trial-scope-check.ts --root <repo>",
       "discovery": [
         "documented",
         "name-signature"
