@@ -743,6 +743,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        "404":
+          description: the customer is not inside this company (`customer_not_found`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         "409":
           description: the reference is already used in this company (`conversation_exists`).
           content:

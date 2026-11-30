@@ -4771,10 +4771,10 @@
       "kind": "foreign_key_violation",
       "method": "POST",
       "path": "/api/conversations",
-      "expect_status": 500,
-      "expect_code": "database_error",
+      "expect_status": 404,
+      "expect_code": "customer_not_found",
       "site_line": 1484,
-      "what": "محادثة عميلها غير موجود (رمز المحرك لا يصل إلى العميل)",
+      "what": "محادثة عميلها غير موجود أو عميل شركة أخرى",
       "anomalies": [],
       "expect_extra_top": [],
       "expect_extra_error": []
