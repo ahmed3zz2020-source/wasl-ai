@@ -70,6 +70,20 @@ export const CONTENT_TABLES = [
   'customers',
 ] as const;
 
+/**
+ * ⭐⭐⭐ R2-07 (ب): THE CEILING OF EVERY READ OF THE EXPORT.
+ * ⭐ The other lists of the product cap their page at 200 (the inbox ·
+ * ⭐ the CRM · the tickets · the customers) ⇒ ⇒ ⇒ and the export was the
+ * ⭐ ONE read path of the tree that had NO ceiling ⇒ ⇒ ⇒ so a company
+ * ⭐ with many rows built the whole bundle in the memory before the
+ * ⭐ answer ⇒ ⇒ ⇒ now every read of the bundle carries this ceiling.
+ * ⛔ The ceiling is a CONSTANT of the code ⇒ ⇒ ⇒ and it never comes from
+ * ⛔ the client ⇒ ⇒ ⇒ (the rule of every other list of the product).
+ * ⭐ The order of each read keeps the tiebreaker that the schema proves
+ * ⭐ unique ⇒ ⇒ ⇒ so a page of the bundle never moves between two reads.
+ */
+export const EXPORT_READ_LIMIT = 200;
+
 export class PolicyError extends Error {
   readonly code: string;
   constructor(code: string, message: string) {
@@ -184,6 +198,12 @@ export async function listRetentionPolicies(
   //   makes the file safe to read outside a tenant context too.
   //   ⭐ The parameter is optional: the request path calls it without
   //   a tenant (server/api/server.ts) and its behaviour does not change.
+  // ⭐⭐⭐ R2-07 (ب): the list of the policies is a read too ⇒ ⇒ ⇒ and it
+  // ⭐⭐ ⇒ ⇒ ⇒ carries the ceiling of the other lists (200) ⇒ ⇒ ⇒ (the
+  // ⭐⭐ ⇒ ⇒ ⇒ table holds one row per class and per company ⇒ ⇒ ⇒ so the
+  // ⭐⭐ ⇒ ⇒ ⇒ ceiling never cuts a real answer).
+  // ⭐⭐⭐ The order names the key of the table ⇒ ⇒ ⇒ so two reads of the
+  // ⭐⭐ ⇒ ⇒ ⇒ same list give the same order ⇒ ⇒ ⇒ (the rule of every list).
   const result = await uow.query<{
     data_class: string;
     retention_days: number;
@@ -192,7 +212,7 @@ export async function listRetentionPolicies(
     `select data_class, retention_days, on_cancel
        from retention_policies
       ${tenantId === undefined ? '' : 'where tenant_id = $1'}
-      order by data_class asc`,
+      order by tenant_id asc, data_class asc limit ${EXPORT_READ_LIMIT}`,
     tenantId === undefined ? [] : [tenantId],
   );
   return result.rows.map((row) => ({
@@ -626,22 +646,54 @@ export async function executeDeletion(
 
 /** ⭐ Export everything the tenant owns (synthetic data). */
 export async function exportTenantData(uow: UnitOfWork, tenantId: string): Promise<ExportBundle> {
-  const customers = await uow.query(`select * from customers order by id asc`);
-  const conversations = await uow.query(`select * from conversations order by ref asc`);
-  const messages = await uow.query(`select * from messages order by occurred_at asc`);
-  const changes = await uow.query(`select * from conversation_changes order by id asc`);
-  const auditEvents = await uow.query(`select * from audit_events order by id asc`);
+  // ⭐⭐⭐ R2-07 (ب): EVERY READ OF THE BUNDLE CARRIES THE CEILING.
+  // ⭐ The seven reads below are the ones that had NO limit ⇒ ⇒ ⇒ and a
+  // ⭐ company with many rows built the whole bundle in the memory before
+  // ⭐ the answer ⇒ ⇒ ⇒ now each one stops at the ceiling of the other
+  // ⭐ lists of the product (200).
+  // ⭐⭐⭐ THE COLUMNS ARE NAMED ⇒ ⇒ ⇒ the shape of the export is the
+  // ⭐ shape the code declares ⇒ ⇒ ⇒ and NOT the shape of the table ⇒ ⇒
+  // ⭐ ⇒ ⇒ a column that is added to the table later does NOT enter the
+  // ⭐ export without a review (the defect of the `select *`).
+  const customers = await uow.query(
+    `select id, tenant_id, display_name, data_class, created_at
+       from customers order by id asc limit ${EXPORT_READ_LIMIT}`,
+  );
+  const conversations = await uow.query(
+    `select ref, tenant_id, customer_id, state, assignee_actor_id, version, updated_at
+       from conversations order by ref asc limit ${EXPORT_READ_LIMIT}`,
+  );
+  const messages = await uow.query(
+    `select message_ref, tenant_id, conversation_ref, channel, direction, sender, recipient,
+            body, occurred_at, locale, attributes, stored_at
+       from messages order by occurred_at asc, message_ref asc limit ${EXPORT_READ_LIMIT}`,
+  );
+  const changes = await uow.query(
+    `select id, tenant_id, conversation_ref, operation, from_state, to_state, actor_id,
+            reason, assignee_from, assignee_to, occurred_at
+       from conversation_changes order by id asc limit ${EXPORT_READ_LIMIT}`,
+  );
+  const auditEvents = await uow.query(
+    `select id, tenant_id, actor_id, session_id, operation, result, code, detail, occurred_at
+       from audit_events order by id asc limit ${EXPORT_READ_LIMIT}`,
+  );
   // ⭐⭐⭐ WAVE 5 (w5-7): the READ LOG was never exported ⭐⭐ ⇒ ⇒ ⇒
   //   the log of "who read what" ⭐⭐ ⇒ ⇒ ⇒ stayed inside the system
   //   ⭐⭐ ⇒ ⇒ ⇒ while the documents call it one of the most sensitive
   //   ⭐⭐ ⇒ ⇒ ⇒ logs ⭐⭐ ⇒ ⇒ ⇒ so the access right could not reach it.
-  const readAuditEvents = await uow.query(`select * from read_audit_events order by id asc`);
+  const readAuditEvents = await uow.query(
+    `select id, tenant_id, actor_id, operation, capability, result, target, row_count, occurred_at
+       from read_audit_events order by id asc limit ${EXPORT_READ_LIMIT}`,
+  );
   // ⭐⭐⭐ WAVE 5 (w5-7): the history of the deletion requests of the
   //   ⭐⭐ ⇒ ⇒ ⇒ tenant belongs to it as well ⭐⭐ ⇒ ⇒ ⇒ and it was
   //   ⭐⭐ ⇒ ⇒ ⇒ missing from the export.
+  // ⭐⭐⭐ `tenant_id` travels with the row ⇒ ⇒ ⇒ so the reader of the
+  //   ⭐⭐ ⇒ ⇒ ⇒ bundle can check the company of every row (the test of
+  //   ⭐⭐ ⇒ ⇒ ⇒ the wave five reads it).
   const deletionRequests = await uow.query(
-    `select id, requested_by, scope, status, created_at, executed_at
-       from deletion_requests order by created_at asc`,
+    `select id, tenant_id, requested_by, scope, status, created_at, executed_at
+       from deletion_requests order by created_at asc, id asc limit ${EXPORT_READ_LIMIT}`,
   );
   const policies = await listRetentionPolicies(uow, tenantId);
   return {
@@ -727,6 +779,14 @@ export type RetentionTableName = (typeof RETENTION_EXPIRABLE_TABLES)[number];
  *   ⭐⭐⭐ statements of this file as constants and as parameters.
  * ⭐ The order of the list is the order of the removal: the rows that
  *   point at a conversation go before the conversation.
+ * ⭐⭐⭐ R2-07 (ب): THESE READS KEEP THEIR FORM ON PURPOSE ⇒ ⇒ ⇒ the plan
+ *   ⭐⭐⭐ is the PROMISE of the removal ⇒ ⇒ ⇒ and the executor compares
+ *   ⭐⭐⭐ the ids of the plan with the ids of the removal ⇒ ⇒ ⇒ so a
+ *   ⭐⭐⭐ ceiling here would cut the promise ⇒ ⇒ ⇒ and the removal would
+ *   ⭐⭐⭐ refuse to keep it ⇒ ⇒ ⇒ (the guard of the atomicity of the
+ *   ⭐⭐⭐ wave six is stronger than the ceiling of a page) ⇒ ⇒ ⇒ the
+ *   ⭐⭐⭐ ceiling belongs to the READS THAT ANSWER THE CLIENT ⇒ ⇒ ⇒ and
+ *   ⭐⭐⭐ these two do not answer the client.
  */
 const RETENTION_SPECS: readonly (readonly [
   table: RetentionTableName,

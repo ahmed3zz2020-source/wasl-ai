@@ -13,6 +13,10 @@
 //     fail closed. It requires an explicit bind host: a staging server
 //     that binds to the loopback by accident is not reachable, and one
 //     that binds to 0.0.0.0 by accident is exposed.
+// ⭐⭐⭐ R2-04: the `staging` profile does NOT accept the published
+//   default passcode ⇒ ⇒ ⇒ every seeded account would carry a secret
+//   that is written in the repository ⇒ ⇒ ⇒ ⇒ ⇒ so the variable is
+//   mandatory there ⇒ ⇒ ⇒ ⇒ ⇒ and the boot is refused without it.
 // ============================================================
 
 import fs from 'node:fs';
@@ -35,6 +39,12 @@ export interface ProfileDefaults {
   readonly rateLimit: RateLimitConfig;
   /** ⭐ The host is not defaulted in the staging profile. */
   readonly requiresExplicitHost: boolean;
+  /**
+   * ⭐⭐⭐ The published default passcode is accepted ONLY in the local
+   *   profiles ⇒ ⇒ ⇒ the staging profile refuses it ⇒ ⇒ ⇒ ⇒ ⇒ because
+   *   every seeded account would carry a secret of the repository.
+   */
+  readonly acceptsDefaultTestPasscode: boolean;
 }
 
 export const PROFILE_DEFAULTS: Readonly<Record<ServerProfile, ProfileDefaults>> = Object.freeze({
@@ -43,18 +53,21 @@ export const PROFILE_DEFAULTS: Readonly<Record<ServerProfile, ProfileDefaults>> 
     logLevel: 'debug',
     rateLimit: DEFAULT_RATE_LIMIT,
     requiresExplicitHost: false,
+    acceptsDefaultTestPasscode: true,
   }),
   test: Object.freeze({
     sessionTtlSeconds: 3600,
     logLevel: 'silent',
     rateLimit: DEFAULT_RATE_LIMIT,
     requiresExplicitHost: false,
+    acceptsDefaultTestPasscode: true,
   }),
   staging: Object.freeze({
     sessionTtlSeconds: 900,
     logLevel: 'info',
     rateLimit: DEFAULT_RATE_LIMIT,
     requiresExplicitHost: true,
+    acceptsDefaultTestPasscode: false,
   }),
 });
 
@@ -187,6 +200,38 @@ export function loadConfig(
       'WASL_SERVER_HOST must be set explicitly in the staging profile',
     );
   }
+  // ⭐⭐⭐ R2-04: the staging profile does NOT accept the published
+  //   default passcode ⇒ ⇒ ⇒ the seed of every account would carry a
+  //   secret that is written in the repository ⇒ ⇒ ⇒ ⇒ ⇒ so there the
+  //   variable is MANDATORY ⇒ ⇒ ⇒ ⇒ ⇒ and its absence refuses the
+  //   boot with a DECLARED code (`test_passcode_missing`).
+  // ⭐ This check comes AFTER the bind host ⇒ ⇒ ⇒ ⇒ ⇒ because the host
+  //   is the first requirement of the staging profile ⇒ ⇒ ⇒ ⇒ ⇒ and
+  //   its declared code must stay the one of the first refusal.
+  // ⭐ The local profiles keep the default ⇒ ⇒ ⇒ ⇒ because there the
+  //   value is a declared synthetic fixture and it is intended.
+  const testPasscode = defaults.acceptsDefaultTestPasscode
+    ? requireString(
+        env['WASL_TEST_PASSCODE'] ?? DEFAULT_TEST_PASSCODE,
+        'test_passcode_missing',
+        'WASL_TEST_PASSCODE is required',
+      )
+    : requireString(
+        env['WASL_TEST_PASSCODE'],
+        'test_passcode_missing',
+        'WASL_TEST_PASSCODE is required in the staging profile - the published default is refused',
+      );
+
+  // R2-04 - the second half: the published default is NOT accepted in the
+  //   staging profile, not even when the operator writes it by hand. The
+  //   value is written in the repository, so every seeded account would
+  //   carry it. The boot is refused with a DECLARED code.
+  if (!defaults.acceptsDefaultTestPasscode && testPasscode === DEFAULT_TEST_PASSCODE) {
+    throw new ConfigError(
+      'test_passcode_published',
+      'WASL_TEST_PASSCODE must not be the published default in the staging profile',
+    );
+  }
   const maxAccountAttempts = Number(
     env['WASL_LOGIN_MAX_ATTEMPTS'] ?? String(defaults.rateLimit.maxAccountAttempts),
   );
@@ -296,11 +341,7 @@ export function loadConfig(
       maxWaitMs,
     },
     logLevel: logLevelName,
-    testPasscode: requireString(
-      env['WASL_TEST_PASSCODE'] ?? DEFAULT_TEST_PASSCODE,
-      'test_passcode_missing',
-      'WASL_TEST_PASSCODE is required',
-    ),
+    testPasscode,
     repoRoot,
   };
 }

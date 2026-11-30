@@ -958,7 +958,20 @@ export function classifyRoute(
     if (key && key.randomFallback) conditional.push({ mechanism, key: key.name });
     else routeMechanisms.push({ mechanism, key: key ? key.name : code });
   }
-  if (guardedExecution) routeMechanisms.push({ mechanism: 'guarded-execution', key: 'request_id' });
+  if (guardedExecution) {
+    // ⭐⭐⭐ THE RULE OF THE GUARD IS THE SAME FOR EVERY MECHANISM: a key
+    //   ⭐⭐⭐ that the client MAY omit does not prove anything ⇒ ⇒ ⇒ and a
+    //   ⭐⭐⭐ RANDOM fallback makes the mechanism CONDITIONAL ⇒ ⇒ ⇒ ⇒ so a
+    //   ⭐⭐⭐ guarded execution whose request id is invented is reported
+    //   ⭐⭐⭐ as NOT-GUARANTEED (the record of the execution is written
+    //   ⭐⭐⭐ under a new id every time ⇒ ⇒ ⇒ the repeat never finds it).
+    const requestKey = keys.find((candidate) => candidate.name === 'request_id');
+    if (requestKey && requestKey.randomFallback) {
+      conditional.push({ mechanism: 'guarded-execution', key: 'request_id' });
+    } else {
+      routeMechanisms.push({ mechanism: 'guarded-execution', key: 'request_id' });
+    }
+  }
 
   // ⭐⭐ The coverage of EVERY write of the route.
   //   ⭐⭐⭐ A write that converges is a STOP: when the request is
@@ -1103,6 +1116,9 @@ function conditionalReason(
   const table = writes.length > 0 ? ` (${writes.join(', ')})` : '';
   if (mechanism === 'natural-key' || mechanism === 'explicit-key') {
     return `the key "${key}" is optional: when the client omits it the server invents a random one, so a repeated request that omits it writes a second time${table}`;
+  }
+  if (mechanism === 'guarded-execution') {
+    return `the key "${key}" is optional: when the client omits it the server invents a random one, so the record of the execution is written under a new id every time and a repeated request runs the whole thing again${table}`;
   }
   return `the route does not converge (${route.path})${table}`;
 }

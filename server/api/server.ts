@@ -78,6 +78,7 @@ import {
   readDeletionReceipt,
   upsertRetentionPolicy,
   listRetentionPolicies,
+  DATA_CLASSES,
   type DataClass,
 } from '../policy/retention.ts';
 import {
@@ -128,8 +129,15 @@ type RoleScopeColumn = 'assignee_actor_id';
  * ⭐⭐⭐ tk-19: ⭐⭐⭐ the limit of the export (a declared number ⇒ ⇒ ⇒ ⇒
  * ⭐⭐⭐ tk-19 the employee is told to narrow the filters instead of
  * ⭐⭐⭐ tk-19 receiving a file that was cut in the middle).
+ * ⭐⭐⭐ R2-02: the number is 200 and NOT 5000 ⇒ ⇒ ⇒ ⇒ ⇒ because the
+ * ⭐⭐⭐ query layer of the tickets cuts EVERY request at 200 ⇒ ⇒ ⇒ ⇒ ⇒
+ * ⭐⭐⭐ ⇒ ⇒ so a company of 201..5000 tickets passed the guard ⇒ ⇒ ⇒
+ * ⭐⭐⭐ ⇒ ⇒ ⇒ and it received a file of 200 rows with NO warning ⇒ ⇒
+ * ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ and the guard (export_too_large) never fired ⇒ ⇒ ⇒
+ * ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ the two limits are ONE number now ⇒ ⇒ ⇒ ⇒ ⇒
+ * ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and the guard fires as it is declared.
  */
-const EXPORT_LIMIT = 5000;
+const EXPORT_LIMIT = 200;
 
 /**
  * ⭐ The local console is served by the same process that serves the
@@ -318,6 +326,39 @@ function queryNumber(raw: string | null, fallback: number): number {
 }
 
 /**
+ * ⭐⭐⭐ R2-07 (أ): the page of a list — the limit and the offset.
+ *   ⭐⭐⭐ The numbers are read by the guard of the project
+ *   ⭐⭐⭐ (`queryNumber`) ⇒ ⇒ ⇒ ⇒ ⇒ and the ceiling of the page is
+ *   ⭐⭐⭐ 200 ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (as every list of the project) ⇒ ⇒ ⇒ ⇒ ⇒
+ *   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and a number that is not a number AT ALL is
+ *   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ REFUSED ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (null) ⇒ ⇒ ⇒
+ *   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and it never becomes a silent page of
+ *   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ the whole table.
+ */
+function pageOf(url: URL): { readonly limit: number; readonly offset: number } | null {
+  const limitRaw = url.searchParams.get('limit');
+  const offsetRaw = url.searchParams.get('offset');
+  if (limitRaw !== null && Number.isNaN(Number(limitRaw))) return null;
+  if (offsetRaw !== null && Number.isNaN(Number(offsetRaw))) return null;
+  return {
+    limit: queryNumber(limitRaw, 200),
+    offset: queryNumber(offsetRaw, 0),
+  };
+}
+
+/**
+ * ⭐⭐⭐ R2-08: the class of the data of a customer is a CLOSED SET.
+ *   ⭐⭐⭐ The set is the one of the policy (`DATA_CLASSES`) ⇒ ⇒ ⇒ ⇒ ⇒
+ *   ⭐⭐⭐ ⇒ and the check of the policy (`assertDataClass`) is private
+ *   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ to its own file ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ so the check is made
+ *   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ against the SAME constant ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+ *   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and the two can never disagree.
+ */
+function isDataClass(value: unknown): value is DataClass {
+  return typeof value === 'string' && (DATA_CLASSES as readonly string[]).includes(value);
+}
+
+/**
  * ⭐⭐⭐ The message of the response — declared only.
  */
 export function clientMessageOf(error: unknown, status: number): string {
@@ -496,8 +537,16 @@ export class WaslApiServer {
         user_id: string;
         role: string;
         status: string;
+        expires_at: string | null;
       }>(
-        `select id as membership_id, user_id, role, status from memberships where tenant_id = $1 order by id asc limit 200`,
+        // ⭐⭐⭐ R2-09: the date of the end of the membership is read
+        //   ⭐⭐⭐ through the JSON of the row ⇒ ⇒ ⇒ ⇒ ⇒ and the column
+        //   ⭐⭐⭐ that a LATER migration adds is not there yet ⇒ ⇒ ⇒ ⇒
+        //   ⭐⭐⭐ ⇒ ⇒ ⇒ and the key is simply missing ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+        //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and the value is NULL ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+        //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ so the database of the day
+        //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ never breaks on the way.
+        `select id as membership_id, user_id, role, status, to_jsonb(memberships)->>'expires_at' as expires_at from memberships where tenant_id = $1 order by id asc limit 200`,
         [tenantId],
       );
       return result.rows.map((row) => ({
@@ -505,6 +554,7 @@ export class WaslApiServer {
         user_id: row.user_id,
         role: row.role as TrustedRole,
         status: row.status,
+        expires_at: row.expires_at,
       }));
     });
   }
@@ -835,7 +885,7 @@ export class WaslApiServer {
       return locked(() => this.#createConversation(context, req));
     }
     if (method === 'GET' && path === '/api/customers') {
-      return this.#listCustomers(context);
+      return this.#listCustomers(context, url);
     }
     if (method === 'POST' && path === '/api/customers') {
       return locked(() => this.#createCustomer(context, req));
@@ -1394,10 +1444,22 @@ export class WaslApiServer {
     return { status: 200, body: { ok: true, audit: rows } };
   }
 
-  async #listCustomers(context: RequestContext): Promise<JsonResponse> {
+  async #listCustomers(context: RequestContext, url: URL): Promise<JsonResponse> {
     const decision = this.#authorize(context, 'conversation.list', SCOPE_REF);
     if (!decision.allowed) {
       return { status: 403, body: { ok: false, error: { code: decision.code, message: decision.reason } } };
+    }
+    // ⭐⭐⭐ R2-07 (أ): the list of the customers takes a page ⇒ ⇒ ⇒ ⇒ ⇒
+    //   ⭐⭐⭐ the numbers are read by the guard of the project ⇒ ⇒ ⇒ ⇒ ⇒
+    //   ⭐⭐⭐ ⇒ and the ceiling of the list is 200 ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (as
+    //   ⭐⭐⭐ ⇒ ⇒ every list of the project) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and a number that is not a number is REFUSED
+    //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (400) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and it never becomes a silent
+    //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ page of the whole table.
+    const page = pageOf(url);
+    if (page === null) {
+      return { status: 400, body: { ok: false, error: { code: 'limit_invalid', message: 'الحدّ المطلوب ليس عدداً صالحاً' } } };
     }
     const rows = await UnitOfWork.run(this.#pool, context.session.tenantId, async (uow) => {
       // ⭐⭐⭐ R2-01: the scope of the role INSIDE the query ⇒ ⇒ an
@@ -1423,8 +1485,14 @@ export class WaslApiServer {
         )`);
       }
       const where = conditions.length > 0 ? ` where ${conditions.join(' and ')}` : '';
+      // ⭐⭐⭐ R2-07 (أ): the ceiling of the page is 200 ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and the order is the one of the key ⇒ ⇒ ⇒
+      //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ so no row moves between two
+      //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ pages.
+      const limit = add(Math.max(1, Math.min(page.limit, 200)));
+      const offset = add(Math.max(0, page.offset));
       const result = await uow.query(
-        `select cu.id, cu.display_name, cu.data_class, cu.created_at from customers cu${where} order by cu.id asc limit 200`,
+        `select cu.id, cu.display_name, cu.data_class, cu.created_at from customers cu${where} order by cu.id asc limit ${limit} offset ${offset}`,
         values,
       );
       return result.rows;
@@ -1444,17 +1512,38 @@ export class WaslApiServer {
       return { status: 400, body: { ok: false, error: { code: 'display_name_required', message: 'display_name is required' } } };
     }
     const dataClass = asString(body['data_class']) ?? 'standard';
+    // ⭐⭐⭐ R2-08: the class of the data is a CLOSED SET ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    //   ⭐⭐⭐ ⇒ a class outside it has NO window of retention ⇒ ⇒ ⇒ ⇒ ⇒
+    //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ so the client is told (400) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and NOTHING is written.
+    if (!isDataClass(dataClass)) {
+      await this.#audit(context.session.tenantId, context.session.actorId, context.session.sessionId, 'customer.create', 'denied', 'data_class_invalid', {});
+      return { status: 400, body: { ok: false, error: { code: 'data_class_invalid', message: 'تصنيف البيانات خارج المجموعة المعلنة' } } };
+    }
     const id = asString(body['id']) ?? `cus_${crypto.randomBytes(6).toString('hex')}`;
     const row = await UnitOfWork.run(this.#pool, context.session.tenantId, async (uow) => {
       const result = await uow.query(
+        // ⭐⭐⭐ R2-05: the creation NEVER writes over a row that exists
+        //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (the old statement UPDATED it)
         `insert into customers (id, tenant_id, display_name, data_class) values ($1,$2,$3,$4)
-         on conflict (id) do update set display_name = excluded.display_name, data_class = excluded.data_class
+         on conflict (id) do nothing
          returning id, display_name, data_class, created_at`,
         [id, context.session.tenantId, displayName, dataClass],
       );
+      // ⭐⭐⭐ R2-05: no row written ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ the customer
+      //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ exists already ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and
+      //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ the answer is 409 ⇒ ⇒ ⇒ ⇒ ⇒
+      //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (and never 201 of a ghost).
+      if (result.rowCount === 0) {
+        return null;
+      }
       await this.#auditIn(uow, context.session.actorId, context.session.sessionId, 'customer.create', 'allowed', null, { id });
       return result.rows[0] ?? null;
     });
+    if (row === null) {
+      await this.#audit(context.session.tenantId, context.session.actorId, context.session.sessionId, 'customer.create', 'denied', 'customer_exists', { id });
+      return { status: 409, body: { ok: false, error: { code: 'customer_exists', message: 'العميل موجود مسبقاً' } } };
+    }
     return { status: 201, body: { ok: true, customer: row } };
   }
 
@@ -1473,6 +1562,25 @@ export class WaslApiServer {
     resetCaptures(bundle);
     try {
       const created = await UnitOfWork.run(this.#pool, context.session.tenantId, async (uow) => {
+        // ⭐⭐⭐ R2-03: the customer of the conversation must be a customer
+        //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ of THIS company ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+        //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ and the check is INSIDE the transaction ⇒ ⇒ ⇒
+        //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and BEFORE the insert ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+        //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (the same check of the
+        //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ path of the tickets) ⇒ ⇒
+        //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and a
+        //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ client of another company
+        //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ cannot learn that the
+        //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ id exists somewhere.
+        if (customerId !== null) {
+          const customer = await uow.query<{ id: string }>(
+            `select id from customers where tenant_id = $1 and id = $2`,
+            [context.session.tenantId, customerId],
+          );
+          if (customer.rowCount === 0) {
+            throw new Error('customer_not_found');
+          }
+        }
         const inserted = await uow.query(
           `insert into conversations (tenant_id, ref, customer_id, state, version, updated_at)
            values ($1,$2,$3,'new',1, now())
@@ -1518,6 +1626,18 @@ export class WaslApiServer {
       //   failure drops it, so the next request re-hydrates.
       if (shouldInvalidate(error)) this.#invalidate(context.session.tenantId);
       const code = errorCodeOf(error);
+      // ⭐⭐⭐ R2-03: the customer is not of this company ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ the answer is the one of the tickets ⇒ ⇒
+      //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (404) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and NOT the 409 of the
+      //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (that one would tell
+      //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ that the id exists).
+      if (code === 'customer_not_found') {
+        return { status: 404, body: { ok: false, error: { code: 'customer_not_found', message: customerId } } };
+      }
       const status = code === 'conversation_exists' ? 409 : 500;
       return { status, body: { ok: false, error: { code: clientCodeOf(error, status), message: clientMessageOf(error, status) } } };
     }

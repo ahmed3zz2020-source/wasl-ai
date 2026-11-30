@@ -1,10 +1,10 @@
 diff --git a/server/api/server.ts b/server/api/server.ts
 --- a/server/api/server.ts
 +++ b/server/api/server.ts
-@@ -1444,7 +1444,13 @@
-       return { status: 400, body: { ok: false, error: { code: 'display_name_required', message: 'display_name is required' } } };
+@@ -1520,7 +1520,13 @@
+       await this.#audit(context.session.tenantId, context.session.actorId, context.session.sessionId, 'customer.create', 'denied', 'data_class_invalid', {});
+       return { status: 400, body: { ok: false, error: { code: 'data_class_invalid', message: 'تصنيف البيانات خارج المجموعة المعلنة' } } };
      }
-     const dataClass = asString(body['data_class']) ?? 'standard';
 -    const id = asString(body['id']) ?? `cus_${crypto.randomBytes(6).toString('hex')}`;
 +    const id = asString(body['id']);
 +    if (!id) {
@@ -15,8 +15,8 @@ diff --git a/server/api/server.ts b/server/api/server.ts
 +    }
      const row = await UnitOfWork.run(this.#pool, context.session.tenantId, async (uow) => {
        const result = await uow.query(
-         `insert into customers (id, tenant_id, display_name, data_class) values ($1,$2,$3,$4)
-@@ -1465,7 +1471,13 @@
+         // ⭐⭐⭐ R2-05: the creation NEVER writes over a row that exists
+@@ -1554,7 +1560,13 @@
        return { status: 403, body: { ok: false, error: { code: decision.code, message: decision.reason } } };
      }
      const body = asRecord(parseJson(await readBody(req)));
@@ -31,7 +31,7 @@ diff --git a/server/api/server.ts b/server/api/server.ts
      const customerId = asString(body['customer_id']);
      const message = asRecord(body['message']);
  
-@@ -1535,10 +1547,17 @@
+@@ -1655,10 +1667,17 @@
      }
      const body = asRecord(parseJson(await readBody(req)));
      const text = asString(body['body']);
@@ -53,7 +53,7 @@ diff --git a/server/api/server.ts b/server/api/server.ts
      resetCaptures(bundle);
  
      const classification = classifyJourneyMessage(text);
-@@ -1576,7 +1595,7 @@
+@@ -1696,7 +1715,7 @@
          }
          const inbound = bundle.store.append(decision.context, {
            schema_version: '1',
@@ -62,7 +62,7 @@ diff --git a/server/api/server.ts b/server/api/server.ts
            conversation_ref: ref,
            declared_tenant_id: context.session.tenantId,
            channel: 'web',
-@@ -2151,7 +2170,13 @@
+@@ -2271,7 +2290,13 @@
      const description = asString(body['description']) ?? '';
      const conversationRef = asString(body['conversation_ref']);
      const assignee = asString(body['assignee_actor_id']);
@@ -77,7 +77,7 @@ diff --git a/server/api/server.ts b/server/api/server.ts
  
      try {
        const created = await UnitOfWork.run(this.#pool, context.session.tenantId, async (uow) => {
-@@ -2958,7 +2983,13 @@
+@@ -3078,7 +3103,13 @@
          body: { ok: false, error: { code: 'body_required', message: 'body is required' } },
        };
      }
@@ -92,7 +92,7 @@ diff --git a/server/api/server.ts b/server/api/server.ts
      const bundle = this.#newBundle(context.session.tenantId);
      resetCaptures(bundle);
  
-@@ -2986,7 +3017,7 @@
+@@ -3106,7 +3137,7 @@
          }
          const outcome = bundle.store.append(decision.context, {
            schema_version: '1',

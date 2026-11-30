@@ -1154,7 +1154,9 @@ paths:
       operationId: listCustomers
       summary: the list of the customers of the company.
       description: |
-        ⭐ The list is ordered by the identifier and it is not paginated.
+        ⭐ The list is ordered by the identifier and it is paginated: the
+        page takes `limit` (200 by default) and `offset` (0 by default), and
+        the ceiling of the page is 200.
       tags: [crm]
       security:
         - bearerAuth: []
@@ -1166,6 +1168,23 @@ paths:
         - session_revoked
         - session_expired
         - capability_missing
+        - limit_invalid
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: the size of the page — 200 by default, the ceiling is 200.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+        - name: offset
+          in: query
+          required: false
+          description: the start of the page — 0 by default.
+          schema:
+            type: integer
+            minimum: 0
       responses:
         "200":
           description: the customers of the company.
@@ -1173,6 +1192,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CustomerList'
+        "400":
+          description: the page numbers are not valid numbers (`limit_invalid`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         "401":
           description: the token is missing or not valid.
           content:
@@ -1193,8 +1218,11 @@ paths:
       description: |
         ⭐ The identifier is optional — the server mints one when the
         client sends none.
-        ⭐ The same identifier updates the customer instead of creating
-        a second one.
+        ⭐ The creation NEVER writes over a customer that exists: the same
+        identifier is refused with `customer_exists` (409) and nothing is
+        written.
+        ⭐ The class of the data is a closed set: a class outside it is
+        refused with `data_class_invalid` (400) and nothing is written.
       tags: [crm]
       security:
         - bearerAuth: []
@@ -1209,6 +1237,8 @@ paths:
         - display_name_required
         - json_invalid
         - body_too_large
+        - data_class_invalid
+        - customer_exists
       requestBody:
         required: true
         content:
@@ -1226,13 +1256,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/CustomerResult'
         "400":
-          description: the name is missing (`display_name_required`) or the body is not valid JSON.
+          description: the name is missing (`display_name_required`), the body is not valid JSON, or the class of the data is outside the declared set (`data_class_invalid`).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         "401":
           description: the token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "409":
+          description: the customer exists already (`customer_exists`) — nothing was written.
           content:
             application/json:
               schema:

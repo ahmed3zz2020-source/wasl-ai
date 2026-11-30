@@ -145,6 +145,34 @@ export async function listFakeRowsHeldAsData(uow: FakeUnitOfWork): Promise<reado
 }
 `;
 
+/**
+ * ⭐⭐⭐ THE QUERIES WITH A NESTED TYPE ARGUMENT.
+ *   ⭐⭐⭐ The type of the answer of the query is written between the
+ *   ⭐⭐⭐ brackets ⇒ ⇒ ⇒ and the closing of a nested type is `>>` ⇒ ⇒ ⇒
+ *   ⭐⭐⭐ ⇒ so the guard must still SEE the list ⇒ ⇒ ⇒ ⇒ otherwise the
+ *   ⭐⭐⭐ list goes missing from the report (the hole of the guard).
+ */
+const FIXTURE_QUERIES_GENERIC = `
+export interface FakeRow { readonly id: number; readonly label: string }
+export interface FakeUnitOfWork {
+  query(sql: string): Promise<{ readonly rows: readonly FakeRow[] }>;
+}
+
+export async function listFakeRowsWithAGeneric(uow: FakeUnitOfWork): Promise<readonly FakeRow[]> {
+  const result = await uow.query<Record<string, unknown>>(
+    \`select id, label from fake_rows order by id asc limit 200\`,
+  );
+  return result.rows;
+}
+
+export async function listFakeRowsWithAGenericWithoutCeiling(uow: FakeUnitOfWork): Promise<readonly FakeRow[]> {
+  const result = await uow.query<Record<string, unknown>>(
+    \`select id, label from fake_rows order by id asc\`,
+  );
+  return result.rows;
+}
+`;
+
 /** ⭐⭐⭐ THE LIST OF THE MEMORY (the whole one). */
 const FIXTURE_MEMORY_WHOLE = `
 const MAX_FIXTURE_PAGE = 100;
@@ -211,6 +239,15 @@ function mixedTree(): string {
     'server/db/migrations/001_fixture.sql': FIXTURE_SCHEMA,
     'server/db/queries.ts': FIXTURE_QUERIES_MIXED,
     'src/core/memory.ts': `${FIXTURE_MEMORY_WHOLE}\n${FIXTURE_MEMORY_MIXED}`,
+  });
+}
+
+/** ⭐⭐⭐ THE TREE OF THE COPY WITH THE NESTED TYPE ARGUMENT. */
+function genericTree(): string {
+  return scratchTree({
+    'server/db/migrations/001_fixture.sql': FIXTURE_SCHEMA,
+    'server/db/queries.ts': FIXTURE_QUERIES_GENERIC,
+    'src/core/memory.ts': FIXTURE_MEMORY_WHOLE,
   });
 }
 
@@ -312,6 +349,31 @@ test('⭐⭐⭐ the guard tells the whole copy and the broken copy apart', () =>
   } finally {
     fs.rmSync(whole, { recursive: true, force: true });
     fs.rmSync(broken, { recursive: true, force: true });
+  }
+});
+
+test('⭐⭐⭐ the guard sees a list whose answer carries a nested type argument', () => {
+  const root = genericTree();
+  try {
+    const report = scanRoot(root);
+    const bounded = report.sites.find((site) => site.function === 'listFakeRowsWithAGeneric');
+    const unbounded = report.sites.find((site) => site.function === 'listFakeRowsWithAGenericWithoutCeiling');
+
+    // ⭐⭐⭐ (أ) THE LIST WITH THE CEILING IS IN THE REPORT ⇒ ⇒ ⇒ ⇒ so the
+    //   ⭐⭐⭐ guard does not lose it because of the type argument (the
+    //   ⭐⭐⭐ closing of a nested type is `>>` ⇒ ⇒ ⇒ ⇒ and the lexer reads
+    //   ⭐⭐⭐ it as one token ⇒ ⇒ ⇒ ⇒ ⇒ so the call was invisible before).
+    assert.ok(bounded, 'the list with the nested type argument went missing from the report');
+    assert.equal(bounded.verdict, 'bounded-ordered', `the list is ${bounded.verdict}: ${bounded.reason}`);
+    assert.equal(bounded.limitCeiling, 200);
+
+    // ⭐⭐⭐ (ب) THE OPPOSITE DIRECTION: the list without the ceiling is
+    //   ⭐⭐⭐ reported as unbounded ⇒ ⇒ ⇒ ⇒ so the hole is closed.
+    assert.ok(unbounded, 'the list without the ceiling went missing from the report');
+    assert.equal(unbounded.verdict, 'unbounded', `the list is ${unbounded.verdict}: ${unbounded.reason}`);
+    assert.equal(unbounded.limitPresent, false);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
   }
 });
 

@@ -220,6 +220,119 @@ test('⭐⭐⭐ the guard tells a safe route from an unsafe one', () => {
   assert.equal(safe.file, 'server/api/server.ts');
 });
 
+/**
+ * ⭐⭐⭐ THE FAKE SERVER OF THE GUARDED EXECUTION.
+ *   ⭐⭐⭐ Two routes that record their execution under a request id ⇒
+ *   ⭐⭐⭐ the first one demands the id from the client ⇒ ⇒ ⇒ and the
+ *   ⭐⭐⭐ second one invents it when the client omits it ⇒ ⇒ ⇒ ⇒ so the
+ *   ⭐⭐⭐ second one runs the whole thing again on every repeat.
+ */
+const FAKE_SERVER_GUARDED = `
+import crypto from 'node:crypto';
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+}
+
+function asString(value: unknown): string | null {
+  return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
+export class FakeServer {
+  async #route(method: string, url: URL): Promise<string> {
+    const path = url.pathname.replace(/\\/+$/, '') || '/';
+    if (method === 'POST' && path === '/api/guarded-required') {
+      return this.#writeGuardedRequired();
+    }
+    if (method === 'POST' && path === '/api/guarded-random') {
+      return this.#writeGuardedRandom();
+    }
+    return 'route_not_found';
+  }
+
+  // ⭐⭐⭐ THE GUARDED ROUTE WITH A REQUIRED ID: the client always sends
+  //   ⭐⭐⭐ the request id ⇒ the record of the execution is found ⇒ the
+  //   ⭐⭐⭐ repeat writes nothing.
+  async #writeGuardedRequired(): Promise<string> {
+    const body = asRecord({ request_id: 'fake_request' });
+    const requestId = asString(body['request_id']);
+    if (!requestId) {
+      return 'request_id_required';
+    }
+    const done = await this.#alreadyExecuted(requestId);
+    if (done) {
+      return 'already_there';
+    }
+    await this.#query(
+      \`insert into fake_things (ref, tenant_id) values ($1,$2)\`,
+    );
+    return 'written';
+  }
+
+  // ⭐⭐⭐ THE GUARDED ROUTE WITH AN INVENTED ID: the server writes a new
+  //   ⭐⭐⭐ id when the client omits it ⇒ the record of the execution is
+  //   ⭐⭐⭐ under a new id every time ⇒ the repeat runs the whole thing.
+  async #writeGuardedRandom(): Promise<string> {
+    const body = asRecord({});
+    const requestId = asString(body['request_id']) ?? \`req_\${crypto.randomBytes(8).toString('hex')}\`;
+    const done = await this.#alreadyExecuted(requestId);
+    if (done) {
+      return 'already_there';
+    }
+    await this.#query(
+      \`insert into fake_things (ref, tenant_id) values ($1,$2)\`,
+    );
+    return 'written';
+  }
+
+  async #alreadyExecuted(requestId: string): Promise<string | null> {
+    const row = await this.#query(\`select ref from fake_things where ref = $1\`);
+    return row.rowCount > 0 ? 'done' : null;
+  }
+
+  async #query(text: string): Promise<{ rowCount: number }> {
+    return { rowCount: 1 };
+  }
+}
+`;
+
+test('⭐⭐⭐ the guarded execution with an invented request id does not converge', () => {
+  const root = scratchTree(FAKE_SERVER_GUARDED, 'guarded');
+  const report = scanRoot(root);
+
+  const required = report.findings.find((finding) => finding.path === '/api/guarded-required');
+  const invented = report.findings.find((finding) => finding.path === '/api/guarded-random');
+  assert.ok(required, 'the route with a required request id was not found');
+  assert.ok(invented, 'the route with an invented request id was not found');
+
+  // ⭐⭐⭐ (أ) THE RULE: a key that the client MAY omit does not prove
+  //   ⭐⭐⭐ anything ⇒ ⇒ ⇒ and the random fallback of the request id makes
+  //   ⭐⭐⭐ the guarded execution CONDITIONAL ⇒ ⇒ ⇒ ⇒ so the route is NOT
+  //   ⭐⭐⭐ guaranteed (the old guard called it guaranteed ⇒ ⇒ ⇒ ⇒ it was
+  //   ⭐⭐⭐ a green that was not true).
+  assert.equal(
+    invented.klass,
+    'not-guaranteed',
+    `the route with an invented request id is ${invented.klass}: ${invented.reason}`,
+  );
+  assert.equal(invented.key, 'request_id');
+  assert.match(invented.reason, /"request_id"/, `the reason does not name the key: ${invented.reason}`);
+  assert.match(invented.reason, /random/i, `the reason does not name the random fallback: ${invented.reason}`);
+
+  // ⭐⭐⭐ (ب) THE OPPOSITE DIRECTION: the route that DEMANDS the id from
+  //   ⭐⭐⭐ the client is still guaranteed ⇒ ⇒ ⇒ ⇒ so the rule did not
+  //   ⭐⭐⭐ break the true case.
+  assert.equal(
+    required.klass,
+    'guaranteed',
+    `the route with a required request id is ${required.klass}: ${required.reason}`,
+  );
+
+  // ⭐⭐⭐ AND THE EXIT CODE FOLLOWS: a tree with the invented id is red.
+  const red = runTool(root);
+  assert.equal(red.code, 1, `the exit code of the tree with the invented id is ${red.code}`);
+});
+
 test('⭐⭐⭐ the exit code is the contract', () => {
   const unsafe = scratchTree(FAKE_SERVER, 'exit-unsafe');
   const red = runTool(unsafe);

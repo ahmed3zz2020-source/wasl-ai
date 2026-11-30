@@ -1483,6 +1483,18 @@ function queryCallsOf(ctx: FileContext): QueryCall[] {
               break;
             }
           }
+          // ⭐⭐⭐ THE LEXER READS `>>` AS ONE TOKEN ⇒ ⇒ ⇒ and the closing of
+          //   ⭐⭐⭐ a nested type argument (`Record<string, unknown>`) is
+          //   ⭐⭐⭐ exactly that ⇒ ⇒ ⇒ ⇒ so the depth falls by TWO ⇒ ⇒ ⇒ ⇒
+          //   ⭐⭐⭐ and without this the guard does NOT see the call at all
+          //   ⭐⭐⭐ ⇒ ⇒ ⇒ ⇒ and the list goes missing from the report.
+          else if (item.value === '>>') {
+            depth -= 2;
+            if (depth <= 0) {
+              open += 1;
+              break;
+            }
+          }
         }
         open += 1;
       }

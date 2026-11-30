@@ -358,11 +358,18 @@ export async function readTicketChanges(
   tenantId: string,
   ref: string,
 ): Promise<readonly Record<string, unknown>[]> {
-  const result = await uow.query<Record<string, unknown>>(
+  // ⭐⭐⭐ R2-07 (ب): the log of the changes of a ticket had NO ceiling ⇒
+  // ⭐ ⇒ ⇒ ⇒ a ticket with a long history built the whole log in the
+  // ⭐ ⇒ ⇒ ⇒ memory before the answer ⇒ ⇒ ⇒ now the read stops at the
+  // ⭐ ⇒ ⇒ ⇒ ceiling of the other lists of the product (200).
+  // ⭐⭐⭐ The order keeps the tiebreaker that the schema proves unique ⇒
+  // ⭐ ⇒ ⇒ ⇒ (`id desc` beside `changed_at desc`) ⇒ ⇒ ⇒ so a page of the
+  // ⭐ ⇒ ⇒ ⇒ log never moves between two reads.
+  const result = await uow.query(
     `select version, actor_id, operation, before_state, after_state, reason, changed_at
        from support_ticket_changes
       where tenant_id = $1 and ticket_ref = $2
-      order by changed_at desc, id desc`,
+      order by changed_at desc, id desc limit 200`,
     [tenantId, ref],
   );
   return result.rows;
