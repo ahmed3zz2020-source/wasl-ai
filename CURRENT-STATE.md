@@ -32,7 +32,7 @@
 | # | الوثيقة (جاهزة للتوقيع) | المخرج (موثَّق بملف) |
 |:-:|---|---|
 | ١ | ⭐ **وثيقة نطاق التجربة** (الحدود · قائمة «ما لن يعمل» · معايير النجاح · آلية الإيقاف · التقرير الأسبوعي · ستّ خانات فاضية للمالك) | ⭐ `docs/pilot-scope/pilot-scope-document.md` + `tools/trial-scope-check.ts` + `tests/tools/trial-scope-check.test.ts` |
-| ٢ | ⭐ **ورقة توقيع مراجعة الكود** (تسع ملاحظات · اثنتان مُصلَحتان · واحدة جزئية · ستّ مفتوحة · وكل خانة فارغة) | ⭐ `docs/quality-pilot-package/code-review-signoff.md` + `tools/code-review-signoff-check.ts` + `tests/tools/code-review-signoff-check.test.ts` |
+| ٢ | ⭐ **ورقة توقيع مراجعة الكود** (تسع ملاحظات · تسعتها موقّعة الآن · وكل خانة تحمل قرار المالك وتاريخه) | ⭐ `docs/quality-pilot-package/code-review-signoff.md` + `tools/code-review-signoff-check.ts` + `tests/tools/code-review-signoff-check.test.ts` |
 | ٣ | ⭐ **قائمة الاستضافة** (ستة مزوّدين خارج مصر · ثلاثة عشر قيداً · كل سعر بمصدره وتاريخه · وخطابان جاهزان للإرسال) | ⭐ `docs/hosting-pilot-package/hosting-shortlist.md` + `docs/hosting-pilot-package/provider-question-letters.md` + `tools/hosting-shortlist-check.ts` + `tests/tools/hosting-shortlist-check.test.ts` |
 | ٤ | ⭐ **مذكرة المحامي** (أربعة أسئلة محدّدة · حدود كل سؤال · وخانة الردّ) | ⭐ `docs/legal-pilot-package/lawyer-brief.md` + `tools/lawyer-brief-check.ts` + `tests/tools/lawyer-brief-check.test.ts` |
 | ٥ | ⭐ **قائمة الدخول الإنتاجي** (ثلاث فئات · أسئلة المورّد · والتصريح أنّ مصادقة الخادم الحالية تجريبية) | ⭐ `docs/hosting-pilot-package/identity-shortlist.md` + `tools/identity-shortlist-check.ts` + `tests/tools/identity-shortlist-check.test.ts` |

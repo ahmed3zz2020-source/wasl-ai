@@ -1,19 +1,30 @@
 #!/usr/bin/env node
 // ============================================================
-// WASL AI — wave 11 (w11-5) — the guard of the shortlist of the identity
+// WASL AI — wave 12 (w12-2) — the guard of the shortlist after the signature
 // ------------------------------------------------------------
 // ⭐⭐⭐ WHAT THIS TOOL DOES
 //   It checks the shortlist of the production login (`D-4`) against the
 //   three alternatives that the repository itself declares, and it proves
 //   that every price carries a source and a date, that the cell of the
-//   owner is still empty, and that the document says that the current
-//   server authentication is declared experimental.
+//   owner is signed exactly once on the internal local system, and that the
+//   document says that the current server authentication is declared
+//   experimental.
 //
 // ⭐⭐⭐ THE FOUR CHECKS
 //   ① the three categories of `D-4` are named in the shortlist,
 //   ② every price row carries a source and a date,
-//   ③ the cell of the owner is empty,
+//   ③ the cell of the owner is signed exactly once (the new contract),
 //   ④ the current server authentication is declared experimental.
+//
+// ⭐⭐⭐ THE NEW CONTRACT OF CHECK ③
+//   The owner signed one cell — the category of the internal local system —
+//   and the twelve rows of §٨ wait for the hosting decision (`D-3`)
+//   ⇒ so the guard now demands:
+//     ① exactly one signed cell — never two,
+//   ② the signed cell sits in the table of the three categories,
+//   ③ the signed cell sits on the row of the category (٢),
+//   ④ the signed cell carries the date of the decision,
+//   ⑤ every other cell of the column is empty.
 //
 // ⭐⭐⭐ THE EXIT CODES
 //   0 = every check passed,
@@ -60,8 +71,26 @@ export const SHORTLIST_EXIT_FINDINGS = 1;
 /** ⭐ The exit code of a refusal (the file could not be read). */
 export const SHORTLIST_EXIT_ERROR = 2;
 
-/** ⭐ The values the cell of the owner is allowed to carry. */
+/** ⭐ The values an unsigned cell of the owner is allowed to carry. */
 export const OWNER_CELL_ALLOWED: readonly string[] = ['', '____', '☐', '«قرار المالك»'];
+
+/** ⭐ The mark that says that the owner signed the cell. */
+export const SIGNED_MARK = '☑';
+
+/** ⭐ The date of the decision of the owner (Arabic-Indic digits). */
+export const OWNER_SIGNED_DATE = '٣٠/١١/٢٠٢٦';
+
+/** ⭐ The same date written with plain digits. */
+export const OWNER_SIGNED_DATE_PLAIN = '30/11/2026';
+
+/** ⭐ The phrase that names the internal local system — the category the owner chose. */
+export const INTERNAL_SYSTEM_MARK = 'نظام داخلي';
+
+/** ⭐ The header of the column that holds the decision of the owner. */
+export const OWNER_COLUMN = 'قرار المالك';
+
+/** ⭐ The header of the column that names the alternative of a category. */
+export const ALTERNATIVE_COLUMN = 'البديل';
 
 /**
  * ⭐ What a price is written with.
@@ -103,6 +132,14 @@ export interface TableRow {
   readonly line: number;
 }
 
+/** ⭐ One cell that carries the mark of the signature. */
+export interface SignedCell {
+  readonly table: Table;
+  readonly row: TableRow;
+  readonly value: string;
+  readonly line: number;
+}
+
 /** ⭐ The whole answer of the guard. */
 export interface ShortlistReport {
   readonly document: string;
@@ -110,6 +147,8 @@ export interface ShortlistReport {
   readonly categories: number;
   readonly priceRows: number;
   readonly ownerTables: number;
+  readonly signedCells: number;
+  readonly signedCategory: string;
 }
 
 // ------------------------------------------------------------ the helpers
@@ -216,8 +255,8 @@ export function withoutLinks(text: string): string {
 export function extractRepoAlternatives(requirementsText: string): string[] {
   const tables = parseTables(requirementsText);
   for (const table of tables) {
-    const alternatives = columnIndex(table.header, 'البديل');
-    const decision = columnIndex(table.header, 'قرار المالك');
+    const alternatives = columnIndex(table.header, ALTERNATIVE_COLUMN);
+    const decision = columnIndex(table.header, OWNER_COLUMN);
     if (alternatives < 0 || decision < 0) continue;
     const rows = table.rows.filter((row) => row.cells.length > alternatives);
     if (rows.length < 3) continue;
@@ -373,12 +412,82 @@ export function checkPriceLines(text: string): Finding[] {
 
 // ------------------------------------------------------------ the third check
 
-/** ⭐⭐⭐ Check ③ — the cell of the owner is empty (nobody signed it yet). */
+/** ⭐ The tables that carry the column of the decision of the owner. */
+export function ownerTables(text: string): Table[] {
+  return parseTables(text).filter((table) => columnIndex(table.header, OWNER_COLUMN) >= 0);
+}
+
+/**
+ * ⭐ The table of the three categories (§٣) — the one that names the
+ * ⭐ alternative of every category beside the column of the owner.
+ * ⭐ The tables are taken as they are ⇒ so the comparison of the table
+ * ⭐ that carries the signature with the table of the categories is
+ * ⭐ a comparison of the same objects and not of two readings.
+ */
+export function categoriesTableOf(tables: readonly Table[]): Table | null {
+  return tables.find((table) => columnIndex(table.header, ALTERNATIVE_COLUMN) >= 0) ?? null;
+}
+
+/** ⭐ The table of the three categories (§٣) in the text. */
+export function categoriesTable(text: string): Table | null {
+  return categoriesTableOf(ownerTables(text));
+}
+
+/**
+ * ⭐⭐⭐ The row of the category (٢) — the internal local system.
+ * ⭐⭐⭐ The row is the one that names that system ⇒ so the guard does not
+ * ⭐⭐⭐ trust the position alone ⇒ and if the name is gone the second
+ * ⭐⭐⭐ row of the table is taken (the order of the repository).
+ */
+export function categoryRowOf(table: Table): TableRow | null {
+  const alternative = columnIndex(table.header, ALTERNATIVE_COLUMN);
+  if (alternative >= 0) {
+    const internal = table.rows.filter((row) =>
+      cellAt(row, alternative).includes(INTERNAL_SYSTEM_MARK),
+    );
+    if (internal.length === 1) return internal[0]!;
+  }
+  return table.rows[1] ?? null;
+}
+
+/** ⭐ Does the cell carry the mark of the signature? */
+export function isSignedCell(value: string): boolean {
+  return normalizeArabic(value).includes(SIGNED_MARK);
+}
+
+/** ⭐ Does the cell carry the date of the decision (Arabic-Indic or plain)? */
+export function carriesTheDecisionDate(value: string): boolean {
+  const squeezed = normalizeArabic(value).replace(/\s+/g, '');
+  return squeezed.includes(OWNER_SIGNED_DATE) || squeezed.includes(OWNER_SIGNED_DATE_PLAIN);
+}
+
+/** ⭐ The cells that carry the mark of the signature (out of the tables of the owner). */
+export function signedCellsOfTables(tables: readonly Table[]): SignedCell[] {
+  const out: SignedCell[] = [];
+  for (const table of tables) {
+    const owner = columnIndex(table.header, OWNER_COLUMN);
+    for (const row of table.rows) {
+      const value = cellAt(row, owner);
+      if (!isSignedCell(value)) continue;
+      out.push({ table, row, value: normalizeArabic(value), line: row.line });
+    }
+  }
+  return out;
+}
+
+/** ⭐ The cells that carry the mark of the signature (out of the text). */
+export function signedCellsOf(text: string): SignedCell[] {
+  return signedCellsOfTables(ownerTables(text));
+}
+
+/**
+ * ⭐⭐⭐ Check ③ — the cell of the owner is signed exactly once, on the
+ * ⭐⭐⭐ category (٢) (the internal local system), with the date of the
+ * ⭐⭐⭐ decision ⇒ and every other cell of the column stays empty.
+ */
 export function checkOwnerCells(text: string): Finding[] {
   const findings: Finding[] = [];
-  const tables = parseTables(text).filter(
-    (table) => columnIndex(table.header, 'قرار المالك') >= 0,
-  );
+  const tables = ownerTables(text);
   if (tables.length === 0) {
     findings.push({
       code: 'owner_column_missing',
@@ -387,18 +496,87 @@ export function checkOwnerCells(text: string): Finding[] {
     });
     return findings;
   }
+
+  const categories = categoriesTableOf(tables);
+
+  // ⭐ every cell that is neither signed nor empty is a defect by itself.
   for (const table of tables) {
-    const owner = columnIndex(table.header, 'قرار المالك');
+    const owner = columnIndex(table.header, OWNER_COLUMN);
     for (const row of table.rows) {
       const value = normalizeArabic(cellAt(row, owner));
+      if (isSignedCell(value)) continue;
       if (OWNER_CELL_ALLOWED.includes(value)) continue;
       findings.push({
         code: 'owner_cell_filled',
-        message: `the cell of the owner carries "${value}" ⇒ the decision is not the owner's yet`,
+        message: `the cell of the owner carries "${value}" ⇒ only the signed cell may hold a text`,
         line: row.line,
       });
     }
   }
+
+  const signed = signedCellsOfTables(tables);
+
+  // ⭐ ① exactly one signed cell — no signature at all is a defect too.
+  if (signed.length === 0) {
+    findings.push({
+      code: 'owner_not_signed',
+      message: 'no cell of the owner carries the mark of a signature ⇒ the owner has not decided yet',
+      line: 0,
+    });
+    return findings;
+  }
+  if (signed.length > 1) {
+    findings.push({
+      code: 'owner_multiple_signed',
+      message: `${signed.length} cells carry the mark of a signature ⇒ exactly one is expected`,
+      line: signed[1]!.line,
+    });
+    return findings;
+  }
+
+  const the = signed[0]!;
+
+  // ⭐ ② the signature is in the table of the three categories.
+  if (categories === null || the.table !== categories) {
+    findings.push({
+      code: 'owner_signed_outside_categories',
+      message:
+        'the signature is not in the table of the three categories ⇒ the twelve rows wait for the hosting decision',
+      line: the.line,
+    });
+    return findings;
+  }
+
+  // ⭐ ③ the signature is on the row of the category (٢).
+  const category = categoryRowOf(categories);
+  if (category === null || category.line !== the.row.line) {
+    findings.push({
+      code: 'owner_signed_wrong_category',
+      message:
+        'the signature is not on the row of the category (٢) (the internal local system) ⇒ the owner chose this one',
+      line: the.line,
+    });
+    return findings;
+  }
+
+  // ⭐ ④ the signature carries the date of the decision.
+  if (!carriesTheDecisionDate(the.value)) {
+    findings.push({
+      code: 'owner_signed_without_date',
+      message: `the signed cell carries no date of the decision (${OWNER_SIGNED_DATE})`,
+      line: the.line,
+    });
+  }
+
+  // ⭐⭐⭐ the signed cell names the system that the owner chose.
+  if (!the.value.includes(INTERNAL_SYSTEM_MARK)) {
+    findings.push({
+      code: 'owner_signed_not_internal',
+      message: `the signed cell does not name the internal local system ("${INTERNAL_SYSTEM_MARK}")`,
+      line: the.line,
+    });
+  }
+
   return findings;
 }
 
@@ -470,14 +648,20 @@ export function runChecks(
     ...checkOwnerCells(shortlistText),
     ...checkExperimental(shortlistText, passwordSource),
   ];
+  const tables = ownerTables(shortlistText);
+  const categories = categoriesTableOf(tables);
+  const alternative = categories === null ? -1 : columnIndex(categories.header, ALTERNATIVE_COLUMN);
+  const signed = signedCellsOfTables(tables);
+  const signedRow = signed.find((cell) => categories !== null && cell.table === categories)?.row ?? null;
   return {
     document,
     findings,
     categories: extractRepoAlternatives(requirementsText).length,
     priceRows: priceTables(shortlistText).reduce((sum, table) => sum + table.rows.length, 0),
-    ownerTables: parseTables(shortlistText).filter(
-      (table) => columnIndex(table.header, 'قرار المالك') >= 0,
-    ).length,
+    ownerTables: ownerTables(shortlistText).length,
+    signedCells: signed.length,
+    signedCategory:
+      signedRow === null ? '' : normalizeArabic(cellAt(signedRow, alternative)).replace(/\s+/g, ' '),
   };
 }
 
@@ -559,18 +743,20 @@ export function resolveDocument(repoRoot: string, explicit: string | null): stri
 // ------------------------------------------------------------ the renderer
 
 /** ⭐ The report of the run (the counts and the findings). */
-export function renderReport(report: ShortlistReport): string {
+export function formatReport(report: ShortlistReport): string {
   const lines: string[] = [];
   lines.push('# ⭐ حارس قائمة مختصرة الهوية (`D-4`) — WASL AI');
   lines.push('');
   lines.push(`الوثيقة: \`${report.document}\``);
   lines.push('');
   lines.push(
-    `الفئات المقروءة من المستودع: **${report.categories}** · أسطر الأسعار: **${report.priceRows}** · جداول قرار المالك: **${report.ownerTables}** · Findings: **${report.findings.length}**.`,
+    `الفئات المقروءة من المستودع: **${report.categories}** · أسطر الأسعار: **${report.priceRows}** · جداول قرار المالك: **${report.ownerTables}** · الخانات الموقّعة: **${report.signedCells}** · الفئة الموقّعة: **${report.signedCategory}** · Findings: **${report.findings.length}**.`,
   );
   lines.push('');
   if (report.findings.length === 0) {
-    lines.push('✅ لا ملاحظة: الفئات الثلاث موجودة · وكل سعر له مصدر وتاريخ · وخانة المالك فارغة · والتصريح التجريبي مكتوب.');
+    lines.push(
+      `✅ لا ملاحظة: الفئات الثلاث موجودة · وكل سعر له مصدر وتاريخ · وخانة قرار المالك موقّعة واحدة على الفئة (٢) (نظام داخلي محلّي) بتاريخ ${OWNER_SIGNED_DATE} · والتصريح التجريبي مكتوب.`,
+    );
     lines.push('');
     return `${lines.join('\n')}\n`;
   }
@@ -584,6 +770,9 @@ export function renderReport(report: ShortlistReport): string {
   lines.push('');
   return `${lines.join('\n')}\n`;
 }
+
+/** ⭐ The old name of the renderer — kept so that the file stays a drop-in. */
+export const renderReport = formatReport;
 
 // ------------------------------------------------------------ the CLI
 
@@ -599,11 +788,14 @@ function parseCli(argv: readonly string[]): CliOptions | { readonly error: strin
   let asJson = false;
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
+    const value = argv[index + 1];
     if (argument === '--root') {
-      root = path.resolve(argv[index + 1] ?? '');
+      if (value === undefined) return { error: 'the argument --root needs a value' };
+      root = path.resolve(value);
       index += 1;
     } else if (argument === '--doc') {
-      doc = path.resolve(argv[index + 1] ?? '');
+      if (value === undefined) return { error: 'the argument --doc needs a value' };
+      doc = path.resolve(value);
       index += 1;
     } else if (argument === '--json') {
       asJson = true;
@@ -616,7 +808,8 @@ function parseCli(argv: readonly string[]): CliOptions | { readonly error: strin
   return { root, doc, asJson };
 }
 
-function main(argv: readonly string[]): number {
+/** ⭐⭐⭐ The run of the tool — the exit code is the contract. */
+export function main(argv: readonly string[]): number {
   const parsed = parseCli(argv);
   if ('error' in parsed) {
     if (parsed.error === 'help') {
@@ -659,7 +852,7 @@ function main(argv: readonly string[]): number {
   );
   const text = parsed.asJson
     ? `${JSON.stringify(report, null, 2)}\n`
-    : renderReport(report);
+    : formatReport(report);
   process.stdout.write(text);
   return report.findings.length > 0 ? SHORTLIST_EXIT_FINDINGS : SHORTLIST_EXIT_OK;
 }

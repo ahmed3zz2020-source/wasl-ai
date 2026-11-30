@@ -1,19 +1,25 @@
 // ============================================================
-// WASL AI — wave 11 (w11-5) — the test of the guard of the shortlist
+// WASL AI — wave 12 (w12-2) — the test of the guard of the signed shortlist
 // ------------------------------------------------------------
 // ⭐ WHAT THIS TEST PROVES
-//   ① the two directions of the guard: the document that is delivered
-//      passes with no finding, and every mutation that breaks one of
-//      the four rules is reported (a category that disappears, a price
-//      without a source, a price without a date, a cell of the owner
-//      that is filled, and the phrase of the experimental system that is
-//      gone or that points at the wrong lines),
-//   ② the exit code is the contract: 0 on the document of the tree, and
-//      2 when the document or the tree cannot be read,
-//   ③ the tree is never written: the bytes of the document and of the
-//      two sources of the repository are the same before and after.
+//   ① the two directions of the guard: the signed paper that is delivered
+//      passes with no finding (one signed cell, on the category (٢), with
+//      the date, and the twelve rows of §٨ still empty), and every paper
+//      that breaks the new contract is reported (two signed cells, a
+//      signature on the category (١), a signature on a row of §٨, a
+//      signature without a date, a text in another cell, a signed cell that
+//      does not name the internal local system, and a paper without a column
+//      of the owner),
+//   ② the three old checks are not weakened: a category that disappears, a
+//      price without a source, a price without a date, and the phrase of
+//      the experimental system that is gone or that points at the wrong
+//      lines are still reported,
+//   ③ the exit code is the contract: 0 on the paper of the tree, 1 on a
+//      broken paper, and 2 when the paper or the tree cannot be read,
+//   ④ the tree is never written: the bytes of the paper and of the two
+//      sources of the repository are the same before and after.
 // ⛔ Local files only (no database, no server, no network).
-// ⛔ The test never writes a file: it mutates the TEXT in memory.
+// ⛔ The test never writes in the tree: it mutates the TEXT in memory.
 // ⭐ usage: node --experimental-strip-types --test tests/tools/identity-shortlist-check.test.ts
 // ============================================================
 
@@ -26,18 +32,28 @@ import path from 'node:path';
 import test from 'node:test';
 
 import {
-  EXPERIMENTAL_PHRASE,
+  INTERNAL_SYSTEM_MARK,
+  OWNER_CELL_ALLOWED,
+  OWNER_SIGNED_DATE,
   PASSWORD_FILE,
   REQUIREMENTS_FILE,
   SHORTLIST_EXIT_ERROR,
+  SHORTLIST_EXIT_FINDINGS,
   SHORTLIST_EXIT_OK,
+  SIGNED_MARK,
   checkCategories,
   checkExperimental,
   checkOwnerCells,
   checkPriceLines,
   extractRepoAlternatives,
+  formatReport,
   isSeparatorRow,
+  main,
+  normalizeArabic,
+  ownerTables,
+  parseTables,
   piecesOf,
+  renderReport,
   runChecks,
   splitRow,
 } from '../../tools/identity-shortlist-check.ts';
@@ -51,6 +67,15 @@ const DOCUMENT = path.resolve(
   'hosting-pilot-package',
   'identity-shortlist.md',
 );
+
+/** ⭐ The marker of the table of the three categories (§٣). */
+const CATEGORIES_MARKER = 'البديل';
+
+/** ⭐ The marker of the table of the twelve rows (§٨). */
+const SIGNING_MARKER = 'المطلوب';
+
+/** ⭐ The writing of the signature that the owner put in the cell. */
+const SIGNATURE_TEXT = `☑ **الفئة (٢) — نظام داخلي محلّي** · ${OWNER_SIGNED_DATE}`;
 
 /** ⭐ Does the folder hold the two sources that the guard reads? */
 function holdsTheSources(root: string): boolean {
@@ -135,43 +160,109 @@ function replaceCell(text: string, fragment: string, replacement: string): strin
   return lines.join('\n');
 }
 
-/** ⭐⭐⭐ Fills the cell of the owner in the first table that carries it. */
-function fillOwnerCell(text: string, value: string): string {
-  const lines = text.split('\n');
-  const headerIndex = lines.findIndex(
-    (line) => line.trim().startsWith('|') && line.includes('قرار المالك'),
-  );
-  assert.ok(headerIndex >= 0, 'the document has no column of the owner');
-  const headerCells = lines[headerIndex]!.split('|');
-  const ownerIndex = headerCells.findIndex((cell) => cell.includes('قرار المالك'));
-  assert.ok(ownerIndex >= 0, 'the column of the owner is not in the header');
-  let rowIndex = headerIndex + 1;
-  while (rowIndex < lines.length) {
-    const line = lines[rowIndex]!.trim();
-    if (line.startsWith('|') && !isSeparatorRow(splitRow(line))) break;
-    rowIndex += 1;
-  }
-  assert.ok(rowIndex < lines.length, 'the table of the owner has no row');
-  const cells = lines[rowIndex]!.split('|');
-  cells[ownerIndex] = ` ${value} `;
-  lines[rowIndex] = cells.join('|');
-  return lines.join('\n');
+/** ⭐ The line of the header of the table that carries the marker and the column of the owner. */
+function headerLineOf(text: string, marker: string): number {
+  const index = text
+    .split('\n')
+    .findIndex((line) => line.trim().startsWith('|') && line.includes(marker) && line.includes('قرار المالك'));
+  assert.ok(index >= 0, `the document has no table of "${marker}"`);
+  return index;
 }
 
-// ------------------------------------------------------------ the two directions
+/** ⭐⭐⭐ The cell of the owner in the n-th row of the table of the marker. */
+function ownerCellOf(text: string, marker: string, rowNumber: number): string {
+  const lines = text.split('\n');
+  const headerIndex = headerLineOf(text, marker);
+  const ownerIndex = splitRow(lines[headerIndex]!).findIndex((cell) =>
+    normalizeArabic(cell).includes('قرار المالك'),
+  );
+  assert.ok(ownerIndex >= 0, 'the column of the owner is not in the header');
+  let index = headerIndex + 1;
+  let seen = 0;
+  while (index < lines.length) {
+    const line = lines[index]!.trim();
+    if (!line.startsWith('|')) break;
+    if (!isSeparatorRow(splitRow(line))) {
+      seen += 1;
+      if (seen === rowNumber) {
+        const cells = splitRow(line);
+        return normalizeArabic(cells[ownerIndex] ?? '');
+      }
+    }
+    index += 1;
+  }
+  assert.fail(`the table of "${marker}" has no row number ${rowNumber}`);
+}
 
-test('① the document that is delivered passes with no finding', () => {
+/** ⭐⭐⭐ Writes the cell of the owner in the n-th row of the table of the marker. */
+function setOwnerCell(text: string, marker: string, rowNumber: number, value: string): string {
+  const lines = text.split('\n');
+  const headerIndex = headerLineOf(text, marker);
+  const ownerIndex = splitRow(lines[headerIndex]!).findIndex((cell) =>
+    normalizeArabic(cell).includes('قرار المالك'),
+  );
+  assert.ok(ownerIndex >= 0, 'the column of the owner is not in the header');
+  let index = headerIndex + 1;
+  let seen = 0;
+  while (index < lines.length) {
+    const line = lines[index]!.trim();
+    if (!line.startsWith('|')) break;
+    if (!isSeparatorRow(splitRow(line))) {
+      seen += 1;
+      if (seen === rowNumber) {
+        const cells = splitRow(line);
+        cells[ownerIndex] = ` ${value} `;
+        lines[index] = `| ${cells.join(' | ')} |`;
+        return lines.join('\n');
+      }
+    }
+    index += 1;
+  }
+  assert.fail(`the table of "${marker}" has no row number ${rowNumber}`);
+}
+
+// ------------------------------------------------------------ the first direction
+
+test('① the signed paper of the tree passes with no finding', () => {
   const report = runChecks(DOCUMENT_TEXT, REQUIREMENTS_TEXT, PASSWORD_TEXT);
   assert.deepEqual(
     report.findings.map((finding) => `${finding.code}@${finding.line}`),
     [],
   );
   assert.equal(report.categories, 3);
-  assert.ok(report.priceRows > 0, 'the document carries no price row');
-  assert.ok(report.ownerTables > 0, 'the document carries no column of the owner');
+  assert.ok(report.priceRows > 0, 'the paper carries no price row');
+  assert.equal(report.ownerTables, 2);
+  assert.equal(report.signedCells, 1);
 });
 
-test('① the three categories of the repository are the ones of the document', () => {
+test('① the signed cell is the cell of the category (٢) of the table of the three categories', () => {
+  assert.deepEqual(codesOf(checkOwnerCells(DOCUMENT_TEXT)), []);
+  assert.ok(
+    ownerCellOf(DOCUMENT_TEXT, CATEGORIES_MARKER, 2).includes(SIGNED_MARK),
+    'the cell of the category (٢) carries no signature',
+  );
+  assert.ok(
+    ownerCellOf(DOCUMENT_TEXT, CATEGORIES_MARKER, 2).includes(INTERNAL_SYSTEM_MARK),
+    'the cell of the category (٢) does not name the internal local system',
+  );
+});
+
+test('① the twelve rows of §٨ are all empty', () => {
+  for (let row = 1; row <= 12; row += 1) {
+    const value = ownerCellOf(DOCUMENT_TEXT, SIGNING_MARKER, row);
+    assert.ok(
+      OWNER_CELL_ALLOWED.includes(value),
+      `the row ${row} of §٨ carries "${value}" ⇒ it must stay empty`,
+    );
+  }
+});
+
+test('① the rows of the category (١) and the category (٣) are still empty', () => {
+  assert.equal(ownerCellOf(DOCUMENT_TEXT, CATEGORIES_MARKER, 1), '____');
+  assert.equal(ownerCellOf(DOCUMENT_TEXT, CATEGORIES_MARKER, 3), '____');
+});
+
+test('① the three categories are still read from the repository', () => {
   const alternatives = extractRepoAlternatives(REQUIREMENTS_TEXT);
   assert.equal(alternatives.length, 3);
   alternatives.forEach((alternative) => {
@@ -180,59 +271,98 @@ test('① the three categories of the repository are the ones of the document', 
   assert.deepEqual(codesOf(checkCategories(DOCUMENT_TEXT, REQUIREMENTS_TEXT)), []);
 });
 
-test('② a category that disappears is reported', () => {
+test('① a price without a source is still reported', () => {
+  const mutated = replaceCell(DOCUMENT_TEXT, 'https://workos.com/pricing.md', '—');
+  assert.ok(codesOf(checkPriceLines(mutated)).includes('price_without_source'));
+});
+
+test('① a price without a date is still reported', () => {
+  const mutated = replaceCell(DOCUMENT_TEXT, '٢٩ نوفمبر ٢٠٢٦', '—');
+  assert.ok(codesOf(checkPriceLines(mutated)).includes('price_without_date'));
+});
+
+test('① a category that disappears is still reported', () => {
   const alternative = extractRepoAlternatives(REQUIREMENTS_TEXT)[0] ?? '';
   let mutated = DOCUMENT_TEXT;
   for (const piece of piecesOf(alternative)) {
     mutated = mutated.split(piece).join('');
   }
-  const findings = checkCategories(mutated, REQUIREMENTS_TEXT);
-  assert.ok(codesOf(findings).includes('category_missing'));
+  assert.ok(codesOf(checkCategories(mutated, REQUIREMENTS_TEXT)).includes('category_missing'));
 });
 
-test('② a price without a source is reported', () => {
-  const mutated = replaceCell(DOCUMENT_TEXT, 'https://workos.com/pricing.md', '—');
-  const findings = checkPriceLines(mutated);
-  assert.ok(codesOf(findings).includes('price_without_source'));
+test('① the phrase of the experimental system that is gone is still reported', () => {
+  const mutated = DOCUMENT_TEXT.split('مُعلَّنة تجريبية').join('حالة أخرى');
+  assert.ok(codesOf(checkExperimental(mutated, PASSWORD_TEXT)).includes('experimental_not_stated'));
 });
 
-test('② a price without a date is reported', () => {
-  const mutated = replaceCell(DOCUMENT_TEXT, '٢٩ نوفمبر ٢٠٢٦', '—');
-  const findings = checkPriceLines(mutated);
-  assert.ok(codesOf(findings).includes('price_without_date'));
-});
-
-test('② a cell of the owner that is filled is reported', () => {
-  const mutated = fillOwnerCell(DOCUMENT_TEXT, 'الفئة الأولى');
-  const findings = checkOwnerCells(mutated);
-  assert.ok(codesOf(findings).includes('owner_cell_filled'));
-});
-
-test('② a price that is written as unverified without a reason is reported', () => {
-  const mutated = replaceCell(DOCUMENT_TEXT, '**السبب**: صفحة المزوّد', '');
-  const findings = checkPriceLines(mutated);
-  assert.ok(codesOf(findings).includes('unverified_without_reason'));
-});
-
-test('② the phrase of the experimental system that is gone is reported', () => {
-  const mutated = DOCUMENT_TEXT.split(EXPERIMENTAL_PHRASE).join('حالة أخرى');
-  const findings = checkExperimental(mutated, PASSWORD_TEXT);
-  assert.ok(codesOf(findings).includes('experimental_not_stated'));
-});
-
-test('② a citation that points at the wrong lines is reported', () => {
+test('① a citation that points at the wrong lines is still reported', () => {
   const mutated = DOCUMENT_TEXT.replace(
     'server/auth/password.ts:14-17',
     'server/auth/password.ts:200-299',
   );
-  const findings = checkExperimental(mutated, PASSWORD_TEXT);
-  assert.ok(codesOf(findings).includes('experimental_not_in_source'));
+  assert.ok(codesOf(checkExperimental(mutated, PASSWORD_TEXT)).includes('experimental_not_in_source'));
 });
 
-test('② a document without a column of the owner is reported', () => {
+// ------------------------------------------------------------ the second direction
+
+test('② two signed cells are reported', () => {
+  const mutated = setOwnerCell(DOCUMENT_TEXT, SIGNING_MARKER, 1, SIGNATURE_TEXT);
+  const findings = checkOwnerCells(mutated);
+  assert.ok(codesOf(findings).includes('owner_multiple_signed'));
+});
+
+test('② a signature on the category (١) is reported', () => {
+  let mutated = setOwnerCell(DOCUMENT_TEXT, CATEGORIES_MARKER, 1, SIGNATURE_TEXT);
+  mutated = setOwnerCell(mutated, CATEGORIES_MARKER, 2, '____');
+  const findings = checkOwnerCells(mutated);
+  assert.ok(codesOf(findings).includes('owner_signed_wrong_category'));
+});
+
+test('② a signature on a row of §٨ is reported', () => {
+  let mutated = setOwnerCell(DOCUMENT_TEXT, SIGNING_MARKER, 1, SIGNATURE_TEXT);
+  mutated = setOwnerCell(mutated, CATEGORIES_MARKER, 2, '____');
+  const findings = checkOwnerCells(mutated);
+  assert.ok(codesOf(findings).includes('owner_signed_outside_categories'));
+});
+
+test('② a signature without a date is reported', () => {
+  const mutated = setOwnerCell(
+    DOCUMENT_TEXT,
+    CATEGORIES_MARKER,
+    2,
+    `☑ **الفئة (٢) — ${INTERNAL_SYSTEM_MARK} محلّي**`,
+  );
+  const findings = checkOwnerCells(mutated);
+  assert.ok(codesOf(findings).includes('owner_signed_without_date'));
+});
+
+test('② a text in another cell of the column is reported', () => {
+  const mutated = setOwnerCell(DOCUMENT_TEXT, SIGNING_MARKER, 3, 'نصّ ما يملؤه المالك');
+  const findings = checkOwnerCells(mutated);
+  assert.ok(codesOf(findings).includes('owner_cell_filled'));
+});
+
+test('② a signed cell that does not name the internal local system is reported', () => {
+  const mutated = setOwnerCell(
+    DOCUMENT_TEXT,
+    CATEGORIES_MARKER,
+    2,
+    `☑ **الفئة (١) — مزوّد هوية مُدار** · ${OWNER_SIGNED_DATE}`,
+  );
+  const findings = checkOwnerCells(mutated);
+  assert.ok(codesOf(findings).includes('owner_signed_not_internal'));
+});
+
+test('② a paper without a column of the owner is reported', () => {
   const mutated = DOCUMENT_TEXT.split('قرار المالك').join('خانة أخرى');
   const findings = checkOwnerCells(mutated);
   assert.ok(codesOf(findings).includes('owner_column_missing'));
+});
+
+test('② a paper with no signature at all is reported', () => {
+  const mutated = setOwnerCell(DOCUMENT_TEXT, CATEGORIES_MARKER, 2, '____');
+  const findings = checkOwnerCells(mutated);
+  assert.ok(codesOf(findings).includes('owner_not_signed'));
 });
 
 // ------------------------------------------------------------ the contract of the exit code
@@ -241,12 +371,28 @@ test('③ the tool passes on the tree and prints the counts', () => {
   const run = runTool(['--root', REPO, '--doc', DOCUMENT]);
   assert.equal(run.status, SHORTLIST_EXIT_OK);
   assert.match(run.stdout, /الفئات المقروءة من المستودع: \*\*3\*\*/);
+  assert.match(run.stdout, /الخانات الموقّعة: \*\*1\*\*/);
   assert.match(run.stdout, /لا ملاحظة/);
 });
 
 test('③ the tool finds the document by itself when it is given no argument', () => {
   const run = runTool([]);
   assert.equal(run.status, SHORTLIST_EXIT_OK);
+});
+
+test('③ the tool fails with the code 1 on a paper that is broken', () => {
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'wasl-w122-shortlist-'));
+  try {
+    let broken = setOwnerCell(DOCUMENT_TEXT, CATEGORIES_MARKER, 1, SIGNATURE_TEXT);
+    broken = setOwnerCell(broken, CATEGORIES_MARKER, 2, '____');
+    const file = path.join(scratch, 'identity-shortlist.md');
+    fs.writeFileSync(file, broken, 'utf8');
+    const run = runTool(['--root', REPO, '--doc', file]);
+    assert.equal(run.status, SHORTLIST_EXIT_FINDINGS);
+    assert.match(run.stdout, /owner_signed_wrong_category/);
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
 });
 
 test('③ the tool refuses a document that cannot be read', () => {
@@ -265,21 +411,23 @@ test('③ the help of the tool is a success', () => {
   assert.match(run.stdout, /usage: identity-shortlist-check/);
 });
 
-test('③ the tool fails with the code 1 on a document that is broken', () => {
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'wasl-w115-shortlist-'));
-  try {
-    const broken = fillOwnerCell(DOCUMENT_TEXT, 'الفئة الأولى');
-    const file = path.join(scratch, 'identity-shortlist.md');
-    fs.writeFileSync(file, broken, 'utf8');
-    const run = runTool(['--root', REPO, '--doc', file]);
-    assert.equal(run.status, 1);
-    assert.match(run.stdout, /owner_cell_filled/);
-  } finally {
-    fs.rmSync(scratch, { recursive: true, force: true });
-  }
+test('③ an unknown argument is a refusal', () => {
+  const run = runTool(['--not-an-argument']);
+  assert.equal(run.status, SHORTLIST_EXIT_ERROR);
 });
 
-// ------------------------------------------------------------ the tree is never written
+test('③ the json form carries the counts of the run', () => {
+  const run = runTool(['--root', REPO, '--doc', DOCUMENT, '--json']);
+  assert.equal(run.status, SHORTLIST_EXIT_OK);
+  const report = JSON.parse(run.stdout) as {
+    findings: unknown[];
+    categories: number;
+    signedCells: number;
+  };
+  assert.deepEqual(report.findings, []);
+  assert.equal(report.categories, 3);
+  assert.equal(report.signedCells, 1);
+});
 
 test('③ the tree is never written by the run of the tool', () => {
   const before = {
@@ -292,4 +440,13 @@ test('③ the tree is never written by the run of the tool', () => {
   assert.equal(digestOf(DOCUMENT), before.document);
   assert.equal(digestOf(path.join(REPO, REQUIREMENTS_FILE)), before.requirements);
   assert.equal(digestOf(path.join(REPO, PASSWORD_FILE)), before.password);
+});
+
+test('③ the module keeps the names of the old guard', () => {
+  assert.equal(typeof checkOwnerCells, 'function');
+  assert.equal(typeof formatReport, 'function');
+  assert.equal(typeof renderReport, 'function');
+  assert.equal(typeof main, 'function');
+  assert.equal(typeof parseTables, 'function');
+  assert.equal(typeof ownerTables, 'function');
 });

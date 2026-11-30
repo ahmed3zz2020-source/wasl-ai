@@ -415,7 +415,7 @@ jobs:
       # PENDING tools/idempotency-check.ts :: exit 1 :: it finds seven routes whose key the server invents ⇒ and the contract of the route is the decision of the owner
       # PENDING tools/time-contract-check.ts :: exit 1 :: it finds two durations without a unit inside a migration ⇒ and the schema is frozen without the decision of the owner
       # PENDING tools/pagination-check.ts :: exit 1 :: it finds the lists of the retention executor and of the frozen core without a ceiling ⇒ and the core is the decision of the owner
-      # PENDING tools/review-packet.ts :: exit 1 :: it finds nineteen changed files that no guard reads ⇒ and the owner decides the review of the wave
+      # PENDING tools/review-packet.ts :: exit 0 :: every changed file is read by a guard (zero without one) ⇒ and the line does not run it
 
   # ============================================================
   # the tests — the whole published list, on a real database
