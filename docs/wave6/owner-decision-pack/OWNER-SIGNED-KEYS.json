@@ -1,13 +1,13 @@
 {
   "schema": "wasl.owner.decision-keys.v1",
   "signed_by": "ahmed3zz2020",
-  "signed_at": "2026-11-29",
-  "signature": "25afd43a3c46d8ba2e9eba76afad74ca5fca5ded45ca0b56b276885b8ebdcf16",
+  "signed_at": "2026-11-30",
+  "signature": "7cbb5cd4e095ea734969a3e7f1979812b9f8dccad485f359cdbcd8ce2207903d",
   "keys": [
     {
       "id": "pf-08",
       "type": "enum",
-      "value": null
+      "value": "internal_local_system"
     },
     {
       "id": "pf-09",
@@ -82,7 +82,7 @@
     {
       "id": "pf-24",
       "type": "text",
-      "value": null
+      "value": "موافق على إصلاح ملاحظات المراجعة التسع كلها (R2-01..R2-09) · ويُسمح بإضافة عمود «تاريخ انتهاء العضوية» في جدول العضويات · ٣٠/١١/٢٠٢٦"
     },
     {
       "id": "pf-25",

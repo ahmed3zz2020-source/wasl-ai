@@ -1,0 +1,60 @@
+{
+  "schema": "wasl.review.signature.v1",
+  "list_source": "docs/wave3/code-review/findings.json",
+  "list_fingerprint": "4cbc32c9f16569903de0c34a420c915805320cc1b39e5582b69ec584dba79ed1",
+  "previous_fingerprint": "",
+  "signed_by": "ahmed3zz2020",
+  "signed_at": "2026-11-30",
+  "signature": "4a00bc2bec8f7a2a126f6a005949a5005ff92c8cdcb3979559c997c6cbedb071",
+  "valid": true,
+  "invalidated_at": "",
+  "invalidated_reason": "",
+  "current_fingerprint": "4cbc32c9f16569903de0c34a420c915805320cc1b39e5582b69ec584dba79ed1",
+  "decisions": [
+    {
+      "id": "R2-01",
+      "verdict": "accepted",
+      "fingerprint": "3a97f530c63a"
+    },
+    {
+      "id": "R2-02",
+      "verdict": "accepted",
+      "fingerprint": "32295f5b5a2f"
+    },
+    {
+      "id": "R2-03",
+      "verdict": "accepted",
+      "fingerprint": "fe3d60b944ea"
+    },
+    {
+      "id": "R2-04",
+      "verdict": "accepted",
+      "fingerprint": "34164180a528"
+    },
+    {
+      "id": "R2-05",
+      "verdict": "accepted",
+      "fingerprint": "291d11d308e6"
+    },
+    {
+      "id": "R2-06",
+      "verdict": "accepted",
+      "fingerprint": "26cf8456d44c"
+    },
+    {
+      "id": "R2-07",
+      "verdict": "accepted",
+      "fingerprint": "d2591d07e355"
+    },
+    {
+      "id": "R2-08",
+      "verdict": "accepted",
+      "fingerprint": "4f8d546db8c7"
+    },
+    {
+      "id": "R2-09",
+      "verdict": "accepted",
+      "fingerprint": "57719c93fa9a"
+    }
+  ]
+}
