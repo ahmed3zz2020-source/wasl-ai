@@ -2942,7 +2942,7 @@
 
 ## D-104 ⭐ قرار المالك الثالث عشر — `D-2`: مذكرة المحامي تُرسَل والبند يبقى مفتوحاً حتى الردّ (٣٠ نوفمبر ٢٠٢٦)
 
-<!-- wasl:current-total 1941 = 1940 pass + 0 fail + 1 skipped -->
+<!-- wasl:current-total 1963 = 1962 pass + 0 fail + 1 skipped -->
 
 > ⭐ **هذا القسم قرار من المالك** => **وليس جولة تنفيذ** => **وليس فيه رقم جديد**.
 
@@ -2955,3 +2955,14 @@
 > **ما لا يُفعل**: **ولا تشغيل ببيانات عميل حقيقية** ⇒ **فلا سرّ حقيقي ولا بيانات حقيقية** ⇒ **والتوقيع على opinion قانوني ليس بديلاً عن المحامي**.
 
 > **القرار التالي**: **ردّ المزوّدين على خطابي الاستضافة (`D-3`)** ⇒ ⇒ **وردّ المحامي (`D-2`)** ⇒ ⇒ **وتنفيذ إصلاحات المراجعة السبعة** ⇒ ⇒ **وخطوتان اثنتان: صلاحية التوكن على GitHub**.
+
+
+### ⭐⭐ The measured results of the new wave
+
+| # | Run | Result | Log |
+|:-:|---|---|---|
+| ⭐ 0 | ⭐ `npm test` | ⭐ **1963** · **1962 pass** · **0 fail** · **1 skipped** | ⭐ `logs/2026-11-30-wave12-npm-test.log` |
+| ⭐ 1 | ⭐ `npm run test:unit` | ⭐ **1486/1486** | ⭐ `logs/2026-11-30-wave12-npm-test-group-unit.log` |
+| ⭐ 2 | ⭐ `npm run test:integration` | ⭐ **322** | ⭐ `logs/2026-11-30-wave12-npm-test-group-integration.log` |
+| ⭐ 3 | ⭐ `npm run test:security` | ⭐ **139/139** | ⭐ `logs/2026-11-30-wave12-npm-test-group-security.log` |
+| ⭐ 4 | ⭐ `npm run test:recovery` | ⭐ **16/16** | ⭐ `logs/2026-11-30-wave12-npm-test-group-recovery.log` |
