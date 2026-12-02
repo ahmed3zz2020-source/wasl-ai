@@ -49,6 +49,7 @@
 
 ## ⑥ التحفظة الوحيدة
 
+- ⭐ **الشات الجديد يعمل `clone` بدون `--depth 1`** ⇒ لأن `tools/completion_board.py` بيقرأ عمود «قبل» من تاريخ git ⇒ وخط الـCI نفسه بيطلب `fetch-depth: 0` ⇒ وقِيس: clone كامل = التدقيق عدّى · clone سطحي = التدقيق فشل.
 - **`git push` شغّال دلوقتي** ⇒ التوكن في البيئة له صلاحية `admin` + الكتابة ⇒ ⇒ ⇒ **والمشروع كله على GitHub** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ فأي شات جديد يعمل `git clone https://github.com/ahmed3zz2020-source/wasl-ai` وياخد كل حاجة.
 - **القياس بياخد ٤٠–٥٠ دقيقة** (قرص NAS بطيء) ⇒ الصبر ده جزء من الشغل مش تعليق.
 - **اللي اتقاس في ٢ ديسمبر ٢٠٢٦**: `git push` نجح (`e3b4b07..3dabca4`) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ لكن **تعديل ملفات `.github/workflows/` اترفض** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ برسالة GitHub: «refusing to allow a Personal Access Token to create or update workflow `.github/workflows/ci.yml` without `workflow` scope» ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **واختُبر على فرع مؤقت ثم حُذف** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **و`main` وحدها على الـremote**.
