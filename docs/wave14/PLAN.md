@@ -13,6 +13,8 @@
 | الـdoctor | **٣٥ ready · ٠ broken** | `npm run doctor` |
 | المخطط في القاعدة | `009_membership_expiry` | `/api/health` |
 | اللوحة | **٥٢ من ٧٥ = ٦٩٫٣٪** · ٢٣ بنداً مفتوحاً | `tools/build-open-items.py` |
+| GitHub | `main` = `3dabca4` · **المشروع كله مرفوع** | `git ls-remote origin main` |
+| خط الـCI على GitHub | **صفر workflows** ⇒ الصفر لأن `.github/` مستثناة من التتبّع | `GET /repos/…/actions/workflows` |
 
 ## ② اللي أعمله بنفسي من غير ما تستنى منك
 
@@ -26,7 +28,7 @@
 
 | # | المطلوب | فاتح أي بنود |
 |:-:|---|---|
-| ١ | **توكن GitHub** (دقيقتان · صلاحية `workflow` + سرّ `WASL_CI_POSTGRES_PASSWORD`) | `pf-23` ⇒ وخط الـCI يشتغل |
+| ١ | **صلاحية `Workflows: write` على التوكن** (ضغطة واحدة في إعدادات التوكن · التوكن موجود وشغّال والدفع نجح) | `pf-23` ⇒ وخط الـCI كله يتبعت ويشتغل على كل push |
 | ٢ | **خطاب الاستضافة لـAzure وDigitalOcean** (`docs/hosting-pilot-package/provider-question-letters.md`) | **٦ بنود**: `pf-09` · `pf-10` · `pf-16` · `pf-19` · `pf-22` · `pf-27` |
 | ٣ | **مذكرة المحامي** (`docs/legal-pilot-package/lawyer-brief.md`) | **بندين**: `pf-25` ثم `pf-12` |
 
@@ -47,5 +49,6 @@
 
 ## ⑥ التحفظة الوحيدة
 
-- `git push` مستحيل من هنا ⇒ `could not read Username for 'https://github.com'` ⇒ كل الشغل local لحد ما يوصل التوكن.
+- **`git push` شغّال دلوقتي** ⇒ التوكن في البيئة له صلاحية `admin` + الكتابة ⇒ ⇒ ⇒ **والمشروع كله على GitHub** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ فأي شات جديد يعمل `git clone https://github.com/ahmed3zz2020-source/wasl-ai` وياخد كل حاجة.
 - **القياس بياخد ٤٠–٥٠ دقيقة** (قرص NAS بطيء) ⇒ الصبر ده جزء من الشغل مش تعليق.
+- **اللي اتقاس في ٢ ديسمبر ٢٠٢٦**: `git push` نجح (`e3b4b07..3dabca4`) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ لكن **تعديل ملفات `.github/workflows/` اترفض** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ برسالة GitHub: «refusing to allow a Personal Access Token to create or update workflow `.github/workflows/ci.yml` without `workflow` scope» ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **واختُبر على فرع مؤقت ثم حُذف** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **و`main` وحدها على الـremote**.
