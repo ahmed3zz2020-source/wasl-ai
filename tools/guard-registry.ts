@@ -196,9 +196,16 @@ const NETWORK_COMMANDS: readonly { readonly re: RegExp; readonly label: string }
   { re: /\bwget\b/, label: 'wget' },
 ];
 
-/** ⭐ The code that writes a file. */
+/**
+* ⭐⭐⭐ The calls that write a file — the content of a file, the removal
+*   of one, or the creation of a DIRECTORY ⇒ ⇒ ⇒ and the target of the
+*   call is READ from the code ⇒ ⇒ ⇒ (never guessed) ⇒ ⇒ ⇒.
+* ⭐⭐⭐ THE FIX OF WAVE FOURTEEN: the pattern carries the global flag
+*   ⭐⭐⭐ because the call may spread over SEVERAL lines ⇒ ⇒ ⇒ and the
+*   ⭐⭐⭐ first line of the call alone does not carry its target ⇒ ⇒ ⇒.
+*/
 const WRITE_PATTERN =
-  /(writeFileSync|writeFile|appendFileSync|appendFile|mkdirSync|rmSync|unlinkSync|renameSync|copyFileSync|createWriteStream|truncateSync|write_text|write_bytes)\s*\(/;
+  /(writeFileSync|writeFile|appendFileSync|appendFile|mkdirSync|rmSync|unlinkSync|renameSync|copyFileSync|createWriteStream|truncateSync|write_text|write_bytes)\s*\(/g;
 
 // ------------------------------------------------------------ the helpers
 
@@ -388,29 +395,234 @@ export function requiresPositionalArgument(usage: string, code: string): boolean
   return /<[^>]+>/.test(withoutFlags);
 }
 
-/** ⭐ The writes of the file and the flag that holds them. */
-function detectWrites(code: string): { risk: WriteRisk; evidence: string } {
-  const lines = code.split('\n');
-  const sites: { line: number; variable: string | null }[] = [];
-  lines.forEach((line, index) => {
-    const match = line.match(WRITE_PATTERN);
-    if (!match) return;
-    const after = line.slice(match.index + match[0].length);
-    const argument = after.match(/^\s*\(\s*([A-Za-z_][\w.]*)/);
-    sites.push({ line: index, variable: argument ? argument[1] : null });
+/**
+* ⭐⭐⭐ THE NAMES THAT AN EXPRESSION CARRIES.
+* ⭐⭐⭐ WHY: a string is NOT a name ⇒ ⇒ ⇒ and a name is a word of the
+*   code ⇒ ⇒ ⇒ and nothing else ⇒ ⇒ ⇒ and the gate of a write is
+*   ⭐⭐⭐ looked up by the names that its condition mentions ⇒ ⇒ ⇒.
+*/
+export function namesOf(expression: string): string[] {
+  const names = new Set<string>();
+  let quote = '';
+  for (let index = 0; index < expression.length; index += 1) {
+    const character = expression[index] ?? '';
+    if (quote !== '') {
+      if (character === quote) quote = '';
+      continue;
+    }
+    if (character === '"' || character === "'" || character === '`') {
+      quote = character;
+      continue;
+    }
+    if (/[A-Za-z_]/.test(character)) {
+      let end = index;
+      while (end < expression.length && /[A-Za-z0-9_]/.test(expression[end] ?? '')) end += 1;
+      names.add(expression.slice(index, end));
+      index = end - 1;
+    }
+  }
+  return [...names];
+}
+
+/**
+* ⭐⭐⭐ THE FIRST ARGUMENT OF A CALL.
+* ⭐⭐⭐ WHY: the call may spread over several lines ⇒ ⇒ ⇒ and the
+*   ⭐⭐⭐ target of a call that starts on one line and names its
+*   ⭐⭐⭐ target on the NEXT line is never found by a reader that
+*   ⭐⭐⭐ stops at the end of the first line ⇒ ⇒ ⇒ and a target that
+*   ⭐⭐⭐ is never found is a write that is never gated ⇒ ⇒ ⇒.
+*/
+export function firstArgumentOfCall(after: string): string {
+  let depth = 0;
+  let quote = '';
+  let out = '';
+  for (const character of after) {
+    if (quote !== '') {
+      out += character;
+      if (character === quote) quote = '';
+      continue;
+    }
+    if (character === '"' || character === "'" || character === '`') {
+      quote = character;
+      out += character;
+      continue;
+    }
+    if (character === '(' || character === '[' || character === '{') {
+      depth += 1;
+      out += character;
+      continue;
+    }
+    if (character === ')' || character === ']' || character === '}') {
+      if (depth === 0) break;
+      depth -= 1;
+      out += character;
+      continue;
+    }
+    if (character === ',' && depth === 0) break;
+    out += character;
+  }
+  return out;
+}
+
+/** ⭐⭐⭐ ONE BLOCK — the names of the condition that opens it. */
+export interface Block {
+  /** The names the condition mentions (empty ⇒ the block never gates). */
+  readonly names: readonly string[];
+}
+
+/**
+* ⭐⭐⭐ THE BLOCKS THAT ENCLOSE EVERY LINE (the language of the braces).
+* ⭐⭐⭐ THE RULE: only the TRUE branch of a condition gates ⇒ ⇒ ⇒ and
+*   ⭐⭐⭐ the FALSE branch (the `else`) NEVER gates ⇒ ⇒ ⇒ because the
+*   ⭐⭐⭐ condition is false there ⇒ ⇒ ⇒ and the write happens anyway
+*   ⭐⭐⭐ ⇒ ⇒ ⇒ and a write in an `else` is a write that is not
+*   ⭐⭐⭐ behind a flag ⇒ ⇒ ⇒.
+*/
+export function blocksOfBraces(lines: readonly string[]): Block[][] {
+  const stack: Block[] = [];
+  const perLine: Block[][] = [];
+  // the condition that waits for the block that opens after it
+  let waiting: string[] | null = null;
+  // the `else` that waits for its block
+  let elseWaiting = false;
+
+  lines.forEach((line) => {
+    let index = 0;
+    while (index < line.length) {
+      const character = line[index] ?? '';
+      if (/[A-Za-z_]/.test(character)) {
+        let end = index;
+        while (end < line.length && /[A-Za-z0-9_]/.test(line[end] ?? '')) end += 1;
+        const word = line.slice(index, end);
+        index = end;
+        if (word === 'if') {
+          const open = line.indexOf('(', end);
+          let close = -1;
+          let depth = 0;
+          if (open >= 0) {
+            for (let at = open; at < line.length; at += 1) {
+              if (line[at] === '(') depth += 1;
+              else if (line[at] === ')') {
+                depth -= 1;
+                if (depth === 0) {
+                  close = at;
+                  break;
+                }
+              }
+            }
+          }
+          waiting = namesOf(close > 0 ? line.slice(open + 1, close) : '');
+          // an `else if` is a condition of its own ⇒ it gates its branch
+          elseWaiting = false;
+          continue;
+        }
+        if (word === 'else') {
+          elseWaiting = true;
+          waiting = null;
+          continue;
+        }
+        continue;
+      }
+      if (character === '{') {
+        stack.push({ names: elseWaiting ? [] : (waiting ?? []) });
+        waiting = null;
+        elseWaiting = false;
+        index += 1;
+        continue;
+      }
+      if (character === '}') {
+        stack.pop();
+        index += 1;
+        continue;
+      }
+      index += 1;
+    }
+    // ⭐⭐⭐ a condition that opens no block must not gate the NEXT
+    // ⭐⭐⭐ block of the file ⇒ ⇒ ⇒ and the block of a condition
+    // ⭐⭐⭐ opens on the line of the condition ⇒ ⇒ ⇒.
+    if (!/[,(\?&|:]$/.test(line.trim())) {
+      waiting = null;
+      elseWaiting = false;
+    }
+    perLine.push(stack.map((block) => ({ names: block.names })));
   });
+  return perLine;
+}
+
+/**
+* ⭐⭐⭐ THE BLOCKS THAT ENCLOSE EVERY LINE (the language of the indent).
+* ⭐⭐⭐ THE RULE: the body of a function is a NEW SCOPE ⇒ ⇒ ⇒ and the
+*   ⭐⭐⭐ conditions of the caller do not govern it ⇒ ⇒ ⇒.
+*/
+export function blocksOfIndent(lines: readonly string[]): Block[][] {
+  const stack: { indent: number; names: string[] }[] = [];
+  const perLine: Block[][] = [];
+  lines.forEach((line) => {
+    const trimmed = line.trim();
+    const indent = line.length - line.trimStart().length;
+    while (stack.length > 0 && (stack[stack.length - 1]?.indent ?? -1) >= indent) stack.pop();
+    perLine.push(stack.map((frame) => ({ names: frame.names })));
+    if (trimmed === '') return;
+    const condition = /^(?:if|elif)\s+(.*)$/.exec(trimmed);
+    if (condition) {
+      stack.push({ indent, names: namesOf(condition[1] ?? '') });
+      return;
+    }
+    if (/^(?:else|except|finally)\b/.test(trimmed)) {
+      stack.push({ indent, names: [] });
+      return;
+    }
+    if (/^(?:def|class|async\s+def)\b/.test(trimmed)) {
+      stack.length = 0;
+      stack.push({ indent, names: [] });
+      return;
+    }
+    if (/^(?:for|while|with|try)\b/.test(trimmed)) {
+      stack.push({ indent, names: [] });
+    }
+  });
+  return perLine;
+}
+
+/**
+* ⭐⭐⭐ The writes of the file and the flag that holds them.
+* ⭐⭐⭐ THE THREE RULES (the fix of wave fourteen):
+*   ① ⭐⭐⭐ a write is a CALL that changes a file ⇒ ⇒ ⇒ and its
+*      ⭐⭐⭐ target is READ from the call ⇒ ⇒ ⇒ (never guessed) ⇒ ⇒ ⇒;
+*   ② ⭐⭐⭐ the write is GATED when a condition that ENCLOSES it
+*      ⭐⭐⭐ mentions the target ⇒ ⇒ ⇒ and the `else` never gates ⇒ ⇒ ⇒;
+*   ③ ⭐⭐⭐ the creation of a DIRECTORY is a write of its own ⇒ ⇒ ⇒
+*      ⭐⭐⭐ and it is judged by the SAME gate ⇒ ⇒ ⇒ (the directory of
+*      ⭐⭐⭐ the file that the flag holds ⇒ ⇒ ⇒ is the same gate).
+* ⭐⭐⭐ THE DEFECT THAT THIS FIXES: the old reader took the first word
+*   ⭐⭐⭐ AFTER the parenthesis of the call ⇒ ⇒ ⇒ and the parenthesis
+*   ⭐⭐⭐ was already consumed ⇒ ⇒ ⇒ and the target was NEVER found
+*   ⭐⭐⭐ ⇒ ⇒ ⇒ and the gate was never found ⇒ ⇒ ⇒ and EVERY tool that
+*   ⭐⭐⭐ writes was recorded as `always` ⇒ ⇒ ⇒ and the runner
+*   ⭐⭐⭐ skipped thirty-one tools that write nothing by default ⇒ ⇒ ⇒.
+*/
+function detectWrites(code: string, extension: string): { risk: WriteRisk; evidence: string } {
+  const lines = code.split('\n');
+  const blocks = extension === '.py' ? blocksOfIndent(lines) : blocksOfBraces(lines);
+  const sites: { line: number; names: string[]; target: string }[] = [];
+  for (const match of code.matchAll(WRITE_PATTERN)) {
+    const line = code.slice(0, match.index).split('\n').length - 1;
+    const target = firstArgumentOfCall(code.slice(match.index + match[0].length));
+    sites.push({
+      line,
+      names: namesOf(target),
+      target: target.replace(/\s+/g, ' ').trim().slice(0, 80),
+    });
+  }
   if (sites.length === 0) return { risk: 'never', evidence: 'no write in the code' };
 
   const ungated: string[] = [];
   for (const site of sites) {
-    if (site.variable === null) {
-      ungated.push(`line ${site.line + 1}`);
-      continue;
-    }
-    const name = site.variable.split('.').pop() ?? site.variable;
-    const lookBack = lines.slice(Math.max(0, site.line - 18), site.line).join('\n');
-    const gated = new RegExp(`if\\s*\\([^)]*\\b${name}\\b`, 'i').test(lookBack);
-    if (!gated) ungated.push(`line ${site.line + 1} (${site.variable})`);
+    const enclosing = blocks[site.line] ?? [];
+    const gated = enclosing.some((block) =>
+      block.names.some((name) => site.names.includes(name)),
+    );
+    if (!gated) ungated.push(`line ${site.line + 1} (${site.target})`);
   }
   if (ungated.length === 0) {
     return { risk: 'flag-gated', evidence: `the writes are behind a flag (${sites.length} write)` };
@@ -574,7 +786,7 @@ export function analyseTool(
   const exitContract =
     extension === '.py' ? /sys\.exit|SystemExit/.test(code) : /EXIT CODE/i.test(header);
   const live = detectLiveAccess(code);
-  const writes = detectWrites(code);
+  const writes = detectWrites(code, extension);
   const spawn = detectDangerousSpawn(code);
   const needsNetwork = detectNetworkAccess(code);
   // a program that the tool reads from a file (a workflow, a plan) is a

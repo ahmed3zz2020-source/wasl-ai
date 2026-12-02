@@ -22,8 +22,35 @@
 //   2 = a bad call (the document cannot be read).
 // ============================================================
 
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+
+/**
+ * ⭐⭐⭐ Is this path recoverable from the history of the repository?
+ * ⭐⭐⭐ WHY: the folder `.github/` is NOT carried by the repository ⇒ ⇒ ⇒
+ * ⭐⭐⭐ and the documents name the files of the workflows ⇒ ⇒ ⇒ and what
+ * ⭐⭐⭐ matters is that the owner can RESTORE them ⇒ ⇒ ⇒ and not that
+ * ⭐⭐⭐ they sit on the disk of the machine that measured it ⇒ ⇒ ⇒.
+ */
+export function isRecoverableFromHistory(root: string, relative: string): boolean {
+  const history = spawnSync('git', ['log', '--format=%H', '--', relative], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  if (history.status !== 0) return false;
+  const commits = (history.stdout ?? '')
+    .split('\n')
+    .map((value) => value.trim())
+    .filter((value) => value !== '');
+  for (const sha of commits) {
+    const shown = spawnSync('git', ['show', `${sha}:${relative}`], { cwd: root });
+    if (shown.status === 0) return true;
+    const tree = spawnSync('git', ['ls-tree', sha, relative], { cwd: root, encoding: 'utf8' });
+    if (tree.status === 0 && (tree.stdout ?? '').trim() !== '') return true;
+  }
+  return false;
+}
 
 // ------------------------------------------------------------ the constants
 
@@ -478,6 +505,20 @@ export function runPackCheck(options: PackCheckOptions = {}): PackReport {
     if (isMetadata) {
       notes.push(`the path \`${relative}\` is the metadata of the clone and it is not checked`);
       continue;
+    }
+    // ⭐⭐⭐ THE FOLDER OF THE WORKFLOWS: the repository does not carry
+    // ⭐⭐⭐ `.github/` (the owner publishes it) ⇒ ⇒ ⇒ and the pack names
+    // ⭐⭐⭐ the files of the workflows ⇒ ⇒ ⇒ and what the check demands is
+    // ⭐⭐⭐ that they are RESTORABLE from the history ⇒ ⇒ ⇒ (the command of
+    // ⭐⭐⭐ the owner) ⇒ ⇒ ⇒ and not merely on the disk of the machine that
+    // ⭐⭐⭐ measured it ⇒ ⇒ ⇒.
+    if (relative === '.github' || relative.startsWith('.github/')) {
+      if (root !== null && isRecoverableFromHistory(root, relative)) {
+        notes.push(
+          `the path \`${relative}\` is not on the disk and the history carries it ⇒ the owner can restore it`,
+        );
+        continue;
+      }
     }
     defects.push({
       code: PACK_CHECK_CODES.pathMissing,

@@ -383,7 +383,6 @@ jobs:
       # SKIP tools/make_legal_package.py :: writes :: writes the repository
       # SKIP tools/make_letter_docx.py :: writes :: writes the repository
       # SKIP tools/owner-decision-keys.ts :: writes :: writes the repository
-      # SKIP tools/wasl-cost-tracker.ts :: writes :: writes the repository
       # SKIP tools/wasl-db-rebuild.ts :: writes :: writes the repository
       # SKIP tools/wasl-workbench-interactive.ts :: writes :: writes the repository
       # SKIP tools/wasl-workbench-snapshot.ts :: writes :: writes the repository
@@ -416,6 +415,7 @@ jobs:
       # PENDING tools/time-contract-check.ts :: exit 1 :: it finds two durations without a unit inside a migration ⇒ and the schema is frozen without the decision of the owner
       # PENDING tools/pagination-check.ts :: exit 1 :: it finds the lists of the retention executor and of the frozen core without a ceiling ⇒ and the core is the decision of the owner
       # PENDING tools/review-packet.ts :: exit 0 :: every changed file is read by a guard (zero without one) ⇒ and the line does not run it
+      # PENDING tools/wasl-cost-tracker.ts :: exit 1 :: it needs the cost config of the local tree (.local/cost-config.json) and the line holds no config
 
   # ============================================================
   # the tests — the whole published list, on a real database

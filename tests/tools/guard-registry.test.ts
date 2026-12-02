@@ -301,3 +301,134 @@ test('the check of the ledger finds a name that no script of package.json has', 
 test.after(() => {
   cleanupScratch();
 });
+
+// ============================================================
+// THE WRITES OF THE LEDGER — the fix of wave fourteen
+// ------------------------------------------------------------
+// ⭐⭐⭐ WHY THIS BLOCK EXISTS
+//   ⭐ The old reader of the writes took the first word AFTER the
+//   ⭐ parenthesis of the call ⇒ ⇒ ⇒ and the parenthesis was already
+//   ⭐ consumed ⇒ ⇒ ⇒ and the target of the write was NEVER found
+//   ⭐ ⇒ ⇒ ⇒ and the gate that holds it was never found ⇒ ⇒ ⇒ and
+//   ⭐ EVERY tool that writes was recorded as `always` ⇒ ⇒ ⇒ and the
+//   ⭐ runner skipped thirty-one tools that write nothing by default.
+//   ⭐⭐⭐ The proof is in BOTH directions: a write behind a flag is
+//   ⭐⭐⭐ not a write that always happens ⇒ ⇒ ⇒ and a write that no
+//   ⭐⭐⭐ flag holds is still a write that always happens ⇒ ⇒ ⇒.
+// ⭐⭐⭐ And the tightening: the `else` of a condition NEVER gates
+//   ⭐⭐⭐ (the condition is false there) ⇒ ⇒ ⇒ and the creation of a
+//   ⭐⭐⭐ directory is judged by the gate of the file it prepares.
+// ============================================================
+
+/** ⭐ A scratch repository with one tool inside it. */
+function scratchRepoWith(name: string, source: readonly string[]): string {
+  const dir = scratchDir(name);
+  const repo = path.join(dir, 'repo');
+  fs.mkdirSync(path.join(repo, 'tools'), { recursive: true });
+  fs.writeFileSync(path.join(repo, 'package.json'), '{}\n', 'utf8');
+  fs.writeFileSync(path.join(repo, TOOLS_DIR, 'fake-guard.ts'), source.join('\n'), 'utf8');
+  return repo;
+}
+
+/** ⭐ The row of the one tool of a scratch repository. */
+function rowOf(repo: string): {
+  writesRepo: string;
+  autoRun: string;
+  skipReason: string;
+} {
+  const ledger = buildLedger(repo);
+  const row = ledger.guards.find((entry) => entry.id === 'fake-guard');
+  assert.ok(row, 'the tool of the scratch was not discovered');
+  return row;
+}
+
+test('a write behind a flag is not a write that always happens', () => {
+  const repo = scratchRepoWith('gated', [
+    "import fs from 'node:fs';",
+    "const options = { out: '' };",
+    "if (options.out !== '') {",
+    '  fs.mkdirSync(path.dirname(options.out), { recursive: true });',
+    "  fs.writeFileSync(options.out, 'body', 'utf8');",
+    '}',
+    '',
+  ]);
+  const row = rowOf(repo);
+  assert.equal(
+    row.writesRepo,
+    'flag-gated',
+    'the write behind the flag was recorded as a write that always happens',
+  );
+  assert.equal(row.skipReason, '', 'the tool writes nothing by default and the row must say so');
+});
+
+test('a write that no flag holds is still a write that always happens', () => {
+  const repo = scratchRepoWith('raw', [
+    "import fs from 'node:fs';",
+    "fs.writeFileSync('report.md', 'body', 'utf8');",
+    '',
+  ]);
+  const row = rowOf(repo);
+  assert.equal(
+    row.writesRepo,
+    'always',
+    'the write that no flag holds lost its teeth',
+  );
+  assert.equal(row.autoRun, 'skipped', 'the runner would start a tool that dirties the tree');
+});
+
+test('the write of a target that is named on the next line is judged too', () => {
+  const repo = scratchRepoWith('multiline', [
+    "import fs from 'node:fs';",
+    "const target = 'report.md';",
+    'if (target !== "") {',
+    '  fs.writeFileSync(',
+    "    target,",
+    "    'body',",
+    "    'utf8',",
+    '  );',
+    '}',
+    '',
+  ]);
+  const row = rowOf(repo);
+  assert.equal(
+    row.writesRepo,
+    'flag-gated',
+    'the write whose target is on the next line was not judged',
+  );
+});
+
+test('the else of a condition never holds a write', () => {
+  const repo = scratchRepoWith('else', [
+    "import fs from 'node:fs';",
+    "const target = 'report.md';",
+    "if (target === '') {",
+    "  process.stdout.write('nothing');",
+    '} else {',
+    "  fs.writeFileSync(target, 'body', 'utf8');",
+    '}',
+    '',
+  ]);
+  const row = rowOf(repo);
+  assert.equal(
+    row.writesRepo,
+    'always',
+    'the write inside the else was taken for a write behind a flag',
+  );
+});
+
+test('the creation of a directory is judged by the gate of the file it prepares', () => {
+  const repo = scratchRepoWith('directory', [
+    "import fs from 'node:fs';",
+    "const target = '';",
+    'if (target !== "") {',
+    '  fs.mkdirSync(path.dirname(target), { recursive: true });',
+    '}',
+    '',
+  ]);
+  const row = rowOf(repo);
+  assert.equal(
+    row.writesRepo,
+    'flag-gated',
+    'the directory of a gated file was judged apart from the file',
+  );
+});

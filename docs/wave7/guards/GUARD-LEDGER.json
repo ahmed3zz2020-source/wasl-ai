@@ -12,8 +12,8 @@
     "guards": 63,
     "tools": 30,
     "needsDatabase": 13,
-    "runnable": 52,
-    "skipped": 41
+    "runnable": 55,
+    "skipped": 38
   },
   "guards": [
     {
@@ -487,7 +487,7 @@
       "blocks": "a site has NO classification, or a user-facing message has NO Arabic proposal ⇒ the table is not ready to be signed",
       "needsDatabase": false,
       "databaseEvidence": "a static read of the files",
-      "writesRepo": "always",
+      "writesRepo": "flag-gated",
       "readOnlyMode": "",
       "requiresArgs": false,
       "needsNetwork": false,
@@ -499,9 +499,9 @@
         "name-signature"
       ],
       "exitContract": true,
-      "autoRun": "skipped",
-      "skipReason": "writes the repository",
-      "skipLabel": "يكتب في المستودع"
+      "autoRun": "yes",
+      "skipReason": "",
+      "skipLabel": ""
     },
     {
       "id": "guard-registry",
@@ -513,7 +513,7 @@
       "blocks": "a name of the ledger has NO file (or a script that is not in `package.json`)",
       "needsDatabase": false,
       "databaseEvidence": "a static read of the files",
-      "writesRepo": "always",
+      "writesRepo": "flag-gated",
       "readOnlyMode": "check",
       "requiresArgs": false,
       "needsNetwork": false,
@@ -1230,7 +1230,7 @@
       "blocks": "at least one changed file has NO guard",
       "needsDatabase": false,
       "databaseEvidence": "a static read of the files",
-      "writesRepo": "always",
+      "writesRepo": "flag-gated",
       "readOnlyMode": "",
       "requiresArgs": false,
       "needsNetwork": false,
@@ -1241,9 +1241,9 @@
         "documented"
       ],
       "exitContract": true,
-      "autoRun": "skipped",
-      "skipReason": "writes the repository",
-      "skipLabel": "يكتب في المستودع"
+      "autoRun": "yes",
+      "skipReason": "",
+      "skipLabel": ""
     },
     {
       "id": "review-signature",
@@ -1641,7 +1641,7 @@
       "blocks": "the configuration was refused (nothing was printed)",
       "needsDatabase": false,
       "databaseEvidence": "a static read of the files",
-      "writesRepo": "always",
+      "writesRepo": "flag-gated",
       "readOnlyMode": "",
       "requiresArgs": false,
       "needsNetwork": false,
@@ -1652,9 +1652,9 @@
         "documented"
       ],
       "exitContract": true,
-      "autoRun": "skipped",
-      "skipReason": "writes the repository",
-      "skipLabel": "يكتب في المستودع"
+      "autoRun": "yes",
+      "skipReason": "",
+      "skipLabel": ""
     },
     {
       "id": "wasl-d084-pictures",

@@ -60,6 +60,8 @@ git checkout 9688b2f -- .github/workflows
 git add -f .github/workflows
 git commit -m "ci: the workflows are back"
 git push origin main
+
+> ⭐ **ومصدر السكربتات الآن داخل الريبو نفسه**: `docs/ci-pilot-package/scripts/no-secret-check.py` و`docs/ci-pilot-package/scripts/compare-baseline.py` ⇒ ⇒ ⇒ ⇒ ف.Any نسخة جديدة من الريبو تحملهما ⇒ ⇒ ⇒ ⇒ (والأمر أعلاه يبقى صحيحاً: هو يستعيد المجلد كاملاً من التاريخ ⇒ ⇒ ⇒ ⇒ والنسخة التي في الريبو مطابقة له بالبايت ⇒ ⇒ ⇒ ⇒ ⇒ والاختبار `tests/tools/ci-line-parity.test.ts` يثبت هذه المطابقة ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ فالسكربت الذي ينشره المالك هو سكربت الريبو ⇒ ⇒ ⇒ ⇒ وما ينسخه المالك من الريبو أفضل من أن يبحث عنه في التاريخ ⇒ ⇒ ⇒ ⇒).
 ```
 
 **لماذا `git add -f`؟** ⭐ لأن `.github/` مكتوب في `.git/info/exclude` ⭐ فالمجلد موجود على القرص ومحذوف من عين `git` ⭐ ولا `-f` لن يضيفه.

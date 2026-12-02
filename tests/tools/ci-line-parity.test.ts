@@ -33,6 +33,7 @@
 // ============================================================
 
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
@@ -148,12 +149,79 @@ test('① the line of wave 7 calls every guard of the repository and every guard
   }
 });
 
+// ============================================================
+// THE SCRIPTS OF THE WORKFLOW — the fix of wave fourteen
+// ------------------------------------------------------------
+// ⭐⭐⭐ WHY: the folder `.github/` is NOT carried by the repository
+//   ⭐ (the owner publishes it) ⇒ ⇒ ⇒ and the old rule demanded the
+//   ⭐ scripts of the workflow ON THE DISK ⇒ ⇒ ⇒ and a fresh clone
+//   ⭐ has no `.github/` at all ⇒ ⇒ ⇒ and the rule failed ⇒ ⇒ ⇒ and
+//   ⭐ the published number of the tests could not be reproduced from
+//   ⭐ a fresh clone ⇒ ⇒ ⇒ and a number that only holds on one
+//   ⭐ machine is not a number ⇒ ⇒ ⇒.
+// ⭐⭐⭐ THE FIX: the repository carries the SOURCE of the scripts ⇒ ⇒ ⇒
+//   ⭐ (at `docs/ci-pilot-package/scripts/`) ⇒ ⇒ ⇒ and the source is
+//   ⭐ the copy of the history ⇒ ⇒ ⇒ so the script that the owner
+//   ⭐ publishes is the script of the repository ⇒ ⇒ ⇒ and the two
+//   ⭐ never drift ⇒ ⇒ ⇒.
+// ============================================================
+
+/** ⭐⭐⭐ The folder of the repository that carries the source of the scripts. */
+export const SOURCE_OF_SCRIPTS = path.join('docs', 'ci-pilot-package', 'scripts');
+
+/**
+ * ⭐⭐⭐ The scripts that the line needs and the repository does not carry.
+ * @param line The text of the line of the workflow.
+ * @param repoRoot The root of the repository.
+ */
+export function missingScriptSources(line: string, repoRoot: string): string[] {
+  const missing: string[] = [];
+  const named = new Set<string>(REPO_SCRIPTS);
+  for (const match of line.matchAll(/(\.github\/workflows\/scripts\/[A-Za-z0-9._-]+\.py)/g)) {
+    named.add(match[1]!);
+  }
+  for (const script of named) {
+    const source = path.join(repoRoot, SOURCE_OF_SCRIPTS, path.basename(script));
+    if (!existsSync(source)) {
+      missing.push(`${script} (the repository carries no source of it)`);
+      continue;
+    }
+    const history = spawnSync('git', ['log', '--format=%H', '--', script], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+    });
+    if (history.status !== 0) {
+      missing.push(`${script} (the history carries no copy of it)`);
+      continue;
+    }
+    // ⭐⭐⭐ the newest commit that HOLDS the file ⇒ ⇒ ⇒ (the newest
+    //   ⭐⭐⭐ commit that touched it may have DELETED it ⇒ ⇒ ⇒)
+    let original: Buffer | null = null;
+    const commits = (history.stdout ?? '')
+      .split('\n')
+      .map((value) => value.trim())
+      .filter((value) => value !== '');
+    for (const sha of commits) {
+      const shown = spawnSync('git', ['show', `${sha}:${script}`], { cwd: repoRoot });
+      if (shown.status === 0) {
+        original = shown.stdout;
+        break;
+      }
+    }
+    if (original === null) {
+      missing.push(`${script} (the history cannot show the copy of it)`);
+      continue;
+    }
+    if (!original.equals(readFileSync(source))) {
+      missing.push(`${script} (the copy of the repository is not the copy of the history)`);
+    }
+  }
+  return missing;
+}
+
 test('② every guard that the line names exists on disk at the path of the repository', () => {
   const named = new Set<string>();
   for (const match of LINE.matchAll(/(?:^|[\s'"(])(tools\/[A-Za-z0-9._-]+\.(?:py|ts))/g)) {
-    named.add(match[1]!);
-  }
-  for (const match of LINE.matchAll(/(\.github\/workflows\/scripts\/[A-Za-z0-9._-]+\.py)/g)) {
     named.add(match[1]!);
   }
   assert.ok(named.size > 0, 'the line names no tool at all');
@@ -163,12 +231,21 @@ test('② every guard that the line names exists on disk at the path of the repo
       `the line names a tool that the repository does not carry: ${relative}`,
     );
   }
-  for (const script of REPO_SCRIPTS) {
-    assert.ok(
-      existsSync(path.join(REPO, script)),
-      `the line needs a script that the repository does not carry: ${script}`,
-    );
-  }
+  const missing = missingScriptSources(LINE, REPO);
+  assert.deepEqual(
+    missing,
+    [],
+    `the line needs scripts that the repository does not carry: ${missing.join(' · ')}`,
+  );
+});
+
+test('② the negative proof — a line that names a script the repository does not carry is refused', () => {
+  const line = LINE + '\n' + '        run: python3 .github/workflows/scripts/ghost-script.py' + '\n';
+  const missing = missingScriptSources(line, REPO);
+  assert.ok(
+    missing.some((entry) => entry.includes('ghost-script.py')),
+    'the checker did not catch the script that the repository does not carry',
+  );
 });
 
 test('③ every script that the line names exists in package.json', () => {
