@@ -1528,7 +1528,23 @@ async function main(): Promise<void> {
 
 // ⭐⭐⭐ The command runs only when this file is the entry point ⇒ so
 // ⭐⭐⭐ a test may import the tool without running the command.
-if (process.argv[1] && nodePath.resolve(process.argv[1]) === nodePath.resolve(import.meta.filename)) {
+/**
+ * ⭐⭐⭐ IS THIS FILE THE ONE THE COMMAND CALLED?
+ * ⭐⭐⭐ The two paths are compared AFTER the real path of each one
+ * ⭐⭐⭐ ⇒ the tool answers even when it is called through a link ⇒
+ * ⭐⭐⭐ ⇒ (and a link is a normal way to call a tool) ⇒ ⇒ ⇒ and it
+ * ⭐⭐⭐ never answers when it is only imported.
+ */
+export function isEntryPoint(entry: string | undefined = process.argv[1]): boolean {
+  if (entry === undefined) return false;
+  try {
+    return fs.realpathSync(entry) === fs.realpathSync(import.meta.filename);
+  } catch {
+    return nodePath.resolve(entry) === nodePath.resolve(import.meta.filename);
+  }
+}
+
+if (isEntryPoint()) {
   main().catch((error: unknown) => {
     const message = error instanceof Error ? error.message : String(error);
     process.stderr.write(`⛔ knowledge-arabic-check — ${message}\n`);

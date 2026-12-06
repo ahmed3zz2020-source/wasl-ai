@@ -186,8 +186,17 @@ def main() -> int:
     print(f"✅ أسئلة Q-L = {v['q_l_count']} · أسئلة إضافية = {v['c_extra']}")
     print(f"✅ جداول = {v['tables']} · حروف = {v['chars']}")
     print(f"✅ تصريح سالب = {v['has_negative']} · نطاق الخدمات = {v['has_scope']} · بند السرية = {v['has_nda']}")
-    if v["q_l_count"] != 18:
+    # ⭐⭐⭐ العقد: الأرقام الثمانية عشر بالاسم ⇒ لا العدد وحده ⇒
+    #   ⇒ فسؤال ضاع وسؤال آخر تكرّر ⇒ العدد يبقى ١٨ ⇒ والعدّ ينام.
+    expected_ids = [f"Q-L{n}" for n in range(1, 19)]
+    if v["q_l_count"] != 18 or v["q_l_ids"] != expected_ids:
         print(f"⛔ عدد أسئلة Q-L = {v['q_l_count']} (المتوقَّع ١٨)")
+        missing = [i for i in expected_ids if i not in v["q_l_ids"]]
+        extra = [i for i in v["q_l_ids"] if i not in expected_ids]
+        if missing:
+            print(f"⛔ أسئلة ناقصة: {' · '.join(missing)}")
+        if extra:
+            print(f"⛔ أسئلة زائدة: {' · '.join(extra)}")
         return 1
     return 0
 
