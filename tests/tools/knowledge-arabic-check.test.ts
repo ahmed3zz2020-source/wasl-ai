@@ -37,7 +37,7 @@
 // ============================================================
 
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -371,4 +371,59 @@ test('w10-6) the contract of the Arabic normalisation', async (t) => {
     ]);
     assert.equal(missing.status, 2, 'a contract that cannot be read must exit with 2');
   });
+});
+
+// ============================================================
+// نقطة الدخول — إصلاح الموجة الرابعة عشرة (w14-c)
+// ------------------------------------------------------------
+// ما الذي يثبته هذا البلوك
+// الحارس يبقى شغّالاً لما الأمر يناديه بمسار بيعدّي على رابط.
+// والسبب إن المسارين بيتقارنوا بعد المسار الحقيقي لكل واحد فيهم.
+// وليه الموضوع مهم: حارس ما بيشتغلش بيطبع ولا حاجة وبيرجع صفر،
+// والقارئ بيحسب ده نجاح، والشجرة ممكن تتكسر في حالها.
+// ممنوع: مفيش قاعدة بيانات ولا شبكة ولا سيرفر.
+// النسخة المؤقتة جوه شجرة المستودع (المجلد .local/test-scratch)
+// وبتتشال في آخر الاختبار.
+// ============================================================
+
+const W14C_REPO = path.resolve(import.meta.dirname, '..', '..');
+const W14C_SCRATCH = path.join(W14C_REPO, '.local', 'test-scratch');
+
+function w14cRun(tool: string, args: readonly string[]): {
+  status: number;
+  stdout: string;
+  stderr: string;
+} {
+  const result = spawnSync(process.execPath, ['--experimental-strip-types', tool, ...args], {
+    encoding: 'utf8',
+    timeout: 180000,
+  });
+  return {
+    status: typeof result.status === 'number' ? result.status : -1,
+    stdout: result.stdout ?? '',
+    stderr: result.stderr ?? '',
+  };
+}
+
+test('الحارس يبقى شغّالاً لما يتنادى عن طريق رابط', () => {
+  fs.mkdirSync(W14C_SCRATCH, { recursive: true });
+  const scratch = fs.mkdtempSync(path.join(W14C_SCRATCH, 'w14c-link-'));
+  const link = path.join(scratch, 'repo-link');
+  fs.symlinkSync(W14C_REPO, link, 'dir');
+  try {
+    const direct = w14cRun(path.join(W14C_REPO, 'tools', 'knowledge-arabic-check.ts'), ['--root', W14C_REPO]);
+    const through = w14cRun(path.join(link, 'tools', 'knowledge-arabic-check.ts'), ['--root', link]);
+    assert.notEqual(
+      through.stdout.trim(),
+      '',
+      'الحارس مطبعش حاجة، يعني هو ما اشتغلش، وده نجاح صامت',
+    );
+    assert.equal(
+      through.status,
+      direct.status,
+      'إجابة الحارس اتغيّرت لما اتنادى عن طريق رابط',
+    );
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
 });

@@ -76,7 +76,7 @@ def apply_rtl(path: Path) -> int:
     return n
 
 
-def verify(path: Path) -> dict:
+def verify(path: Path, source_body: str = "") -> dict:
     from docx import Document
     doc = Document(str(path))
     txt = "\n".join(p.text for p in doc.paragraphs)
@@ -85,20 +85,47 @@ def verify(path: Path) -> dict:
             txt += "\n" + " | ".join(c.text for c in row.cells)
     return {
         "q_l": len(re.findall(r"Q-L\d+", txt)),
+        "q_l_ids": sorted(set(re.findall(r"Q-L\d+", txt)), key=lambda x: int(x.split("-L")[1])),
+        "source_ids": sorted(set(re.findall(r"Q-L\d+", source_body)), key=lambda x: int(x.split("-L")[1])),
         "blanks": txt.count("____"),
+        "source_blanks": source_body.count("____"),
         "internal_left": [m for m in INTERNAL_MARKERS if m in txt],
     }
 
 
 def main() -> int:
     out_dir = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else (ROOT / "out")
-    body = extract_body(SRC.read_text(encoding="utf-8"))
+    source = SRC.read_text(encoding="utf-8")
+    # ⭐⭐⭐ المصدر لازم يحمل علامتَي الأقسام الداخلية ⇒ وإلا فالقصّ
+    #   أدناه ما عاد يثق ⇒ والنسخة تطلع وفيها ما لا يُرسَل.
+    lost_markers = [m for m in INTERNAL_MARKERS if m not in source]
+    body = extract_body(source)
     out_docx = build_docx(body, out_dir)
     n = apply_rtl(out_docx)
-    v = verify(out_docx)
+    v = verify(out_docx, body)
     print(f"✅ اتبنى: {out_docx} ({out_docx.stat().st_size} بايت · فقرات RTL = {n})")
     print(f"✅ أسئلة Q-L ظاهرة = {v['q_l']} · خانات تعبئة = {v['blanks']}")
     print(f"✅ الأقسام الداخلية في النسخة = {v['internal_left'] if v['internal_left'] else 'لا شيء'}")
+    # ⭐⭐⭐ الحارس: الخطاب اللي يروح للمحامي لازم يكون نظيف ⇒
+    #   ⭐ ولا قسم داخلي · ⭐ وكل سؤال من المصدر موجود · ⭐ وكل خانة فاضية.
+    faults = []
+    if lost_markers:
+        faults.append("المصدر فقد العلامة: " + " · ".join(lost_markers))
+    if v["internal_left"]:
+        faults.append("النسخة فيها قسم داخلي: " + " · ".join(v["internal_left"]))
+    if v["q_l_ids"] != v["source_ids"]:
+        missing = [i for i in v["source_ids"] if i not in v["q_l_ids"]]
+        extra = [i for i in v["q_l_ids"] if i not in v["source_ids"]]
+        if missing:
+            faults.append("أسئلة ناقصة في النسخة: " + " · ".join(missing))
+        if extra:
+            faults.append("أسئلة زائدة في النسخة: " + " · ".join(extra))
+    if v["blanks"] < v["source_blanks"]:
+        faults.append(f"خانات التعبئة ناقصة في النسخة: {v['source_blanks']} في المصدر و {v['blanks']} في النسخة")
+    for fault in faults:
+        print(f"⛔ {fault}")
+    if faults:
+        return 1
     return 0
 
 
