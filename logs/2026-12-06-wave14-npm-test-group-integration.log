@@ -1,0 +1,2250 @@
+
+> wasl-ai@0.1.0 test:integration
+> node --experimental-strip-types --test tests/server/foundation-isolation.test.ts tests/server/foundation-api.test.ts tests/server/foundation-identity.test.ts tests/server/foundation-privacy.test.ts tests/server/foundation-deletion.test.ts tests/server/foundation-concurrency.test.ts tests/server/foundation-multi-instance.test.ts tests/server/foundation-consistency.test.ts tests/server/foundation-hosting.test.ts tests/server/foundation-inbox.test.ts tests/server/foundation-docker-hosting.test.ts tests/ui/inbox-ui.test.ts tests/ui/inbox-draft-safety.test.ts tests/ui/inbox-mobile-ux.test.ts tests/ui/inbox-quick-replies.test.ts tests/server/foundation-crm.test.ts tests/server/foundation-sync.test.ts tests/ui/crm-ui.test.ts tests/server/foundation-crm-isolation.test.ts tests/server/foundation-tickets.test.ts tests/ui/tickets-ui.test.ts tests/server/foundation-tickets-assign.test.ts tests/server/foundation-tickets-queue.test.ts tests/server/foundation-tickets-snapshot.test.ts tests/server/foundation-wave2-hardening.test.ts tests/tools/port-reservation.test.ts tests/tools/port-reservation-race.test.ts tests/tools/admin-timeout.test.ts tests/tools/port-reservation-m109.test.ts tests/ui/inbox-session-isolation.test.ts tests/ui/inbox-draft-offline.test.ts tests/ui/tickets-capabilities.test.ts tests/server/read-role-scope.test.ts tests/server/wave5-error-envelope.test.ts tests/server/wave5-retention.test.ts tests/server/wave6-retention-executor.test.ts tests/server/foundation-read-ceilings.test.ts tests/server/foundation-review-fixes.test.ts tests/server/foundation-membership-expiry.test.ts tests/server/wave14-export-read-log.test.ts
+
+TAP version 13
+# Subtest: FOUNDATION 2) API contract, durability and the end to end journey
+    # Subtest: ⭐ AC-09a: the accepted journey passes every step
+    ok 1 - ⭐ AC-09a: the accepted journey passes every step
+      ---
+      duration_ms: 391.642408
+      type: 'test'
+      ...
+    # Subtest: ⭐ AC-09b: the rejected journey is refused
+    ok 2 - ⭐ AC-09b: the rejected journey is refused
+      ---
+      duration_ms: 90.495599
+      type: 'test'
+      ...
+    # Subtest: ⭐ AC-02: a write survives a service restart and a new connection
+    ok 3 - ⭐ AC-02: a write survives a service restart and a new connection
+      ---
+      duration_ms: 136.986273
+      type: 'test'
+      ...
+    # Subtest: ⭐ input validation: the API refuses malformed requests
+    ok 4 - ⭐ input validation: the API refuses malformed requests
+      ---
+      duration_ms: 98.987393
+      type: 'test'
+      ...
+    # Subtest: ⭐ errors are safe: no SQL text and no secrets in the answers
+    ok 5 - ⭐ errors are safe: no SQL text and no secrets in the answers
+      ---
+      duration_ms: 69.671309
+      type: 'test'
+      ...
+    # Subtest: ⭐ AC-01: the health endpoint reports the local scope
+    ok 6 - ⭐ AC-01: the health endpoint reports the local scope
+      ---
+      duration_ms: 8.456417
+      type: 'test'
+      ...
+    1..6
+ok 1 - FOUNDATION 2) API contract, durability and the end to end journey
+  ---
+  duration_ms: 1735.69476
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 7) the concurrent operations (D-067 remediation)
+    # Subtest: ⭐ R-04a: two concurrent transitions, one valid update, no silent loss
+    ok 1 - ⭐ R-04a: two concurrent transitions, one valid update, no silent loss
+      ---
+      duration_ms: 74.172779
+      type: 'test'
+      ...
+    # Subtest: ⭐ R-04b: a stale expected version is a reported conflict
+    ok 2 - ⭐ R-04b: a stale expected version is a reported conflict
+      ---
+      duration_ms: 45.650814
+      type: 'test'
+      ...
+    # Subtest: ⭐ R-04c: an illegal transition is refused under a race
+    ok 3 - ⭐ R-04c: an illegal transition is refused under a race
+      ---
+      duration_ms: 29.641942
+      type: 'test'
+      ...
+    # Subtest: ⭐ R-04d: two concurrent messages are both kept
+    ok 4 - ⭐ R-04d: two concurrent messages are both kept
+      ---
+      duration_ms: 64.041191
+      type: 'test'
+      ...
+    # Subtest: ⭐ R-04e: the memory matches the database and survives a restart
+    ok 5 - ⭐ R-04e: the memory matches the database and survives a restart
+      ---
+      duration_ms: 180.597244
+      type: 'test'
+      ...
+    1..5
+ok 2 - FOUNDATION 7) the concurrent operations (D-067 remediation)
+  ---
+  duration_ms: 1193.095294
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 12) the consistency between two backend instances (M-66)
+    # Subtest: ⭐⭐⭐ M-66a: the same message reference is refused, not dropped
+    ok 1 - ⭐⭐⭐ M-66a: the same message reference is refused, not dropped
+      ---
+      duration_ms: 81.539971
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-66b: a write of one instance is visible to the other at once
+    ok 2 - ⭐⭐⭐ M-66b: a write of one instance is visible to the other at once
+      ---
+      duration_ms: 33.559642
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-66c: a new operation never reads a stale conversation
+    ok 3 - ⭐⭐⭐ M-66c: a new operation never reads a stale conversation
+      ---
+      duration_ms: 48.143755
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-66d: a restarted instance reads the committed state
+    ok 4 - ⭐⭐⭐ M-66d: a restarted instance reads the committed state
+      ---
+      duration_ms: 144.451966
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐ M-66e: two companies run in parallel and never mix
+    ok 5 - ⭐⭐ M-66e: two companies run in parallel and never mix
+      ---
+      duration_ms: 100.565751
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐ M-66f: the append is based on the committed version
+    ok 6 - ⭐⭐ M-66f: the append is based on the committed version
+      ---
+      duration_ms: 50.883341
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐ M-66g: read your writes on the same instance
+    ok 7 - ⭐⭐ M-66g: read your writes on the same instance
+      ---
+      duration_ms: 28.97789
+      type: 'test'
+      ...
+    1..7
+ok 3 - FOUNDATION 12) the consistency between two backend instances (M-66)
+  ---
+  duration_ms: 1153.872787
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 24) the CRM never shows what belongs to another employee (M-83)
+    # Subtest: ⭐⭐⭐ M-83a: the list does not leak the count of the conversations of the other employee
+    ok 1 - ⭐⭐⭐ M-83a: the list does not leak the count of the conversations of the other employee
+      ---
+      duration_ms: 32.992878
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-83b: the list does not leak the TEXT of the last message of the other employee
+    ok 2 - ⭐⭐⭐ M-83b: the list does not leak the TEXT of the last message of the other employee
+      ---
+      duration_ms: 12.750749
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-83c: the list does not leak the moment of the last interaction of the other employee
+    ok 3 - ⭐⭐⭐ M-83c: the list does not leak the moment of the last interaction of the other employee
+      ---
+      duration_ms: 12.765112
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-83d: the ORDER of the list does not leak the activity of the other employee
+    ok 4 - ⭐⭐⭐ M-83d: the ORDER of the list does not leak the activity of the other employee
+      ---
+      duration_ms: 25.670533
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-83e: the profile of the customer shows only the conversations of the agent
+    ok 5 - ⭐⭐⭐ M-83e: the profile of the customer shows only the conversations of the agent
+      ---
+      duration_ms: 20.484448
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-83f: the SEARCH of the agent does not find the secret of the other employee
+    ok 6 - ⭐⭐⭐ M-83f: the SEARCH of the agent does not find the secret of the other employee
+      ---
+      duration_ms: 22.740331
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-83g: the owner and the supervisor keep their approved scope
+    ok 7 - ⭐⭐⭐ M-83g: the owner and the supervisor keep their approved scope
+      ---
+      duration_ms: 42.934605
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-83h: the scope follows the assignment WHILE the CRM is used
+    ok 8 - ⭐⭐⭐ M-83h: the scope follows the assignment WHILE the CRM is used
+      ---
+      duration_ms: 57.984037
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-83i: the viewer reads the whole company (the scope of the core)
+    ok 9 - ⭐⭐⭐ M-83i: the viewer reads the whole company (the scope of the core)
+      ---
+      duration_ms: 9.854148
+      type: 'test'
+      ...
+    1..9
+ok 4 - FOUNDATION 24) the CRM never shows what belongs to another employee (M-83)
+  ---
+  duration_ms: 1451.169772
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 20) the customer CRM works on the real backend (D-071)
+    # Subtest: ⭐⭐⭐ CRM-01: the list is PAGINATED and the total is real
+    ok 1 - ⭐⭐⭐ CRM-01: the list is PAGINATED and the total is real
+      ---
+      duration_ms: 67.433505
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ CRM-02: the search narrows the list and works with the pages
+    ok 2 - ⭐⭐⭐ CRM-02: the search narrows the list and works with the pages
+      ---
+      duration_ms: 28.469002
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ CRM-03: the profile carries the customer and its conversations
+    ok 3 - ⭐⭐⭐ CRM-03: the profile carries the customer and its conversations
+      ---
+      duration_ms: 35.220762
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ CRM-04: the edit needs the capability of the core
+    ok 4 - ⭐⭐⭐ CRM-04: the edit needs the capability of the core
+      ---
+      duration_ms: 39.486912
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ CRM-05: the edit refuses the invalid input
+    ok 5 - ⭐⭐⭐ CRM-05: the edit refuses the invalid input
+      ---
+      duration_ms: 32.685393
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ CRM-06: the edit refuses a customer of another company
+    ok 6 - ⭐⭐⭐ CRM-06: the edit refuses a customer of another company
+      ---
+      duration_ms: 17.697753
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ CRM-07: the edit refuses a stale version (no lost update)
+    ok 7 - ⭐⭐⭐ CRM-07: the edit refuses a stale version (no lost update)
+      ---
+      duration_ms: 35.814642
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ CRM-08: the edit is audited
+    ok 8 - ⭐⭐⭐ CRM-08: the edit is audited
+      ---
+      duration_ms: 5.179085
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ CRM-09: an agent reaches only the customers of their conversations
+    ok 9 - ⭐⭐⭐ CRM-09: an agent reaches only the customers of their conversations
+      ---
+      duration_ms: 31.809361
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-77: the refresh asks only for what is new
+    ok 10 - ⭐⭐⭐ M-77: the refresh asks only for what is new
+      ---
+      duration_ms: 44.057524
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ CRM-10: the data survives a RESTART of the server
+    ok 11 - ⭐⭐⭐ CRM-10: the data survives a RESTART of the server
+      ---
+      duration_ms: 133.227051
+      type: 'test'
+      ...
+    1..11
+ok 5 - FOUNDATION 20) the customer CRM works on the real backend (D-071)
+  ---
+  duration_ms: 1733.392087
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 6) the deletion of a tenant (D-067 remediation)
+    # Subtest: ⭐ D-01: the full deletion completes and leaves a durable evidence
+    ok 1 - ⭐ D-01: the full deletion completes and leaves a durable evidence
+      ---
+      duration_ms: 342.900354
+      type: 'test'
+      ...
+    # Subtest: ⭐ D-02: the partial deletion keeps the tenant and the audit trail
+    ok 2 - ⭐ D-02: the partial deletion keeps the tenant and the audit trail
+      ---
+      duration_ms: 205.159715
+      type: 'test'
+      ...
+    # Subtest: ⭐ D-03: a failing step rolls the whole deletion back
+    ok 3 - ⭐ D-03: a failing step rolls the whole deletion back
+      ---
+      duration_ms: 213.106053
+      type: 'test'
+      ...
+    # Subtest: ⭐ D-04: an unknown or foreign request never reports a success
+    ok 4 - ⭐ D-04: an unknown or foreign request never reports a success
+      ---
+      duration_ms: 295.507258
+      type: 'test'
+      ...
+    1..4
+ok 6 - FOUNDATION 6) the deletion of a tenant (D-067 remediation)
+  ---
+  duration_ms: 1543.292021
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 20) the image definition and the local compose (M-75)
+    # Subtest: ⭐⭐⭐ M-75a: the image holds no secret and it is not a root image
+    ok 1 - ⭐⭐⭐ M-75a: the image holds no secret and it is not a root image
+      ---
+      duration_ms: 4.255002
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-75b: the compose file publishes the backend on the loopback only
+    ok 2 - ⭐⭐⭐ M-75b: the compose file publishes the backend on the loopback only
+      ---
+      duration_ms: 2.033882
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-75c: the dynamic drill (build, compose, health, readiness, shutdown)
+    ok 3 - ⭐⭐⭐ M-75c: the dynamic drill (build, compose, health, readiness, shutdown) # SKIP the dynamic drill is BLOCKED in this environment - no Docker daemon answers: spawnSync docker ENOENT
+      ---
+      duration_ms: 3.126491
+      type: 'test'
+      ...
+    1..3
+ok 7 - FOUNDATION 20) the image definition and the local compose (M-75)
+  ---
+  duration_ms: 10.930576
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 16) the preparation of a host (M-70)
+    # Subtest: ⭐⭐⭐ M-70a: the roles of the database are separated
+    ok 1 - ⭐⭐⭐ M-70a: the roles of the database are separated
+      ---
+      duration_ms: 26.080011
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-70b: the liveness and the readiness are two answers
+    ok 2 - ⭐⭐⭐ M-70b: the liveness and the readiness are two answers
+      ---
+      duration_ms: 15.47245
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-70c: SIGTERM stops the server cleanly
+    ok 3 - ⭐⭐⭐ M-70c: SIGTERM stops the server cleanly
+      ---
+      duration_ms: 820.885603
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-70d: the configuration files of the host hold no secret
+    ok 4 - ⭐⭐⭐ M-70d: the configuration files of the host hold no secret
+      ---
+      duration_ms: 7.340406
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-70e: the TLS termination works locally
+    ok 5 - ⭐⭐⭐ M-70e: the TLS termination works locally
+      ---
+      duration_ms: 322.014071
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐ M-70f: a broken sensitive configuration fails safely
+    ok 6 - ⭐⭐ M-70f: a broken sensitive configuration fails safely
+      ---
+      duration_ms: 3.665974
+      type: 'test'
+      ...
+    1..6
+ok 8 - FOUNDATION 16) the preparation of a host (M-70)
+  ---
+  duration_ms: 1724.154929
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 3) identity, roles and sessions
+    # Subtest: ⭐ AC-05a: the owner can do the owner things
+    ok 1 - ⭐ AC-05a: the owner can do the owner things
+      ---
+      duration_ms: 170.479127
+      type: 'test'
+      ...
+    # Subtest: ⭐ AC-05b: the supervisor can write but not delete
+    ok 2 - ⭐ AC-05b: the supervisor can write but not delete
+      ---
+      duration_ms: 128.306257
+      type: 'test'
+      ...
+    # Subtest: ⭐ AC-05c: the agent can write but not create or export
+    ok 3 - ⭐ AC-05c: the agent can write but not create or export
+      ---
+      duration_ms: 137.633258
+      type: 'test'
+      ...
+    # Subtest: ⭐ AC-05d: the viewer can only read
+    ok 4 - ⭐ AC-05d: the viewer can only read
+      ---
+      duration_ms: 88.999085
+      type: 'test'
+      ...
+    # Subtest: ⭐ AC-05e: a role sent by the client changes nothing
+    ok 5 - ⭐ AC-05e: a role sent by the client changes nothing
+      ---
+      duration_ms: 92.061417
+      type: 'test'
+      ...
+    # Subtest: ⭐ AC-05f: the tenant of a session cannot be switched by the client
+    ok 6 - ⭐ AC-05f: the tenant of a session cannot be switched by the client
+      ---
+      duration_ms: 134.219803
+      type: 'test'
+      ...
+    # Subtest: ⭐ AC-06a: an expired session is refused
+    ok 7 - ⭐ AC-06a: an expired session is refused
+      ---
+      duration_ms: 2622.740046
+      type: 'test'
+      ...
+    # Subtest: ⭐ AC-06b: a revoked session is refused
+    ok 8 - ⭐ AC-06b: a revoked session is refused
+      ---
+      duration_ms: 79.521407
+      type: 'test'
+      ...
+    # Subtest: ⭐ AC-06c: a disabled membership stops the next operation
+    ok 9 - ⭐ AC-06c: a disabled membership stops the next operation
+      ---
+      duration_ms: 90.134252
+      type: 'test'
+      ...
+    # Subtest: ⭐ M59: a role change in the database is effective on the next request
+    ok 10 - ⭐ M59: a role change in the database is effective on the next request
+      ---
+      duration_ms: 108.545429
+      type: 'test'
+      ...
+    # Subtest: ⭐ M59b: a token of one company cannot be replayed in another
+    ok 11 - ⭐ M59b: a token of one company cannot be replayed in another
+      ---
+      duration_ms: 62.814319
+      type: 'test'
+      ...
+    # Subtest: ⭐ R-01: the migration connection uses the owner role and its own password
+    ok 12 - ⭐ R-01: the migration connection uses the owner role and its own password
+      ---
+      duration_ms: 21.468978
+      type: 'test'
+      ...
+    # Subtest: ⭐ R-02: the seed restores the identity rows after a tenant wipe
+    ok 13 - ⭐ R-02: the seed restores the identity rows after a tenant wipe
+      ---
+      duration_ms: 537.70029
+      type: 'test'
+      ...
+    # Subtest: ⭐ R-03a: a disabled account stops the next request
+    ok 14 - ⭐ R-03a: a disabled account stops the next request
+      ---
+      duration_ms: 84.399386
+      type: 'test'
+      ...
+    # Subtest: ⭐ R-03b: an old session stays dead after a new login
+    ok 15 - ⭐ R-03b: an old session stays dead after a new login
+      ---
+      duration_ms: 141.845604
+      type: 'test'
+      ...
+    # Subtest: ⭐ R-03c: a tampered token is refused
+    ok 16 - ⭐ R-03c: a tampered token is refused
+      ---
+      duration_ms: 67.141841
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐ R-03d: the local passcode uses a dedicated KDF (scrypt), salted and never stored in clear
+    ok 17 - ⭐⭐ R-03d: the local passcode uses a dedicated KDF (scrypt), salted and never stored in clear
+      ---
+      duration_ms: 182.680985
+      type: 'test'
+      ...
+    1..17
+ok 9 - FOUNDATION 3) identity, roles and sessions
+  ---
+  duration_ms: 5677.608963
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 18) the customer inbox works on the real backend (D-070)
+    # Subtest: ⭐⭐⭐ IN-01: the list carries the customer, the state and the last message
+    ok 1 - ⭐⭐⭐ IN-01: the list carries the customer, the state and the last message
+      ---
+      duration_ms: 34.454991
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ IN-02: the detail carries the messages in their order
+    ok 2 - ⭐⭐⭐ IN-02: the detail carries the messages in their order
+      ---
+      duration_ms: 23.87071
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ IN-03: a reply is stored as an OUTBOUND message of the employee
+    ok 3 - ⭐⭐⭐ IN-03: a reply is stored as an OUTBOUND message of the employee
+      ---
+      duration_ms: 39.269795
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ IN-04: the same reply twice is REFUSED, never stored twice
+    ok 4 - ⭐⭐⭐ IN-04: the same reply twice is REFUSED, never stored twice
+      ---
+      duration_ms: 33.806286
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ IN-05: the state changes only through the transitions of the core
+    ok 5 - ⭐⭐⭐ IN-05: the state changes only through the transitions of the core
+      ---
+      duration_ms: 28.032812
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ IN-06: the assignment refuses an employee of another company
+    ok 6 - ⭐⭐⭐ IN-06: the assignment refuses an employee of another company
+      ---
+      duration_ms: 18.833951
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ IN-07: the search and the filters narrow the list
+    ok 7 - ⭐⭐⭐ IN-07: the search and the filters narrow the list
+      ---
+      duration_ms: 54.198755
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ IN-08: a company cannot read the conversations of another one
+    ok 8 - ⭐⭐⭐ IN-08: a company cannot read the conversations of another one
+      ---
+      duration_ms: 20.270407
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ IN-09: the capabilities are respected (the viewer and the agent)
+    ok 9 - ⭐⭐⭐ IN-09: the capabilities are respected (the viewer and the agent)
+      ---
+      duration_ms: 40.851852
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ IN-10: the scope of an agent is the conversations that are assigned to them
+    ok 10 - ⭐⭐⭐ IN-10: the scope of an agent is the conversations that are assigned to them
+      ---
+      duration_ms: 18.567351
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ IN-11: a session that is over cannot change anything
+    ok 11 - ⭐⭐⭐ IN-11: a session that is over cannot change anything
+      ---
+      duration_ms: 70.449356
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ IN-12: the messages survive a restart of the server
+    ok 12 - ⭐⭐⭐ IN-12: the messages survive a restart of the server
+      ---
+      duration_ms: 60.242838
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ IN-13: two backends on one database see the same thing
+    ok 13 - ⭐⭐⭐ IN-13: two backends on one database see the same thing
+      ---
+      duration_ms: 99.652223
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ IN-14: the journey from the login to the closed conversation
+    ok 14 - ⭐⭐⭐ IN-14: the journey from the login to the closed conversation
+      ---
+      duration_ms: 384.269992
+      type: 'test'
+      ...
+    1..14
+ok 10 - FOUNDATION 18) the customer inbox works on the real backend (D-070)
+  ---
+  duration_ms: 1708.86423
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 1) isolation, RLS protection and atomicity
+    # Subtest: ⭐ AC-03a: the two companies do not share conversations
+    ok 1 - ⭐ AC-03a: the two companies do not share conversations
+      ---
+      duration_ms: 86.447366
+      type: 'test'
+      ...
+    # Subtest: ⭐ AC-03b: writes of another company are refused
+    ok 2 - ⭐ AC-03b: writes of another company are refused
+      ---
+      duration_ms: 20.065348
+      type: 'test'
+      ...
+    # Subtest: ⭐ AC-03c: the export and the deletion of another company are refused
+    ok 3 - ⭐ AC-03c: the export and the deletion of another company are refused
+      ---
+      duration_ms: 19.640247
+      type: 'test'
+      ...
+    # Subtest: ⭐ AC-04a: the request role cannot bypass the row level security
+    ok 4 - ⭐ AC-04a: the request role cannot bypass the row level security
+      ---
+      duration_ms: 14.891091
+      type: 'test'
+      ...
+    # Subtest: ⭐ AC-04b: no tenant context means no rows
+    ok 5 - ⭐ AC-04b: no tenant context means no rows
+      ---
+      duration_ms: 4.201696
+      type: 'test'
+      ...
+    # Subtest: ⭐ AC-04c: the isolation policy is enabled and forced
+    ok 6 - ⭐ AC-04c: the isolation policy is enabled and forced
+      ---
+      duration_ms: 4.398774
+      type: 'test'
+      ...
+    # Subtest: ⭐ AC-07: a failed composite operation leaves nothing behind
+    ok 7 - ⭐ AC-07: a failed composite operation leaves nothing behind
+      ---
+      duration_ms: 14.34043
+      type: 'test'
+      ...
+    # Subtest: ⭐ AC-07b: a thrown error inside a unit of work rolls everything back
+    ok 8 - ⭐ AC-07b: a thrown error inside a unit of work rolls everything back
+      ---
+      duration_ms: 6.207191
+      type: 'test'
+      ...
+    # Subtest: ⭐ R-02a: three companies, every operation, no cross talk
+    ok 9 - ⭐ R-02a: three companies, every operation, no cross talk
+      ---
+      duration_ms: 735.150847
+      type: 'test'
+      ...
+    # Subtest: ⭐ R-02b: the client cannot choose the tenant
+    ok 10 - ⭐ R-02b: the client cannot choose the tenant
+      ---
+      duration_ms: 81.815116
+      type: 'test'
+      ...
+    # Subtest: ⭐ R-02c: the database itself refuses a foreign row
+    ok 11 - ⭐ R-02c: the database itself refuses a foreign row
+      ---
+      duration_ms: 68.074764
+      type: 'test'
+      ...
+    # Subtest: ⭐ R-02d: concurrent requests of two companies do not mix
+    ok 12 - ⭐ R-02d: concurrent requests of two companies do not mix
+      ---
+      duration_ms: 208.506619
+      type: 'test'
+      ...
+    # Subtest: ⭐ R-02e: the audit trails of the companies are separated
+    ok 13 - ⭐ R-02e: the audit trails of the companies are separated
+      ---
+      duration_ms: 181.176436
+      type: 'test'
+      ...
+    1..13
+ok 11 - FOUNDATION 1) isolation, RLS protection and atomicity
+  ---
+  duration_ms: 2521.072064
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 26) the expiry of a membership is read from the database (W13 · R2-09)
+    # Subtest: ⭐ ⑥ the column `memberships.expires_at` exists and the migration 009 is recorded
+    ok 1 - ⭐ ⑥ the column `memberships.expires_at` exists and the migration 009 is recorded
+      ---
+      duration_ms: 36.74611
+      type: 'test'
+      ...
+    # Subtest: ⭐ ① an expired member is NOT registered in the mirror and its path is refused (403)
+    ok 2 - ⭐ ① an expired member is NOT registered in the mirror and its path is refused (403)
+      ---
+      duration_ms: 346.842527
+      type: 'test'
+      ...
+    # Subtest: ⭐ ② a member that has NOT expired works as usual (200)
+    ok 3 - ⭐ ② a member that has NOT expired works as usual (200)
+      ---
+      duration_ms: 209.598686
+      type: 'test'
+      ...
+    # Subtest: ⭐ ③ a member WITHOUT an expiry works as usual (200)
+    ok 4 - ⭐ ③ a member WITHOUT an expiry works as usual (200)
+      ---
+      duration_ms: 186.822342
+      type: 'test'
+      ...
+    # Subtest: ⭐ ④ an expired OWNER leaves the company without a mirror (403 · membership_owner_missing)
+    ok 5 - ⭐ ④ an expired OWNER leaves the company without a mirror (403 · membership_owner_missing)
+      ---
+      duration_ms: 177.510881
+      type: 'test'
+      ...
+    # Subtest: ⭐ ⑤ an expiry that CANNOT be read is treated as expired (the safe close)
+    ok 6 - ⭐ ⑤ an expiry that CANNOT be read is treated as expired (the safe close)
+      ---
+      duration_ms: 0.492796
+      type: 'test'
+      ...
+    # Subtest: ⭐ ⑦ an expired member of ANOTHER company does not touch this one
+    ok 7 - ⭐ ⑦ an expired member of ANOTHER company does not touch this one
+      ---
+      duration_ms: 373.017249
+      type: 'test'
+      ...
+    1..7
+ok 12 - FOUNDATION 26) the expiry of a membership is read from the database (W13 · R2-09)
+  ---
+  duration_ms: 1924.978189
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 8) two backend instances on one database (M-01)
+    # Subtest: ⭐⭐ M-01a: a write of one instance is visible to the other
+    ok 1 - ⭐⭐ M-01a: a write of one instance is visible to the other
+      ---
+      duration_ms: 50.179264
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐ M-01b: two instances update at the same time, no update is lost
+    ok 2 - ⭐⭐ M-01b: two instances update at the same time, no update is lost
+      ---
+      duration_ms: 48.042592
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-01c: the second instance sees the committed state (no stale memory)
+    ok 3 - ⭐⭐⭐ M-01c: the second instance sees the committed state (no stale memory)
+      ---
+      duration_ms: 36.858055
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐ M-01d: the instances never mix the companies
+    ok 4 - ⭐⭐ M-01d: the instances never mix the companies
+      ---
+      duration_ms: 18.347056
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐ M-01e: a message written by one instance is stored once and seen by the other
+    ok 5 - ⭐⭐ M-01e: a message written by one instance is stored once and seen by the other
+      ---
+      duration_ms: 32.309968
+      type: 'test'
+      ...
+    1..5
+ok 13 - FOUNDATION 8) two backend instances on one database (M-01)
+  ---
+  duration_ms: 1040.798339
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 4) privacy, retention and deletion
+    # Subtest: ⭐ the retention policies round trip and are per class
+    ok 1 - ⭐ the retention policies round trip and are per class
+      ---
+      duration_ms: 138.02505
+      type: 'test'
+      ...
+    # Subtest: ⭐ an unknown data class is refused
+    ok 2 - ⭐ an unknown data class is refused
+      ---
+      duration_ms: 76.694033
+      type: 'test'
+      ...
+    # Subtest: ⭐ the export contains the tenant data and nothing else
+    ok 3 - ⭐ the export contains the tenant data and nothing else
+      ---
+      duration_ms: 189.140902
+      type: 'test'
+      ...
+    # Subtest: ⭐ the deletion preview changes nothing
+    ok 4 - ⭐ the deletion preview changes nothing
+      ---
+      duration_ms: 85.869319
+      type: 'test'
+      ...
+    # Subtest: ⭐ the deletion removes the data and keeps the audit trail
+    ok 5 - ⭐ the deletion removes the data and keeps the audit trail
+      ---
+      duration_ms: 118.64853
+      type: 'test'
+      ...
+    # Subtest: ⭐ a deletion request of another company cannot be executed here
+    ok 6 - ⭐ a deletion request of another company cannot be executed here
+      ---
+      duration_ms: 658.546676
+      type: 'test'
+      ...
+    # Subtest: ⭐ the deletion request cannot be executed twice
+    ok 7 - ⭐ the deletion request cannot be executed twice
+      ---
+      duration_ms: 110.694334
+      type: 'test'
+      ...
+    1..7
+ok 14 - FOUNDATION 4) privacy, retention and deletion
+  ---
+  duration_ms: 2275.667445
+  type: 'test'
+  ...
+# Subtest: w13-c) the reads of the finding stop at 200 — and the proof that the ceiling is alive
+    # Subtest: ⭐⭐⭐ ① the inbox read of the messages returns 200 rows of the 500 that are planted
+    ok 1 - ⭐⭐⭐ ① the inbox read of the messages returns 200 rows of the 500 that are planted
+      ---
+      duration_ms: 30.44361
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ ② the CRM read of the conversations returns 200 rows of the 251 that are planted
+    ok 2 - ⭐⭐⭐ ② the CRM read of the conversations returns 200 rows of the 251 that are planted
+      ---
+      duration_ms: 13.693818
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ ③ the log of the changes of a ticket returns 200 rows of the 500 that are planted
+    ok 3 - ⭐⭐⭐ ③ the log of the changes of a ticket returns 200 rows of the 500 that are planted
+      ---
+      duration_ms: 15.912517
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ ④ the export of the company stops at 200 on EVERY collection
+    ok 4 - ⭐⭐⭐ ④ the export of the company stops at 200 on EVERY collection
+      ---
+      duration_ms: 27.487414
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ ⑤ a small answer is NOT cut
+    ok 5 - ⭐⭐⭐ ⑤ a small answer is NOT cut
+      ---
+      duration_ms: 3.901056
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ ⑥ the list of the policies of the company carries the ceiling too
+    ok 6 - ⭐⭐⭐ ⑥ the list of the policies of the company carries the ceiling too
+      ---
+      duration_ms: 2.400458
+      type: 'test'
+      ...
+    1..6
+ok 15 - w13-c) the reads of the finding stop at 200 — and the proof that the ceiling is alive
+  ---
+  duration_ms: 721.272869
+  type: 'test'
+  ...
+# Subtest: w13-c) the places of the finding carry a ceiling — the guard of the pagination reads the same tree
+    # Subtest: ⭐⭐⭐ the reads of exportTenantData (server/policy/retention.ts) carry the ceiling
+    ok 1 - ⭐⭐⭐ the reads of exportTenantData (server/policy/retention.ts) carry the ceiling
+      ---
+      duration_ms: 0.447059
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ the reads of readTenantReadAudit (server/policy/retention.ts) carry the ceiling
+    ok 2 - ⭐⭐⭐ the reads of readTenantReadAudit (server/policy/retention.ts) carry the ceiling
+      ---
+      duration_ms: 0.372518
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ the reads of listRetentionPolicies (server/policy/retention.ts) carry the ceiling
+    ok 3 - ⭐⭐⭐ the reads of listRetentionPolicies (server/policy/retention.ts) carry the ceiling
+      ---
+      duration_ms: 0.17649
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ the reads of readInboxConversation (server/inbox/queries.ts) carry the ceiling
+    ok 4 - ⭐⭐⭐ the reads of readInboxConversation (server/inbox/queries.ts) carry the ceiling
+      ---
+      duration_ms: 0.088228
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ the reads of readCustomer (server/crm/queries.ts) carry the ceiling
+    ok 5 - ⭐⭐⭐ the reads of readCustomer (server/crm/queries.ts) carry the ceiling
+      ---
+      duration_ms: 0.069275
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ the reads of readTicketChanges (server/tickets/queries.ts) carry the ceiling
+    ok 6 - ⭐⭐⭐ the reads of readTicketChanges (server/tickets/queries.ts) carry the ceiling
+      ---
+      duration_ms: 0.104562
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ the three lists of the file of the other assistant carry a ceiling too
+    ok 7 - ⭐⭐⭐ the three lists of the file of the other assistant carry a ceiling too
+      ---
+      duration_ms: 0.726533
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ the ceiling of the product is 200
+    ok 8 - ⭐⭐⭐ the ceiling of the product is 200
+      ---
+      duration_ms: 1.382221
+      type: 'test'
+      ...
+    1..8
+ok 16 - w13-c) the places of the finding carry a ceiling — the guard of the pagination reads the same tree
+  ---
+  duration_ms: 735.567175
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 2) the five fixes of the review of the code (R2-02 · R2-03 · R2-05 · R2-07 · R2-08) and the line of R2-09
+    # Subtest: ⭐⭐⭐ R2-02 (أ): the export refuses more than 200 tickets (400 · export_too_large)
+    ok 1 - ⭐⭐⭐ R2-02 (أ): the export refuses more than 200 tickets (400 · export_too_large)
+      ---
+      duration_ms: 89.036819
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ R2-02 (ب): the old number (5000) would have let the 201 rows through
+    ok 2 - ⭐⭐⭐ R2-02 (ب): the old number (5000) would have let the 201 rows through
+      ---
+      duration_ms: 18.435694
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ R2-03 (أ): a conversation points at a customer of THIS company (404 · customer_not_found)
+    ok 3 - ⭐⭐⭐ R2-03 (أ): a conversation points at a customer of THIS company (404 · customer_not_found)
+      ---
+      duration_ms: 13.93352
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ R2-03 (ب): the customer of the company still works (and a conversation without a customer too)
+    ok 4 - ⭐⭐⭐ R2-03 (ب): the customer of the company still works (and a conversation without a customer too)
+      ---
+      duration_ms: 25.516803
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ R2-05 (أ): the creation never writes over a customer that exists (409 · customer_exists)
+    ok 5 - ⭐⭐⭐ R2-05 (أ): the creation never writes over a customer that exists (409 · customer_exists)
+      ---
+      duration_ms: 14.67101
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ R2-05 (ب): a customer of ANOTHER company is refused the same way (409 · customer_exists)
+    ok 6 - ⭐⭐⭐ R2-05 (ب): a customer of ANOTHER company is refused the same way (409 · customer_exists)
+      ---
+      duration_ms: 10.653498
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ R2-08 (أ): the class of the data is a closed set (400 · data_class_invalid)
+    ok 7 - ⭐⭐⭐ R2-08 (أ): the class of the data is a closed set (400 · data_class_invalid)
+      ---
+      duration_ms: 13.648994
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ R2-08 (ب): the classes of the set are still accepted (201)
+    ok 8 - ⭐⭐⭐ R2-08 (ب): the classes of the set are still accepted (201)
+      ---
+      duration_ms: 28.313862
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ R2-07 (أ): the list of the customers takes a page (400 · limit_invalid)
+    ok 9 - ⭐⭐⭐ R2-07 (أ): the list of the customers takes a page (400 · limit_invalid)
+      ---
+      duration_ms: 4.662419
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ R2-07 (ب): the page holds the rows it was asked for (and no more)
+    ok 10 - ⭐⭐⭐ R2-07 (ب): the page holds the rows it was asked for (and no more)
+      ---
+      duration_ms: 16.751643
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ R2-09: the query of the memberships reads the date of the end and does not break on a database without the column
+    ok 11 - ⭐⭐⭐ R2-09: the query of the memberships reads the date of the end and does not break on a database without the column
+      ---
+      duration_ms: 59.684386
+      type: 'test'
+      ...
+    1..11
+ok 17 - FOUNDATION 2) the five fixes of the review of the code (R2-02 · R2-03 · R2-05 · R2-07 · R2-08) and the line of R2-09
+  ---
+  duration_ms: 1029.776775
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 23) the refresh and the lost answer on two instances (D-071)
+    # Subtest: ⭐⭐⭐ SY-01: M-77 — the second instance sees the new message of the first
+    ok 1 - ⭐⭐⭐ SY-01: M-77 — the second instance sees the new message of the first
+      ---
+      duration_ms: 98.556713
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ SY-02: M-80 — the same reference through the two instances is stored ONCE
+    ok 2 - ⭐⭐⭐ SY-02: M-80 — the same reference through the two instances is stored ONCE
+      ---
+      duration_ms: 26.414457
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ SY-03: the CRM of the two instances carries the same customers
+    ok 3 - ⭐⭐⭐ SY-03: the CRM of the two instances carries the same customers
+      ---
+      duration_ms: 30.026263
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ SY-04: the lock of the customer is shared by the two instances
+    ok 4 - ⭐⭐⭐ SY-04: the lock of the customer is shared by the two instances
+      ---
+      duration_ms: 40.759423
+      type: 'test'
+      ...
+    1..4
+ok 18 - FOUNDATION 23) the refresh and the lost answer on two instances (D-071)
+  ---
+  duration_ms: 848.981578
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 4) the regression of M-89 and M-90 (the assignment and the customer)
+    # Subtest: ⭐⭐⭐ M-89 — the supervisor may create BUT may NOT assign at the creation
+    ok 1 - ⭐⭐⭐ M-89 — the supervisor may create BUT may NOT assign at the creation
+      ---
+      duration_ms: 20.10224
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-89 — the assignee of another company is refused
+    ok 2 - ⭐⭐⭐ M-89 — the assignee of another company is refused
+      ---
+      duration_ms: 17.887134
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-89 — an assignee who does not exist is refused
+    ok 3 - ⭐⭐⭐ M-89 — an assignee who does not exist is refused
+      ---
+      duration_ms: 7.887538
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-89 — a SUSPENDED member is refused
+    ok 4 - ⭐⭐⭐ M-89 — a SUSPENDED member is refused
+      ---
+      duration_ms: 17.912369
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐ M-89 — the OWNER may assign at the creation (the right stays)
+    ok 5 - ⭐⭐ M-89 — the OWNER may assign at the creation (the right stays)
+      ---
+      duration_ms: 35.79981
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-90 — the customer of the ticket and of the conversation must be the same
+    ok 6 - ⭐⭐⭐ M-90 — the customer of the ticket and of the conversation must be the same
+      ---
+      duration_ms: 28.542354
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐ the correct creation with a conversation of the SAME customer still works
+    ok 7 - ⭐⭐ the correct creation with a conversation of the SAME customer still works
+      ---
+      duration_ms: 26.959431
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐ the creation without an assignee and without a conversation still works
+    ok 8 - ⭐⭐ the creation without an assignee and without a conversation still works
+      ---
+      duration_ms: 11.177425
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐ the agent may NOT create a ticket (the rights did not move)
+    ok 9 - ⭐⭐ the agent may NOT create a ticket (the rights did not move)
+      ---
+      duration_ms: 8.344602
+      type: 'test'
+      ...
+    1..9
+ok 19 - FOUNDATION 4) the regression of M-89 and M-90 (the assignment and the customer)
+  ---
+  duration_ms: 1453.594364
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 4) M-119 — the queue of the tickets that have no assignee
+    # Subtest: ⭐⭐⭐ M-119-1: the queue returns ONLY the tickets that have no assignee
+    ok 1 - ⭐⭐⭐ M-119-1: the queue returns ONLY the tickets that have no assignee
+      ---
+      duration_ms: 16.785952
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-119-2: the counter is EXACTLY the number of the queue
+    ok 2 - ⭐⭐⭐ M-119-2: the counter is EXACTLY the number of the queue
+      ---
+      duration_ms: 24.299027
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-119-3: the counter follows the SAME filters as the list
+    ok 3 - ⭐⭐⭐ M-119-3: the counter follows the SAME filters as the list
+      ---
+      duration_ms: 27.379058
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-119-4: the isolation of the queue (another company)
+    ok 4 - ⭐⭐⭐ M-119-4: the isolation of the queue (another company)
+      ---
+      duration_ms: 12.541969
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-119-5: the queue of the EMPLOYEE is empty (the scope of the role)
+    ok 5 - ⭐⭐⭐ M-119-5: the queue of the EMPLOYEE is empty (the scope of the role)
+      ---
+      duration_ms: 34.561943
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-119-6: NO new right of assignment (the supervisor, the employee, the viewer)
+    ok 6 - ⭐⭐⭐ M-119-6: NO new right of assignment (the supervisor, the employee, the viewer)
+      ---
+      duration_ms: 55.961261
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-119-7: the owner assigns from the queue ⇒ the ticket LEAVES it
+    ok 7 - ⭐⭐⭐ M-119-7: the owner assigns from the queue ⇒ the ticket LEAVES it
+      ---
+      duration_ms: 34.449189
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-119-8: the queue and the ordinary list agree
+    ok 8 - ⭐⭐⭐ M-119-8: the queue and the ordinary list agree
+      ---
+      duration_ms: 36.468428
+      type: 'test'
+      ...
+    1..8
+ok 20 - FOUNDATION 4) M-119 — the queue of the tickets that have no assignee
+  ---
+  duration_ms: 1625.071731
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 4) M-121 — the counter of the queue and its list are ONE snapshot
+ok 21 - FOUNDATION 4) M-121 — the counter of the queue and its list are ONE snapshot
+  ---
+  duration_ms: 1326.481953
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 4) the support tickets and their permissions (D-073)
+    # Subtest: ⭐ the owner creates a ticket and the database really holds it
+    ok 1 - ⭐ the owner creates a ticket and the database really holds it
+      ---
+      duration_ms: 35.853292
+      type: 'test'
+      ...
+    # Subtest: ⭐ the creation is idempotent (the same reference ⇒ the first ticket)
+    ok 2 - ⭐ the creation is idempotent (the same reference ⇒ the first ticket)
+      ---
+      duration_ms: 9.43898
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐ the supervisor may create and edit (the decision of D-071)
+    ok 3 - ⭐⭐ the supervisor may create and edit (the decision of D-071)
+      ---
+      duration_ms: 12.225319
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ the agent may NOT create or edit (the rights of the core)
+    ok 4 - ⭐⭐⭐ the agent may NOT create or edit (the rights of the core)
+      ---
+      duration_ms: 38.184676
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ the viewer may NOT create or edit (read only)
+    ok 5 - ⭐⭐⭐ the viewer may NOT create or edit (read only)
+      ---
+      duration_ms: 8.542371
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ the assignment is the OWNER alone (the fact M-84 corrected)
+    ok 6 - ⭐⭐⭐ the assignment is the OWNER alone (the fact M-84 corrected)
+      ---
+      duration_ms: 25.149942
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐ the assignee must be an employee of THIS company
+    ok 7 - ⭐⭐ the assignee must be an employee of THIS company
+      ---
+      duration_ms: 9.648079
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐ the scope of the employee holds on the tickets
+    ok 8 - ⭐⭐ the scope of the employee holds on the tickets
+      ---
+      duration_ms: 12.453525
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ the DERIVED count follows the same scope (the lesson of M-83)
+    ok 9 - ⭐⭐⭐ the DERIVED count follows the same scope (the lesson of M-83)
+      ---
+      duration_ms: 101.031221
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ the company of another tenant is INVISIBLE (not forbidden)
+    ok 10 - ⭐⭐⭐ the company of another tenant is INVISIBLE (not forbidden)
+      ---
+      duration_ms: 16.665872
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐ the lock of the concurrent edit holds (no lost update)
+    ok 11 - ⭐⭐ the lock of the concurrent edit holds (no lost update)
+      ---
+      duration_ms: 23.026857
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐ the state machine of the tickets is closed
+    ok 12 - ⭐⭐ the state machine of the tickets is closed
+      ---
+      duration_ms: 22.536612
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ closing a ticket does NOT close the conversation (they are not coupled)
+    ok 13 - ⭐⭐⭐ closing a ticket does NOT close the conversation (they are not coupled)
+      ---
+      duration_ms: 35.466461
+      type: 'test'
+      ...
+    # Subtest: ⭐ the activity of the ticket is a fact of the database
+    ok 14 - ⭐ the activity of the ticket is a fact of the database
+      ---
+      duration_ms: 18.416678
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐ the list is filtered, ordered and paginated
+    ok 15 - ⭐⭐ the list is filtered, ordered and paginated
+      ---
+      duration_ms: 33.691496
+      type: 'test'
+      ...
+    1..15
+ok 22 - FOUNDATION 4) the support tickets and their permissions (D-073)
+  ---
+  duration_ms: 1683.894173
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 2) the hardening of the wave — the six findings that are code
+    # Subtest: ⭐ \#1: the raw text of the engine NEVER reaches the client
+    ok 1 - ⭐ \#1: the raw text of the engine NEVER reaches the client
+      ---
+      duration_ms: 75.243124
+      type: 'test'
+      ...
+    # Subtest: ⭐ \#1b: the guard itself — the raw text is mapped to a declared answer
+    ok 2 - ⭐ \#1b: the guard itself — the raw text is mapped to a declared answer
+      ---
+      duration_ms: 0.510262
+      type: 'test'
+      ...
+    # Subtest: ⭐ \#4: the three paging paths share ONE numeric guard
+    ok 3 - ⭐ \#4: the three paging paths share ONE numeric guard
+      ---
+      duration_ms: 118.598732
+      type: 'test'
+      ...
+    # Subtest: ⭐ \#5: the secret of the owner NEVER falls back to the secret of the app
+    ok 4 - ⭐ \#5: the secret of the owner NEVER falls back to the secret of the app
+      ---
+      duration_ms: 1.362896
+      type: 'test'
+      ...
+    # Subtest: ⭐ \#6: `app.actor_id` is NOT written any more ⇒ and the real actor is in the column
+    ok 5 - ⭐ \#6: `app.actor_id` is NOT written any more ⇒ and the real actor is in the column
+      ---
+      duration_ms: 27.74137
+      type: 'test'
+      ...
+    # Subtest: ⭐ \#7: the health endpoint publishes the ceilings ONLY in the local profiles
+    ok 6 - ⭐ \#7: the health endpoint publishes the ceilings ONLY in the local profiles
+      ---
+      duration_ms: 40.259359
+      type: 'test'
+      ...
+    # Subtest: ⭐ \#8: the fixture passcode does NOT travel with the page outside the local profiles
+    ok 7 - ⭐ \#8: the fixture passcode does NOT travel with the page outside the local profiles
+      ---
+      duration_ms: 15.85592
+      type: 'test'
+      ...
+    1..7
+ok 23 - FOUNDATION 2) the hardening of the wave — the six findings that are code
+  ---
+  duration_ms: 1347.823173
+  type: 'test'
+  ...
+# Subtest: WAVE 04 · R2-01) the scope of the role on the read paths
+    # Subtest: ⭐⭐⭐ RS-01: the list of an agent carries ONLY their conversations
+    ok 1 - ⭐⭐⭐ RS-01: the list of an agent carries ONLY their conversations
+      ---
+      duration_ms: 22.840039
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ RS-02: an agent does NOT read a conversation that is not theirs
+    ok 2 - ⭐⭐⭐ RS-02: an agent does NOT read a conversation that is not theirs
+      ---
+      duration_ms: 23.531694
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ RS-03: an agent does NOT read the messages of a conversation that is not theirs
+    ok 3 - ⭐⭐⭐ RS-03: an agent does NOT read the messages of a conversation that is not theirs
+      ---
+      duration_ms: 28.495074
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ RS-04: an agent does NOT read the changes of a conversation that is not theirs
+    ok 4 - ⭐⭐⭐ RS-04: an agent does NOT read the changes of a conversation that is not theirs
+      ---
+      duration_ms: 26.114288
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ RS-05: the list of the customers of an agent carries ONLY their customers
+    ok 5 - ⭐⭐⭐ RS-05: the list of the customers of an agent carries ONLY their customers
+      ---
+      duration_ms: 10.382684
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ RS-06: the owner and the supervisor still reach the whole company
+    ok 6 - ⭐⭐⭐ RS-06: the owner and the supervisor still reach the whole company
+      ---
+      duration_ms: 221.146441
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ RS-07: the viewer still reads the whole company
+    ok 7 - ⭐⭐⭐ RS-07: the viewer still reads the whole company
+      ---
+      duration_ms: 98.431893
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ RS-08: no company reaches a conversation of another one
+    ok 8 - ⭐⭐⭐ RS-08: no company reaches a conversation of another one
+      ---
+      duration_ms: 35.651884
+      type: 'test'
+      ...
+    1..8
+ok 24 - WAVE 04 · R2-01) the scope of the role on the read paths
+  ---
+  duration_ms: 1681.983531
+  type: 'test'
+  ...
+# Subtest: w14-a) the export declares the number of the rows the log of the reads holds
+    # Subtest: ① the export declares the number of the rows of the log
+    ok 1 - ① the export declares the number of the rows of the log
+      ---
+      duration_ms: 60.25037
+      type: 'test'
+      ...
+    # Subtest: ② the page of the log stops at the ceiling and the log is still in the export
+    ok 2 - ② the page of the log stops at the ceiling and the log is still in the export
+      ---
+      duration_ms: 36.096963
+      type: 'test'
+      ...
+    # Subtest: ③ a small log is delivered whole
+    ok 3 - ③ a small log is delivered whole
+      ---
+      duration_ms: 20.993194
+      type: 'test'
+      ...
+    # Subtest: ④ a bundle that does not carry the declaration is reported
+    ok 4 - ④ a bundle that does not carry the declaration is reported
+      ---
+      duration_ms: 0.42684
+      type: 'test'
+      ...
+    # Subtest: ⑤ a declaration that lies is reported
+    ok 5 - ⑤ a declaration that lies is reported
+      ---
+      duration_ms: 0.2827
+      type: 'test'
+      ...
+    # Subtest: ⑥ the specification declares the new field of the contract
+    ok 6 - ⑥ the specification declares the new field of the contract
+      ---
+      duration_ms: 3.886342
+      type: 'test'
+      ...
+    1..6
+ok 25 - w14-a) the export declares the number of the rows the log of the reads holds
+  ---
+  duration_ms: 756.277162
+  type: 'test'
+  ...
+# Subtest: WAVE 5-5: the error envelope of every route of the local API
+    # Subtest: ⭐ the table of the report holds every route the code registers
+    ok 1 - ⭐ the table of the report holds every route the code registers
+      ---
+      duration_ms: 19.003006
+      type: 'test'
+      ...
+    # Subtest: ⭐ the canonical envelope is the one the documentation declares
+    ok 2 - ⭐ the canonical envelope is the one the documentation declares
+      ---
+      duration_ms: 45.193855
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ the guard: the CONTRACT of the envelope holds
+    ok 3 - ⭐⭐⭐ the guard: the CONTRACT of the envelope holds
+      ---
+      duration_ms: 0.51986
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ every error of every route answers the canonical envelope
+    ok 4 - ⭐⭐⭐ every error of every route answers the canonical envelope
+      ---
+      duration_ms: 286.124741
+      type: 'test'
+      ...
+    1..4
+ok 26 - WAVE 5-5: the error envelope of every route of the local API
+  ---
+  duration_ms: 1549.816541
+  type: 'test'
+  ...
+# ⭐⭐⭐ the findings that are the decision of the owner (the language of the message · the status of a refusal):\\nA-01 (R3, message) الرسالة نص حر (ليست رمزاً معلناً) — 31 site(s)\\nA-02 (R3, message) الرسالة نص عربي (ليست رمزاً معلناً) — 1 site(s)\\nA-03 (R3, message) الرسالة هي سبب الرفض الذي كتبته النواة (نص حر) — 33 site(s)\\nA-04 (R3, message) الرسالة هي قيمة من الطلب (تُعاد كما هي) — 10 site(s)\\nA-05 (R4, status) رفض من المنتج يُجاب بحالة 500 — 5 site(s)
+# Subtest: WAVE 5 (w5-7) the retention mechanism and the evidence of the deletion
+    # Subtest: ⭐⭐⭐ ① the window is configuration: an old row is NOT removed
+    ok 1 - ⭐⭐⭐ ① the window is configuration: an old row is NOT removed
+      ---
+      duration_ms: 147.217246
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ ② the scope of a deletion is a closed set
+    ok 2 - ⭐⭐⭐ ② the scope of a deletion is a closed set
+      ---
+      duration_ms: 77.485777
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ ③ the export carries the read log and the history
+    ok 3 - ⭐⭐⭐ ③ the export carries the read log and the history
+      ---
+      duration_ms: 118.146226
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ ④ a promise that is not kept rolls the deletion back
+    ok 4 - ⭐⭐⭐ ④ a promise that is not kept rolls the deletion back
+      ---
+      duration_ms: 139.383911
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ ⑤ the promise of the preview is stored and it is kept
+    ok 5 - ⭐⭐⭐ ⑤ the promise of the preview is stored and it is kept
+      ---
+      duration_ms: 143.066657
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ ⑥ the survivors of a partial deletion are named and they grow
+    ok 6 - ⭐⭐⭐ ⑥ the survivors of a partial deletion are named and they grow
+      ---
+      duration_ms: 12.761094
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ ⑦ the evidence survives the deletion and the receipt verifies it
+    ok 7 - ⭐⭐⭐ ⑦ the evidence survives the deletion and the receipt verifies it
+      ---
+      duration_ms: 13.381564
+      type: 'test'
+      ...
+    1..7
+ok 27 - WAVE 5 (w5-7) the retention mechanism and the evidence of the deletion
+  ---
+  duration_ms: 1553.237721
+  type: 'test'
+  ...
+# Subtest: WAVE 6 (w6-7) the executor of the retention
+    # Subtest: ⭐⭐⭐ ① without approved windows the executor refuses
+    ok 1 - ⭐⭐⭐ ① without approved windows the executor refuses
+      ---
+      duration_ms: 8.376182
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ ② with approved windows the plan lists and the apply removes
+    ok 2 - ⭐⭐⭐ ② with approved windows the plan lists and the apply removes
+      ---
+      duration_ms: 23.756625
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ ③ a failure during the apply removes nothing
+    ok 3 - ⭐⭐⭐ ③ a failure during the apply removes nothing
+      ---
+      duration_ms: 158.391106
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ ④ the approved file without a signature is refused
+    ok 4 - ⭐⭐⭐ ④ the approved file without a signature is refused
+      ---
+      duration_ms: 2.028317
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ ⑤ the command refuses and the plan is its default mode
+    ok 5 - ⭐⭐⭐ ⑤ the command refuses and the plan is its default mode
+      ---
+      duration_ms: 1241.035874
+      type: 'test'
+      ...
+    1..5
+ok 28 - WAVE 6 (w6-7) the executor of the retention
+  ---
+  duration_ms: 2371.565574
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 04) the timeout of the statements (M-102)
+    # Subtest: ⭐⭐⭐ M-102a: the API pool keeps the 15 seconds
+    ok 1 - ⭐⭐⭐ M-102a: the API pool keeps the 15 seconds
+      ---
+      duration_ms: 11.397671
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-102b: the administrative pool asks for 120 seconds
+    ok 2 - ⭐⭐⭐ M-102b: the administrative pool asks for 120 seconds
+      ---
+      duration_ms: 10.949035
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-102c: a POOLED connection keeps its timeout when it is REUSED
+    ok 3 - ⭐⭐⭐ M-102c: a POOLED connection keeps its timeout when it is REUSED
+      ---
+      duration_ms: 17.463362
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-102d: a FAILURE does not change the timeout of the pool
+    ok 4 - ⭐⭐⭐ M-102d: a FAILURE does not change the timeout of the pool
+      ---
+      duration_ms: 34.912052
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-102e: the timeout really cuts a long statement
+    ok 5 - ⭐⭐⭐ M-102e: the timeout really cuts a long statement
+      ---
+      duration_ms: 1511.132774
+      type: 'test'
+      ...
+    1..5
+ok 29 - FOUNDATION 04) the timeout of the statements (M-102)
+  ---
+  duration_ms: 2021.147935
+  type: 'test'
+  ...
+# ACTIVE RESOURCES AT THE END: ["PipeWrap","PipeWrap"]
+# [M-109a] impl=m105 owners=2 tokens=47462-484289-4gi7qsuu:true, 47455-484224-uk7flbe2:false, 47469-484356-ud7ww1xa:true windowOpen=true
+# [M-109a] impl=new owners=1 tokens=47484-484515-nq2smb9v:true, 47476-484456-avdkx9p4:false, 47491-485074-x8esfoer:false windowOpen=false
+# Subtest: FOUNDATION 04) the window of the takeover of a claim (M-109)
+    # Subtest: M-109a: THREE processes ⇒ ⇒ ONE owner (the window is never open)
+    ok 1 - M-109a: THREE processes ⇒ ⇒ ONE owner (the window is never open)
+      ---
+      duration_ms: 9143.337588
+      type: 'test'
+      ...
+    # Subtest: M-109b: the RELEASE never touches the claim of another process
+    ok 2 - M-109b: the RELEASE never touches the claim of another process
+      ---
+      duration_ms: 6.568831
+      type: 'test'
+      ...
+    # Subtest: M-109c: the DEATH of the owner frees the block at once
+    ok 3 - M-109c: the DEATH of the owner frees the block at once
+      ---
+      duration_ms: 1216.142221
+      type: 'test'
+      ...
+# [M-109d] impl=m105 owners=2 of 8
+# [M-109d] impl=new owners=1 of 8
+    # Subtest: M-109d: the COMPETITION of eight processes ⇒ ⇒ ONE owner
+    ok 4 - M-109d: the COMPETITION of eight processes ⇒ ⇒ ONE owner
+      ---
+      duration_ms: 15566.973531
+      type: 'test'
+      ...
+    # Subtest: M-109e: the RELEASE after a FAILED take never touches the live claim
+    ok 5 - M-109e: the RELEASE after a FAILED take never touches the live claim
+      ---
+      duration_ms: 2.623263
+      type: 'test'
+      ...
+    # Subtest: M-109f: the REPEATED release is safe and never touches a new owner
+    ok 6 - M-109f: the REPEATED release is safe and never touches a new owner
+      ---
+      duration_ms: 3.431306
+      type: 'test'
+      ...
+    1..6
+ok 30 - FOUNDATION 04) the window of the takeover of a claim (M-109)
+  ---
+  duration_ms: 25941.756142
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 04) the race of the reclaim of a claim (M-105)
+    # Subtest: M-105a: TWO processes that reclaim the SAME stale claim => only ONE owns it
+    ok 1 - M-105a: TWO processes that reclaim the SAME stale claim => only ONE owns it
+      ---
+      duration_ms: 3105.550786
+      type: 'test'
+      ...
+    # Subtest: M-105b: the release of a process does NOT delete the claim of another one
+    ok 2 - M-105b: the release of a process does NOT delete the claim of another one
+      ---
+      duration_ms: 1253.361078
+      type: 'test'
+      ...
+    # Subtest: M-105c: the reclaim keeps the SAME claim (the same block of ports)
+    ok 3 - M-105c: the reclaim keeps the SAME claim (the same block of ports)
+      ---
+      duration_ms: 4.750121
+      type: 'test'
+      ...
+    1..3
+ok 31 - FOUNDATION 04) the race of the reclaim of a claim (M-105)
+  ---
+  duration_ms: 4365.46787
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 04) the reservation of the ports (M-101)
+    # Subtest: ⭐⭐⭐ M-101a: MANY CONCURRENT PROCESSES never share a block
+    ok 1 - ⭐⭐⭐ M-101a: MANY CONCURRENT PROCESSES never share a block
+      ---
+      duration_ms: 6722.642032
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-101b: the release of one process does NOT release the reservation of another
+    ok 2 - ⭐⭐⭐ M-101b: the release of one process does NOT release the reservation of another
+      ---
+      duration_ms: 1384.000516
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-101c: an ABRUPT DEATH leaves a marker that is reclaimed
+    ok 3 - ⭐⭐⭐ M-101c: an ABRUPT DEATH leaves a marker that is reclaimed
+      ---
+      duration_ms: 4015.149866
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-101d: a STALE MARKER WITH A REUSED PID is reclaimed
+    ok 4 - ⭐⭐⭐ M-101d: a STALE MARKER WITH A REUSED PID is reclaimed
+      ---
+      duration_ms: 4.210351
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-101e: a port taken OUTSIDE the marker system is refused
+    ok 5 - ⭐⭐⭐ M-101e: a port taken OUTSIDE the marker system is refused
+      ---
+      duration_ms: 3.828185
+      type: 'test'
+      ...
+    1..5
+ok 32 - FOUNDATION 04) the reservation of the ports (M-101)
+  ---
+  duration_ms: 12132.168521
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 22) the CRM and the refresh in a real browser (D-071)
+    # Subtest: ⭐⭐⭐ UI-10: the login of the drill works
+    ok 1 - ⭐⭐⭐ UI-10: the login of the drill works
+      ---
+      duration_ms: 1076.661078
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-78 (UI-11): the list really pages and nothing disappears
+    ok 2 - ⭐⭐⭐ M-78 (UI-11): the list really pages and nothing disappears
+      ---
+      duration_ms: 797.955754
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-77 (UI-12): the thread receives the new messages by itself
+    ok 3 - ⭐⭐⭐ M-77 (UI-12): the thread receives the new messages by itself
+      ---
+      duration_ms: 12480.921264
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-79 (UI-13): the data of an old conversation never stays on the screen
+    ok 4 - ⭐⭐⭐ M-79 (UI-13): the data of an old conversation never stays on the screen
+      ---
+      duration_ms: 1227.170524
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-80 (UI-14): a lost answer does NOT store the reply twice
+    ok 5 - ⭐⭐⭐ M-80 (UI-14): a lost answer does NOT store the reply twice
+      ---
+      duration_ms: 7512.125684
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ D-071 (UI-15): the CRM shows the real customers of PostgreSQL
+    ok 6 - ⭐⭐⭐ D-071 (UI-15): the CRM shows the real customers of PostgreSQL
+      ---
+      duration_ms: 1317.764089
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ D-071 (UI-16): the profile of a customer and its conversations
+    ok 7 - ⭐⭐⭐ D-071 (UI-16): the profile of a customer and its conversations
+      ---
+      duration_ms: 915.985962
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ D-071 (UI-17): the edit is real and it is audited
+    ok 8 - ⭐⭐⭐ D-071 (UI-17): the edit is real and it is audited
+      ---
+      duration_ms: 1580.593273
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ D-071 (UI-18): the two pages carry each other
+    ok 9 - ⭐⭐⭐ D-071 (UI-18): the two pages carry each other
+      ---
+      duration_ms: 3592.53207
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ UI-19: the CRM on a phone width
+    ok 10 - ⭐⭐⭐ UI-19: the CRM on a phone width
+      ---
+      duration_ms: 1653.239176
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-120-1: the search waits (ONE request for the whole word)
+    ok 11 - ⭐⭐⭐ M-120-1: the search waits (ONE request for the whole word)
+      ---
+      duration_ms: 2881.444943
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-120-2: an OLD reply inside the debounce window is dropped
+    ok 12 - ⭐⭐⭐ M-120-2: an OLD reply inside the debounce window is dropped
+      ---
+      duration_ms: 2834.328367
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-120-3: the mobile swaps the list for the profile, and the way back keeps the state
+    ok 13 - ⭐⭐⭐ M-120-3: the mobile swaps the list for the profile, and the way back keeps the state
+      ---
+      duration_ms: 5533.412709
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-120-4: the button of the BROWSER comes back to the list
+    ok 14 - ⭐⭐⭐ M-120-4: the button of the BROWSER comes back to the list
+      ---
+      duration_ms: 3312.629214
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-120-5: the empty state explains itself
+    ok 15 - ⭐⭐⭐ M-120-5: the empty state explains itself
+      ---
+      duration_ms: 3522.349482
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-120-6: the loss of the connection is said out loud
+    ok 16 - ⭐⭐⭐ M-120-6: the loss of the connection is said out loud
+      ---
+      duration_ms: 3652.655601
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-120-7: the rights and the isolation of the CRM on the mobile
+    ok 17 - ⭐⭐⭐ M-120-7: the rights and the isolation of the CRM on the mobile
+      ---
+      duration_ms: 2288.636491
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-79 (UI-13b): the refresh stops when the session is over
+    ok 18 - ⭐⭐⭐ M-79 (UI-13b): the refresh stops when the session is over
+      ---
+      duration_ms: 13205.979475
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-122: each role sees what the core lets it see (and nothing more)
+    ok 19 - ⭐⭐⭐ M-122: each role sees what the core lets it see (and nothing more)
+      ---
+      duration_ms: 21403.012167
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-122: a DIRECT change without the right is refused (and the row is untouched)
+    ok 20 - ⭐⭐⭐ M-122: a DIRECT change without the right is refused (and the row is untouched)
+      ---
+      duration_ms: 4399.310712
+      type: 'test'
+      ...
+    1..20
+ok 33 - FOUNDATION 22) the CRM and the refresh in a real browser (D-071)
+  ---
+  duration_ms: 97917.963285
+  type: 'test'
+  ...
+# Subtest: ui-19) the draft of the reply when the network dies (the real browser)
+    # Subtest: ui-19-0: the login of the company of the drill
+    ok 1 - ui-19-0: the login of the company of the drill
+      ---
+      duration_ms: 3594.569188
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ ui-19-1: the text of the employee survives a RELOAD
+    ok 2 - ⭐⭐⭐ ui-19-1: the text of the employee survives a RELOAD
+      ---
+      duration_ms: 6219.086888
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ ui-19-2: the network dies ⇒ the page keeps the draft and says so
+    ok 3 - ⭐⭐⭐ ui-19-2: the network dies ⇒ the page keeps the draft and says so
+      ---
+      duration_ms: 5216.79232
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ ui-19-3: the retry is BY HAND and it stores the reply ONCE
+    ok 4 - ⭐⭐⭐ ui-19-3: the retry is BY HAND and it stores the reply ONCE
+      ---
+      duration_ms: 7002.636955
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ ui-19-4: the employee throws the draft away on purpose
+    ok 5 - ⭐⭐⭐ ui-19-4: the employee throws the draft away on purpose
+      ---
+      duration_ms: 6641.73617
+      type: 'test'
+      ...
+    1..5
+ok 34 - ui-19) the draft of the reply when the network dies (the real browser)
+  ---
+  duration_ms: 30339.618589
+  type: 'test'
+  ...
+# Subtest: M-126) the reply belongs to its conversation (the real browser)
+    # Subtest: M-126-0: the login of the company of the drill
+    ok 1 - M-126-0: the login of the company of the drill
+      ---
+      duration_ms: 942.204923
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-126-1: the answer of a reply NEVER clears the text of another conversation
+    ok 2 - ⭐⭐⭐ M-126-1: the answer of a reply NEVER clears the text of another conversation
+      ---
+      duration_ms: 5355.14984
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-126-2: the reference of one reply is NEVER used for another conversation
+    ok 3 - ⭐⭐⭐ M-126-2: the reference of one reply is NEVER used for another conversation
+      ---
+      duration_ms: 5732.941543
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-126-3: the draft of a conversation comes back with it
+    ok 4 - ⭐⭐⭐ M-126-3: the draft of a conversation comes back with it
+      ---
+      duration_ms: 3723.681328
+      type: 'test'
+      ...
+    1..4
+ok 35 - M-126) the reply belongs to its conversation (the real browser)
+  ---
+  duration_ms: 18256.269753
+  type: 'test'
+  ...
+# Subtest: M-127) the mobile experience of the inbox (the real browser)
+    # Subtest: M-127-0: the login of the company of the drill
+    ok 1 - M-127-0: the login of the company of the drill
+      ---
+      duration_ms: 3150.775435
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-127-1: the BACK BUTTON OF THE BROWSER returns to the list (it never leaves the page)
+    ok 2 - ⭐⭐⭐ M-127-1: the BACK BUTTON OF THE BROWSER returns to the list (it never leaves the page)
+      ---
+      duration_ms: 3862.176242
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-127-2: the answer of the OLD search never lands under the new text
+    ok 3 - ⭐⭐⭐ M-127-2: the answer of the OLD search never lands under the new text
+      ---
+      duration_ms: 3785.944567
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-127-3: the waiting search is cancelled (the page · the filter · the logout)
+    ok 4 - ⭐⭐⭐ M-127-3: the waiting search is cancelled (the page · the filter · the logout)
+      ---
+      duration_ms: 4903.972341
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-127-4: the state of the list is KEPT (the search · the filters · the page)
+    ok 5 - ⭐⭐⭐ M-127-4: the state of the list is KEPT (the search · the filters · the page)
+      ---
+      duration_ms: 10225.680859
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-127-5: the answer of an OLD session never paints after the session changed
+    ok 6 - ⭐⭐⭐ M-127-5: the answer of an OLD session never paints after the session changed
+      ---
+      duration_ms: 5054.307113
+      type: 'test'
+      ...
+    1..6
+ok 36 - M-127) the mobile experience of the inbox (the real browser)
+  ---
+  duration_ms: 32829.615586
+  type: 'test'
+  ...
+# Subtest: M-130) the quick replies of the inbox (the real browser)
+    # Subtest: M-130-0: the login of the company of the drill
+    ok 1 - M-130-0: the login of the company of the drill
+      ---
+      duration_ms: 3842.1041
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-130-1: the section of the quick replies is inside the conversation
+    ok 2 - ⭐⭐⭐ M-130-1: the section of the quick replies is inside the conversation
+      ---
+      duration_ms: 7.505694
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-130-2: choosing a template puts the text in the box and NEVER sends it
+    ok 3 - ⭐⭐⭐ M-130-2: choosing a template puts the text in the box and NEVER sends it
+      ---
+      duration_ms: 4160.507783
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-130-3: the text of the employee is NEVER replaced without a confirmation
+    ok 4 - ⭐⭐⭐ M-130-3: the text of the employee is NEVER replaced without a confirmation
+      ---
+      duration_ms: 5479.394085
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-130-4: the reply is edited, sent ONCE and it is REALLY in PostgreSQL
+    ok 5 - ⭐⭐⭐ M-130-4: the reply is edited, sent ONCE and it is REALLY in PostgreSQL
+      ---
+      duration_ms: 5366.350659
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-130-5: a template does NOT reuse the reference of the previous reply
+    ok 6 - ⭐⭐⭐ M-130-5: a template does NOT reuse the reference of the previous reply
+      ---
+      duration_ms: 6652.914483
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-130-6: the role that may only READ does not see the quick replies
+    ok 7 - ⭐⭐⭐ M-130-6: the role that may only READ does not see the quick replies
+      ---
+      duration_ms: 3637.561725
+      type: 'test'
+      ...
+    1..7
+ok 37 - M-130) the quick replies of the inbox (the real browser)
+  ---
+  duration_ms: 31168.010533
+  type: 'test'
+  ...
+# Subtest: M-131 · M-132 · M-133) the isolation of the session and of the drafts (the real browser)
+    # Subtest: ⭐⭐⭐ M-131-1: the session of a company with NO conversations is NOT closed
+    ok 1 - ⭐⭐⭐ M-131-1: the session of a company with NO conversations is NOT closed
+      ---
+      duration_ms: 4118.630366
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-132-1: the template of A does NOT replace the draft of B
+    ok 2 - ⭐⭐⭐ M-132-1: the template of A does NOT replace the draft of B
+      ---
+      duration_ms: 7413.423104
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-133-1: a late verification does NOT touch another conversation
+    ok 3 - ⭐⭐⭐ M-133-1: a late verification does NOT touch another conversation
+      ---
+      duration_ms: 8416.773246
+      type: 'test'
+      ...
+    1..3
+ok 38 - M-131 · M-132 · M-133) the isolation of the session and of the drafts (the real browser)
+  ---
+  duration_ms: 21781.342894
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 21) the customer inbox in a real browser (D-070)
+    # Subtest: ⭐⭐⭐ UI-01: the page is Arabic and the direction is from the right
+    ok 1 - ⭐⭐⭐ UI-01: the page is Arabic and the direction is from the right
+      ---
+      duration_ms: 18.541434
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ UI-02: the login fills the list of the conversations
+    ok 2 - ⭐⭐⭐ UI-02: the login fills the list of the conversations
+      ---
+      duration_ms: 813.614451
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ UI-02b: the states that must be hidden ARE hidden
+    ok 3 - ⭐⭐⭐ UI-02b: the states that must be hidden ARE hidden
+      ---
+      duration_ms: 6.900816
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ UI-03: opening a conversation shows the messages in their order
+    ok 4 - ⭐⭐⭐ UI-03: opening a conversation shows the messages in their order
+      ---
+      duration_ms: 635.884377
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ UI-04: sending a reply stores it in PostgreSQL
+    ok 5 - ⭐⭐⭐ UI-04: sending a reply stores it in PostgreSQL
+      ---
+      duration_ms: 968.596297
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ UI-05: the double send is refused by the server
+    ok 6 - ⭐⭐⭐ UI-05: the double send is refused by the server
+      ---
+      duration_ms: 957.529327
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ UI-06: the page offers the states that the core allows
+    ok 7 - ⭐⭐⭐ UI-06: the page offers the states that the core allows
+      ---
+      duration_ms: 3.949929
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ UI-07: the search shows the empty state when nothing matches
+    ok 8 - ⭐⭐⭐ UI-07: the search shows the empty state when nothing matches
+      ---
+      duration_ms: 1644.801009
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ UI-08: the page works on a phone width
+    ok 9 - ⭐⭐⭐ UI-08: the page works on a phone width
+      ---
+      duration_ms: 797.590248
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-125-1: the phone shows EITHER the list OR the conversation, and «رجوع» keeps the state
+    ok 10 - ⭐⭐⭐ M-125-1: the phone shows EITHER the list OR the conversation, and «رجوع» keeps the state
+      ---
+      duration_ms: 5177.447798
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-125-2: the search waits (ONE request) and an OLD reply is dropped
+    ok 11 - ⭐⭐⭐ M-125-2: the search waits (ONE request) and an OLD reply is dropped
+      ---
+      duration_ms: 5924.170236
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-125-3: the loss of the connection is said out loud, and the retry works
+    ok 12 - ⭐⭐⭐ M-125-3: the loss of the connection is said out loud, and the retry works
+      ---
+      duration_ms: 4703.592499
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-125-4: the double send is refused (the button is closed while the reply flies)
+    ok 13 - ⭐⭐⭐ M-125-4: the double send is refused (the button is closed while the reply flies)
+      ---
+      duration_ms: 5686.455033
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-125-5: the rights of the roles and the isolation of the company
+    ok 14 - ⭐⭐⭐ M-125-5: the rights of the roles and the isolation of the company
+      ---
+      duration_ms: 5993.144303
+      type: 'test'
+      ...
+    1..14
+ok 39 - FOUNDATION 21) the customer inbox in a real browser (D-070)
+  ---
+  duration_ms: 36930.686024
+  type: 'test'
+  ...
+# Subtest: tk-16 · tk-17 · tk-19 · tk-20) the package of the tickets (the real browser)
+    # Subtest: tk-16-1: the first reply is MEASURED from the data that exists
+    ok 1 - tk-16-1: the first reply is MEASURED from the data that exists
+      ---
+      duration_ms: 3258.031895
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ tk-16-2: a ticket without a reply says «غير متاح» (NO invented number)
+    ok 2 - ⭐⭐⭐ tk-16-2: a ticket without a reply says «غير متاح» (NO invented number)
+      ---
+      duration_ms: 3706.0961
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ tk-17-1: the ready phrase writes in the description and NEVER saves
+    ok 3 - ⭐⭐⭐ tk-17-1: the ready phrase writes in the description and NEVER saves
+      ---
+      duration_ms: 4284.476516
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ tk-17-2: the text that is there is NEVER replaced without a confirmation
+    ok 4 - ⭐⭐⭐ tk-17-2: the text that is there is NEVER replaced without a confirmation
+      ---
+      duration_ms: 4692.121507
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ tk-19-1: the export holds the tickets of the company ONLY
+    ok 5 - ⭐⭐⭐ tk-19-1: the export holds the tickets of the company ONLY
+      ---
+      duration_ms: 2631.282923
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ tk-19-2: the cells of the file are protected against the formulas
+    ok 6 - ⭐⭐⭐ tk-19-2: the cells of the file are protected against the formulas
+      ---
+      duration_ms: 2648.28186
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ tk-19-3: the employee exports HIS tickets only
+    ok 7 - ⭐⭐⭐ tk-19-3: the employee exports HIS tickets only
+      ---
+      duration_ms: 2615.338572
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ tk-20-1: the reminder lives on the DEVICE and not on the server
+    ok 8 - ⭐⭐⭐ tk-20-1: the reminder lives on the DEVICE and not on the server
+      ---
+      duration_ms: 7561.001047
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ tk-20-2: the employee throws the reminder away
+    ok 9 - ⭐⭐⭐ tk-20-2: the employee throws the reminder away
+      ---
+      duration_ms: 4254.449411
+      type: 'test'
+      ...
+    1..9
+ok 40 - tk-16 · tk-17 · tk-19 · tk-20) the package of the tickets (the real browser)
+  ---
+  duration_ms: 37511.541437
+  type: 'test'
+  ...
+# Subtest: FOUNDATION 4) the support tickets in a real browser (D-073)
+    # Subtest: ⭐⭐⭐ D-073-1: the page shows the real tickets of the company
+    ok 1 - ⭐⭐⭐ D-073-1: the page shows the real tickets of the company
+      ---
+      duration_ms: 1761.902133
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ D-073-2: the creation through the form really writes a ticket
+    ok 2 - ⭐⭐⭐ D-073-2: the creation through the form really writes a ticket
+      ---
+      duration_ms: 2019.590988
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ D-073-3: the detail shows the activity of the ticket
+    ok 3 - ⭐⭐⭐ D-073-3: the detail shows the activity of the ticket
+      ---
+      duration_ms: 910.834961
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ D-073-4: the role decides what the page shows
+    ok 4 - ⭐⭐⭐ D-073-4: the role decides what the page shows
+      ---
+      duration_ms: 2402.83946
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ D-073-5: the scope of the employee holds in the browser
+    ok 5 - ⭐⭐⭐ D-073-5: the scope of the employee holds in the browser
+      ---
+      duration_ms: 2.653372
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ D-073-6: the CRM carries the tickets of the customer
+    ok 6 - ⭐⭐⭐ D-073-6: the CRM carries the tickets of the customer
+      ---
+      duration_ms: 2920.438805
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ D-073-7: the inbox points at the page of the tickets
+    ok 7 - ⭐⭐⭐ D-073-7: the inbox points at the page of the tickets
+      ---
+      duration_ms: 4896.15392
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ the page works on a small screen (390px)
+    ok 8 - ⭐⭐⭐ the page works on a small screen (390px)
+      ---
+      duration_ms: 1387.52634
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-114-1: the search is NOT a call for every letter
+    ok 9 - ⭐⭐⭐ M-114-1: the search is NOT a call for every letter
+      ---
+      duration_ms: 2878.65767
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-114-2: a LATE reply of an old search is dropped
+    ok 10 - ⭐⭐⭐ M-114-2: a LATE reply of an old search is dropped
+      ---
+      duration_ms: 4396.767209
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-114-3: the way back keeps the state of the list
+    ok 11 - ⭐⭐⭐ M-114-3: the way back keeps the state of the list
+      ---
+      duration_ms: 4006.315382
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-114-4: the small screen shows the list OR the detail
+    ok 12 - ⭐⭐⭐ M-114-4: the small screen shows the list OR the detail
+      ---
+      duration_ms: 3066.828526
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-114-5: the loss of the connection is said out loud
+    ok 13 - ⭐⭐⭐ M-114-5: the loss of the connection is said out loud
+      ---
+      duration_ms: 3543.352662
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-114-6: the note of the rights comes from the server
+    ok 14 - ⭐⭐⭐ M-114-6: the note of the rights comes from the server
+      ---
+      duration_ms: 2502.339946
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-116-1: the debounce sends THE INTENDED request (not "calls <= 2")
+    ok 15 - ⭐⭐⭐ M-116-1: the debounce sends THE INTENDED request (not "calls <= 2")
+      ---
+      duration_ms: 4200.793858
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-116-2: an OLD reply that lands inside the debounce window is dropped
+    ok 16 - ⭐⭐⭐ M-116-2: an OLD reply that lands inside the debounce window is dropped
+      ---
+      duration_ms: 2840.237722
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-116-3: a change of the filter during a deferred search ⇒ NO deferred request comes back
+    ok 17 - ⭐⭐⭐ M-116-3: a change of the filter during a deferred search ⇒ NO deferred request comes back
+      ---
+      duration_ms: 2739.274335
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-116-4: a deferred search does NOT throw the user back to the first page
+    ok 18 - ⭐⭐⭐ M-116-4: a deferred search does NOT throw the user back to the first page
+      ---
+      duration_ms: 5026.660447
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-117-1: the way back keeps the SEARCH, the FILTERS and the ORDER
+    ok 19 - ⭐⭐⭐ M-117-1: the way back keeps the SEARCH, the FILTERS and the ORDER
+      ---
+      duration_ms: 6232.989601
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-117-2: the button of the BROWSER comes back to the list
+    ok 20 - ⭐⭐⭐ M-117-2: the button of the BROWSER comes back to the list
+      ---
+      duration_ms: 3117.606664
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-117-3: the PAGE and the PLACE of the screen survive the way back
+    ok 21 - ⭐⭐⭐ M-117-3: the PAGE and the PLACE of the screen survive the way back
+      ---
+      duration_ms: 5285.697678
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-117-4: a FAST switch between two tickets shows NO old details
+    ok 22 - ⭐⭐⭐ M-117-4: a FAST switch between two tickets shows NO old details
+      ---
+      duration_ms: 4807.523702
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-119-1: the whole trip of the queue on the mobile (create ⇒ assign ⇒ gone)
+    ok 23 - ⭐⭐⭐ M-119-1: the whole trip of the queue on the mobile (create ⇒ assign ⇒ gone)
+      ---
+      duration_ms: 11043.039489
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-119-2: the queue keeps the RIGHTS of the role (the employee never assigns)
+    ok 24 - ⭐⭐⭐ M-119-2: the queue keeps the RIGHTS of the role (the employee never assigns)
+      ---
+      duration_ms: 3964.218576
+      type: 'test'
+      ...
+    # Subtest: ⭐⭐⭐ M-121-4: a FAILED opening leaves the fields of the assignment hidden
+    ok 25 - ⭐⭐⭐ M-121-4: a FAILED opening leaves the fields of the assignment hidden
+      ---
+      duration_ms: 5243.024039
+      type: 'test'
+      ...
+    1..25
+ok 41 - FOUNDATION 4) the support tickets in a real browser (D-073)
+  ---
+  duration_ms: 93371.895545
+  type: 'test'
+  ...
+1..41
+# tests 365
+# suites 0
+# pass 364
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 555573.311829
