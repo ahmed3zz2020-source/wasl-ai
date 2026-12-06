@@ -234,6 +234,44 @@ test('THE PACKET OF THE REVIEW (wave 9 / w9-6)', async (t) => {
     assert.match(result.out, /tests\/tools\/fixture\.test\.ts/);
   });
 
+  // ⭐⭐⭐ THE HOLE OF WAVE 14 — the mark of an empty cell is NOT a scope
+  // ------------------------------------------------------------
+  // ⭐⭐⭐ WHY THIS BLOCK EXISTS
+  //   The real tree carries a guard whose source holds the mark of an
+  //   empty cell of a table ('***') ⇒ ⇒ ⇒ and the old reader took it
+  //   for a GLOB ⇒ ⇒ ⇒ and a glob of stars matches EVERY file ⇒ ⇒ ⇒
+  //   and every changed file looked covered ⇒ ⇒ ⇒ and the guard could
+  //   never report a file that no guard covers ⇒ ⇒ ⇒ and its exit code
+  //   was a lie (it was 0 on the tree of the repository).
+  // ⭐⭐⭐ THE PROOF IS IN BOTH DIRECTIONS: the file that no guard
+  //   covers is STILL reported (the exit code 1) ⇒ ⇒ ⇒ and the scope of
+  //   the fixture is still read from its source (the folder of the
+  //   tools is still a scope).
+  await t.test('⭐⭐⭐ ⑨ a mark of an empty cell is not a scope of a guard', () => {
+    const root = makeRepository();
+    // ⭐⭐⭐ the guard of the fixture holds the mark of an empty cell.
+    fs.writeFileSync(
+      path.join(root, TOOLS_DIR, 'fixture-guard.ts'),
+      `${FIXTURE_GUARD}
+export const EMPTY_CELL: ReadonlySet<string> = new Set(['', '***', '____']);
+`,
+      'utf8',
+    );
+    git(root, ['add', '--all']);
+    git(root, ['commit', '--quiet', '-m', 'feat(wave7): the empty cell of the fixture']);
+    const result = run(root, ['--root', root, '--wave', 'wave7']);
+    assert.equal(
+      result.code,
+      1,
+      `the mark of an empty cell covered the tree and the file without a guard was never reported: ${result.out}`,
+    );
+    assert.match(result.out, /docs\/loose\.md/);
+    assert.match(result.out, /بلا حارس/);
+    // ⭐⭐⭐ and the folder of the tools is STILL a scope of the guard.
+    assert.match(result.out, /tools\/covered\.ts/);
+    assert.match(result.out, /مغطّى/);
+  });
+
   await t.test('⭐⭐⭐ the helpers of the tool are exact', () => {
     assert.equal(waveLabel('feat(wave7): the keys of the decisions'), 'wave7');
     assert.equal(waveLabel('fix(wave8): the event of the audit'), 'wave8');
