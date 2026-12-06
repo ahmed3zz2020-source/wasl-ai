@@ -421,6 +421,12 @@ export function scopeOfSource(source: string, extension: string, root: string): 
   for (const match of code.matchAll(/['"](\*[^'"]*)['"]/g)) {
     const glob = match[1] ?? '';
     if (glob === '*' || glob === '**') continue;
+    // ⭐⭐⭐ THE MARK OF AN EMPTY CELL IS NOT A SCOPE (the hole of wave
+    //   fourteen): a glob of stars only ('***') is the mark that a cell
+    //   of a table is empty ⇒ ⇒ ⇒ and a scope that matches EVERY file
+    //   covers the tree ⇒ ⇒ ⇒ and then the file that no guard covers
+    //   is never reported ⇒ ⇒ ⇒ and the exit code of the tool is a lie.
+    if (/^\*+$/.test(glob)) continue;
     if (/\s/.test(glob)) continue;
     // ⭐ the end of a comment is not a glob.
     if (glob.includes('*/') || glob.includes('/*')) continue;
@@ -453,6 +459,9 @@ export function scopeOfSource(source: string, extension: string, root: string): 
         addExtension(glob.slice(1));
         continue;
       }
+      // ⭐⭐⭐ THE MARK OF AN EMPTY CELL IS NOT A SCOPE (the hole of
+      //   wave fourteen) ⇒ ⇒ ⇒ and the header says it too.
+      if (/^\*+$/.test(glob)) continue;
       add('pattern', token, evidence);
       continue;
     }
