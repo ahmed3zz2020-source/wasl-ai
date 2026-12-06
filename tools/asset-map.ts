@@ -1860,6 +1860,43 @@ export function buildMap(root: string): AssetMap {
     route.path_tests.push(...(pathAssignments.get(index) ?? []));
   }
 
+  // ⭐⭐⭐ THE ALIASES: ONE return site may answer to MORE THAN ONE
+  //   path (`path === '/ready' || path === '/api/ready'`) ⇒ ⇒ ⇒ and the
+  //   code behind them is ONE thing ⇒ ⇒ ⇒ so a test that reaches one
+  //   of them reaches the other ⇒ ⇒ ⇒ and the alias is NOT a gap.
+  // ⭐⭐⭐ WITHOUT THIS RULE THE ALIAS WAS A FALSE ALARM: the map
+  //   reported `GET /api/ready` as a route with no test ⇒ ⇒ ⇒ while the
+  //   handler `#ready` was covered by three test files ⇒ ⇒ ⇒ ⇒ and the
+  //   alarm lived in the committed map since the wave three.
+  // ⭐⭐⭐ THE GROUP IS THE RETURN SITE + THE METHOD ⇒ ⇒ ⇒ because two
+  //   paths of ONE condition are ONE endpoint ⇒ ⇒ ⇒ and the entries of
+  //   the registry of the static files are NOT a group ⇒ ⇒ ⇒ (they
+  //   share one site but they are many different files).
+  const aliasGroups = new Map<string, number[]>();
+  for (let index = 0; index < routes.length; index += 1) {
+    const route = routes[index] as (typeof routes)[number];
+    if (route.source !== 'route dispatch') continue;
+    const key = `${route.route_site}|${route.method}`;
+    const group = aliasGroups.get(key) ?? [];
+    group.push(index);
+    aliasGroups.set(key, group);
+  }
+  for (const group of aliasGroups.values()) {
+    if (group.length < 2) continue;
+    const shared = group.flatMap((index) => (routes[index] as (typeof routes)[number]).tests);
+    if (shared.length === 0) continue;
+    const sharedPaths = group.flatMap(
+      (index) => (routes[index] as (typeof routes)[number]).path_tests,
+    );
+    for (const index of group) {
+      const route = routes[index] as (typeof routes)[number];
+      route.tests.length = 0;
+      route.tests.push(...shared);
+      route.path_tests.length = 0;
+      route.path_tests.push(...sharedPaths);
+    }
+  }
+
   // ------------------------------------------------------------
   // 2) the tables: the code that reads and writes them
   // ------------------------------------------------------------
@@ -2162,9 +2199,27 @@ export function main(argv: readonly string[]): number {
   return map.gaps.length === 0 ? 0 : 1;
 }
 
-const invokedDirectly =
-  process.argv[1] !== undefined &&
-  path.resolve(process.argv[1]) === path.resolve(import.meta.filename);
+/**
+ * ⭐⭐⭐ THE ENTRY POINT: the comparison goes through the REAL path of
+ *   both sides ⇒ ⇒ ⇒ so the tool answers even when it is called
+ *   through a link ⇒ ⭐⭐⭐ and it never answers when it is only
+ *   imported.
+ * ⭐⭐⭐ WITHOUT IT THE GUARD WAS SILENT: it was called with an
+ *   absolute path that goes through a symlink ⇒ ⇒ ⇒ the URL of the
+ *   module and the path of the command were two different strings ⇒
+ *   ⇒ ⇒ and the tool exited 0 WITHOUT CHECKING ANYTHING ⇒ ⇒ ⇒ ⇒
+ *   ⇒ ⇒ a guard that never runs is a guard that always passes.
+ */
+export function isEntryPoint(entry: string | undefined = process.argv[1]): boolean {
+  if (entry === undefined) return false;
+  try {
+    return fs.realpathSync(entry) === fs.realpathSync(import.meta.filename);
+  } catch {
+    return path.resolve(entry) === path.resolve(import.meta.filename);
+  }
+}
+
+const invokedDirectly = isEntryPoint();
 if (invokedDirectly) {
   process.exitCode = main(process.argv.slice(2));
 }

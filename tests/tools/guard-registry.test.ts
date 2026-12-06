@@ -432,3 +432,132 @@ test('the creation of a directory is judged by the gate of the file it prepares'
     'the directory of a gated file was judged apart from the file',
   );
 });
+
+// ============================================================
+// THE ENTRY POINT OF THE GUARDS — the fix of wave fourteen
+// ------------------------------------------------------------
+// ⭐⭐⭐ WHY THIS BLOCK EXISTS
+//   ⭐ A guard that never RUNS is a guard that always PASSES ⇒ ⇒ ⇒
+//   ⇒ ⇒ and a guard that always passes is worse than no guard ⇒ ⇒ ⇒
+//   ⇒ ⇒ because it makes the tree look clean while nothing was
+//   ⇒ ⇒ checked.
+// ⭐⭐⭐ THE DEFECT THAT WAS FOUND (the forge of the wave fourteen)
+//   ⭐⭐⭐ Six guards of the wave compared the path of the command with
+//   ⭐⭐⭐ the URL of their module by STRING ⇒ ⇒ ⇒ and when the tree is
+//   ⭐⭐⭐ reached through a link (a symlink) the two strings differ ⇒
+//   ⭐⭐⭐ ⇒ ⇒ ⇒ and the tool exited 0 WITHOUT RUNNING AT ALL ⇒ ⇒ ⇒
+//   ⭐⭐⭐ ⇒ ⇒ ⇒ and the defect that was planted in the copy was NOT
+//   ⭐⭐⭐ caught ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ a silent pass.
+// ⭐⭐⭐ THE FIX (the pattern that the repository already uses)
+//   ⭐ the comparison goes through the REAL path of both sides ⇒ ⇒ ⇒
+//   ⭐ so the tool answers when it is called through a link ⇒ ⭐⭐⭐
+//   ⭐ and it never answers when it is only imported ⇒ ⇒ ⇒.
+// ⭐⭐⭐ THE PROOF RUNS IN BOTH DIRECTIONS
+//   ⭐⭐⭐ on the OLD code the six tools print NOTHING ⇒ ⇒ ⇒ and this
+//   ⭐⭐⭐ block FAILS ⇒ ⇒ ⇒ and on the new code it PASSES ⇒ ⇒ ⇒.
+// ⭐⭐⭐ THE LINK IS BUILT BY THE BLOCK ITSELF
+//   ⭐⭐⭐ so the proof does not depend on the shape of the machine ⇒
+//   ⭐⭐⭐ and it works on a tree that is not behind a link at all.
+// ⛔ No file of the real project is written by this block.
+// ============================================================
+
+/** ⭐⭐⭐ The six guards whose entry point was silent. */
+const ENTRY_GUARDS: readonly {
+  readonly id: string;
+  readonly args: (root: string, scratch: string) => readonly string[];
+}[] = [
+  { id: 'apply-error-language', args: (root) => ['--repo', root] },
+  {
+    id: 'asset-map',
+    args: (root, scratch) => ['--root', root, '--out', path.join(scratch, 'asset-map.json')],
+  },
+  { id: 'dependency-license-check', args: () => [] },
+  { id: 'error-language-audit', args: (root) => ['--repo', root] },
+  {
+    id: 'guard-registry',
+    args: (root) => [
+      '--repo',
+      root,
+      '--ledger',
+      path.join(root, 'docs', 'wave7', 'guards', 'GUARD-LEDGER.json'),
+      '--check',
+    ],
+  },
+  { id: 'i18n-audit', args: (root) => ['--repo', root] },
+];
+
+/** ⭐⭐⭐ A link that points at the tree ⇒ ⇒ ⇒ and the tree is reached
+ *  through it ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ exactly as a machine that keeps its
+ *  repository behind a link reaches it. */
+function linkToRoot(dir: string): string {
+  const link = path.join(dir, 'repo-link');
+  fs.symlinkSync(ROOT, link, 'dir');
+  return link;
+}
+
+/** ⭐⭐⭐ Run a guard through the path that is given (it may be a link). */
+function runThrough(script: string, args: readonly string[]): CliResult {
+  const result = spawnSync('node', ['--experimental-strip-types', script, ...args], {
+    encoding: 'utf8',
+    timeout: 240000,
+  });
+  return {
+    status: typeof result.status === 'number' ? result.status : -1,
+    stdout: result.stdout ?? '',
+    stderr: result.stderr ?? '',
+  };
+}
+
+test('the guards RUN when they are called through a link', () => {
+  const dir = scratchDir('entry-point');
+  const link = linkToRoot(dir);
+  for (const guard of ENTRY_GUARDS) {
+    const script = path.join(link, 'tools', `${guard.id}.ts`);
+    const result = runThrough(script, guard.args(ROOT, dir));
+    const output = `${result.stdout}${result.stderr}`;
+    assert.notEqual(
+      output.trim(),
+      '',
+      `the guard ${guard.id} printed NOTHING ⇒ ⇒ ⇒ it did not run ⇒ ⇒ ⇒ it passed without checking`,
+    );
+    assert.equal(result.status, 0, `the guard ${guard.id} failed on a clean tree: ${output}`);
+  }
+});
+
+test('a guard called through a link still BITES', () => {
+  const dir = scratchDir('entry-point-bite');
+  const link = linkToRoot(dir);
+  // ⭐⭐⭐ The ghost guard: a row of the ledger that has no file ⇒ ⇒ ⇒
+  //   the registry must refuse it ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ even through the link.
+  const ledger = JSON.parse(fs.readFileSync(LEDGER_JSON, 'utf8')) as {
+    guards: Record<string, unknown>[];
+  };
+  ledger.guards.push({
+    id: 'ghost-guard',
+    name: 'ghost-guard.ts',
+    path: `${TOOLS_DIR}/ghost-guard.ts`,
+    kind: 'guard',
+    packageScripts: [],
+    protects: 'a guard that does not exist',
+    blocks: 'nothing',
+    needsDatabase: false,
+    databaseEvidence: 'nothing',
+    writesRepo: 'never',
+    requiresArgs: false,
+    needsNetwork: false,
+    runsDynamicProgram: false,
+    produces: 'nothing',
+    runCommand: 'node tools/ghost-guard.ts',
+    discovery: ['name-signature'],
+    exitContract: true,
+    autoRun: 'yes',
+    skipReason: '',
+  });
+  const forged = path.join(dir, 'GUARD-LEDGER.json');
+  fs.writeFileSync(forged, `${JSON.stringify(ledger, null, 2)}\n`, 'utf8');
+
+  const script = path.join(link, 'tools', 'guard-registry.ts');
+  const result = runThrough(script, ['--repo', ROOT, '--ledger', forged, '--check']);
+  assert.equal(result.status, 1, 'the registry did not catch the ghost guard through the link');
+  assert.match(`${result.stdout}${result.stderr}`, /ghost-guard/);
+});
