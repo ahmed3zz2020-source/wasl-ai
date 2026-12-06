@@ -2358,7 +2358,23 @@ export function runGuard(argv: readonly string[]): number {
   return report.unsafe > 0 ? 1 : 0;
 }
 
-if (import.meta.filename === process.argv[1]) {
+/**
+ * ⭐⭐⭐ IS THIS FILE THE ONE THE COMMAND CALLED?
+ * ⭐⭐⭐ The two paths are compared AFTER the real path of each one
+ * ⭐⭐⭐ ⇒ the tool answers even when it is called through a link ⇒
+ * ⭐⭐⭐ ⇒ (and a link is a normal way to call a tool) ⇒ ⇒ ⇒ and it
+ * ⭐⭐⭐ never answers when it is only imported.
+ */
+export function isEntryPoint(entry: string | undefined = process.argv[1]): boolean {
+  if (entry === undefined) return false;
+  try {
+    return fs.realpathSync(entry) === fs.realpathSync(import.meta.filename);
+  } catch {
+    return nodePath.resolve(entry) === nodePath.resolve(import.meta.filename);
+  }
+}
+
+if (isEntryPoint()) {
   // ⭐ The code is set and not `process.exit` ⇒ the output is never cut.
   process.exitCode = runGuard(process.argv.slice(2));
 }

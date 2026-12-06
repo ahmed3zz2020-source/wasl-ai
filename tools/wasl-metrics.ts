@@ -1181,6 +1181,22 @@ function safeIsDirectory(target: string): boolean {
   }
 }
 
-if (import.meta.filename === process.argv[1]) {
+/**
+ * ⭐⭐⭐ IS THIS FILE THE ONE THE COMMAND CALLED?
+ * ⭐⭐⭐ The two paths are compared AFTER the real path of each one
+ * ⭐⭐⭐ ⇒ the tool answers even when it is called through a link ⇒
+ * ⭐⭐⭐ ⇒ (and a link is a normal way to call a tool) ⇒ ⇒ ⇒ and it
+ * ⭐⭐⭐ never answers when it is only imported.
+ */
+export function isEntryPoint(entry: string | undefined = process.argv[1]): boolean {
+  if (entry === undefined) return false;
+  try {
+    return fs.realpathSync(entry) === fs.realpathSync(import.meta.filename);
+  } catch {
+    return path.resolve(entry) === path.resolve(import.meta.filename);
+  }
+}
+
+if (isEntryPoint()) {
   process.exitCode = await main(process.argv.slice(2));
 }
