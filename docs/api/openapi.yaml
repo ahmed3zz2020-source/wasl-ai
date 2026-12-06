@@ -2479,6 +2479,11 @@ paths:
         ⭐ The answer carries the customers, the conversations, the
         messages, the changes, the audit events, the log of the reads,
         the history of the deletion requests and the retention policies.
+        ⭐ Every collection stops at the ceiling of the export (200).
+        ⭐ The log of the reads grows with every read => so the answer
+        ⭐ declares the number of the rows it holds beside the page
+        ⭐ (readAuditEventsTotal) => and the caller sees that the page
+        ⭐ is a page and not the whole log.
       tags: [privacy]
       security:
         - bearerAuth: []
@@ -3634,7 +3639,7 @@ components:
     ExportBundle:
       type: object
       description: everything the company holds — the rows come from the tables of the tenant.
-      required: [tenantId, exportedAt, customers, conversations, messages, changes, auditEvents, readAuditEvents, deletionRequests, retentionPolicies]
+      required: [tenantId, exportedAt, customers, conversations, messages, changes, auditEvents, readAuditEvents, readAuditEventsTotal, deletionRequests, retentionPolicies]
       properties:
         tenantId:
           type: string
@@ -3668,10 +3673,25 @@ components:
             additionalProperties: true
         readAuditEvents:
           type: array
-          description: the log of the reads — who read what.
+          description: |
+            the log of the reads — who read what.
+            THE PAGE OF THE LOG, NOT THE WHOLE LOG: the log grows with
+            every read of the product, and every collection of the bundle
+            stops at the ceiling of the export (200) => so the number of
+            the rows the log really holds is declared beside it in
+            readAuditEventsTotal => and the caller sees that the page is
+            a page and not the whole log.
           items:
             type: object
             additionalProperties: true
+        readAuditEventsTotal:
+          type: integer
+          description: |
+            the number of the rows the log of the reads really holds.
+            It is read separately from the payload of the export => and
+            it is bigger than the page when the log is cut => and the
+            length of readAuditEvents is the number of the rows that
+            travelled.
         deletionRequests:
           type: array
           description: the history of the deletion requests of the tenant.
