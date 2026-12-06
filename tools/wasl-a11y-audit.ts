@@ -484,7 +484,23 @@ export function formatFinding(finding: A11yFinding): string {
 /** ⭐ The paths that are scanned when the command takes no path. */
 export const DEFAULT_TARGETS: readonly string[] = Object.freeze(['server/ui', 'dashboard']);
 
-if (import.meta.filename === process.argv[1]) {
+/**
+ * ⭐⭐⭐ IS THIS FILE THE ONE THE COMMAND CALLED?
+ * ⭐⭐⭐ The two paths are compared AFTER the real path of each one
+ * ⭐⭐⭐ ⇒ the tool answers even when it is called through a link ⇒
+ * ⭐⭐⭐ ⇒ (and a link is a normal way to call a tool) ⇒ ⇒ ⇒ and it
+ * ⭐⭐⭐ never answers when it is only imported.
+ */
+export function isEntryPoint(entry: string | undefined = process.argv[1]): boolean {
+  if (entry === undefined) return false;
+  try {
+    return fs.realpathSync(entry) === fs.realpathSync(import.meta.filename);
+  } catch {
+    return nodePath.resolve(entry) === nodePath.resolve(import.meta.filename);
+  }
+}
+
+if (isEntryPoint()) {
   const args = process.argv.slice(2);
   const asJson = args.includes('--json');
   const paths = args.filter((arg) => !arg.startsWith('--'));
