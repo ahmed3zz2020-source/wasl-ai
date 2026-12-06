@@ -359,7 +359,12 @@ test('w13-c) the places of the finding carry a ceiling — the guard of the pagi
   // ⭐⭐⭐ THE PLACES THAT THE FIX TOUCHED (in the four files of this
   // ⭐⭐⭐ assistant) ⇒ ⇒ ⇒ with the number of the reads of each one.
   const owned: readonly { readonly file: string; readonly fn: string; readonly reads: number }[] = [
-    { file: 'server/policy/retention.ts', fn: 'exportTenantData', reads: 7 },
+    // WAVE 14 (w14-a): the read of the log of the reads left the
+    //   payload of the export => and it carries the ceiling in its own
+    //   read => and the count that tells the truth about the log is
+    //   one row => and it is not a list.
+    { file: 'server/policy/retention.ts', fn: 'exportTenantData', reads: 6 },
+    { file: 'server/policy/retention.ts', fn: 'readTenantReadAudit', reads: 1 },
     { file: 'server/policy/retention.ts', fn: 'listRetentionPolicies', reads: 1 },
     { file: 'server/inbox/queries.ts', fn: 'readInboxConversation', reads: 1 },
     { file: 'server/crm/queries.ts', fn: 'readCustomer', reads: 1 },

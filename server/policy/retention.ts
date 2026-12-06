@@ -119,6 +119,17 @@ export interface ExportBundle {
   //   ⭐⭐ ⇒ ⇒ ⇒ of the deletion requests ⭐⭐ ⇒ ⇒ ⇒ were missing from
   //   ⭐⭐ ⇒ ⇒ ⇒ the export ⇒ ⇒ ⇒ the access right could not reach them.
   readonly readAuditEvents: readonly Record<string, unknown>[];
+  // WAVE 14 (w14-a): the number of rows the log of the reads holds.
+  //   WHY: the log of the reads grows with every read of the product
+  //   => and the page of the export stops at the ceiling (200)
+  //   => and the old code cut the log in silence
+  //   => and the tenant received a page and believed it was the log
+  //   => and the promise of wave five (the export carries the log of
+  //   the reads) was broken for every company that read more than
+  //   200 times.
+  //   THE FIX: the bundle declares the number of the rows of the log
+  //   => and the caller sees that the page is a page.
+  readonly readAuditEventsTotal: number;
   readonly deletionRequests: readonly Record<string, unknown>[];
   readonly retentionPolicies: readonly RetentionPolicy[];
 }
@@ -644,13 +655,54 @@ export async function executeDeletion(
   return { removed, scope, evidenceId, alreadyExecuted: false, preview: promised };
 }
 
+/**
+ * WAVE 14 (w14-a): the page of the log of the reads and the number of
+ * the rows the log holds.
+ */
+export interface TenantReadAudit {
+  readonly rows: readonly Record<string, unknown>[];
+  readonly total: number;
+}
+
+/**
+ * WAVE 14 (w14-a): THE READ OF THE LOG OF THE READS IS SEPARATE FROM
+ * THE PAYLOAD OF THE EXPORT.
+ * WHY: the log of the reads grows with every read of the product
+ *   => and the ceiling of the export stops the page at 200
+ *   => and the old code cut the log in silence
+ *   => and the tenant received a page and believed it was the whole
+ *   log => and the promise of wave five (the export carries the log of
+ *   the reads) was broken for every company that read more than 200
+ *   times.
+ * THE FIX: the read of the audit table is its own read => and it
+ *   brings the number of the rows the log holds => and the bundle
+ *   declares that number => and the caller sees that the page is a
+ *   page and not the log.
+ * THE CEILING OF THE PAGE DOES NOT CHANGE: it is EXPORT_READ_LIMIT
+ *   (200) => and the page of the log stops there like every other
+ *   collection of the bundle.
+ * THE COUNT IS NOT A LIST: it reads one row => and it is not a page
+ *   of the data of the company => and it carries no ceiling.
+ */
+export async function readTenantReadAudit(uow: UnitOfWork): Promise<TenantReadAudit> {
+  const page = await uow.query(
+    `select id, tenant_id, actor_id, operation, capability, result, target, row_count, occurred_at
+       from read_audit_events order by id asc limit ${EXPORT_READ_LIMIT}`,
+  );
+  const counted = await uow.query<{ count: string }>(
+    `select count(*)::text as count from read_audit_events`,
+  );
+  return { rows: page.rows, total: Number(counted.rows[0]?.count ?? '0') };
+}
+
 /** ⭐ Export everything the tenant owns (synthetic data). */
 export async function exportTenantData(uow: UnitOfWork, tenantId: string): Promise<ExportBundle> {
   // ⭐⭐⭐ R2-07 (ب): EVERY READ OF THE BUNDLE CARRIES THE CEILING.
-  // ⭐ The seven reads below are the ones that had NO limit ⇒ ⇒ ⇒ and a
+  // ⭐ The six reads below are the ones that had NO limit ⇒ ⇒ ⇒ and a
   // ⭐ company with many rows built the whole bundle in the memory before
   // ⭐ the answer ⇒ ⇒ ⇒ now each one stops at the ceiling of the other
-  // ⭐ lists of the product (200).
+  // ⭐ lists of the product (200) ⇒ ⇒ ⇒ and the seventh read (the log of
+  // ⭐ the reads) carries the same ceiling inside its own read (wave 14).
   // ⭐⭐⭐ THE COLUMNS ARE NAMED ⇒ ⇒ ⇒ the shape of the export is the
   // ⭐ shape the code declares ⇒ ⇒ ⇒ and NOT the shape of the table ⇒ ⇒
   // ⭐ ⇒ ⇒ a column that is added to the table later does NOT enter the
@@ -681,10 +733,11 @@ export async function exportTenantData(uow: UnitOfWork, tenantId: string): Promi
   //   the log of "who read what" ⭐⭐ ⇒ ⇒ ⇒ stayed inside the system
   //   ⭐⭐ ⇒ ⇒ ⇒ while the documents call it one of the most sensitive
   //   ⭐⭐ ⇒ ⇒ ⇒ logs ⭐⭐ ⇒ ⇒ ⇒ so the access right could not reach it.
-  const readAuditEvents = await uow.query(
-    `select id, tenant_id, actor_id, operation, capability, result, target, row_count, occurred_at
-       from read_audit_events order by id asc limit ${EXPORT_READ_LIMIT}`,
-  );
+  // WAVE 14 (w14-a): the read of the log of the reads is SEPARATE
+  //   from the payload of the bundle => and it brings the number of
+  //   the rows the log holds => and the bundle declares that number
+  //   => and the caller sees that the page is a page and not the log.
+  const readAudit = await readTenantReadAudit(uow);
   // ⭐⭐⭐ WAVE 5 (w5-7): the history of the deletion requests of the
   //   ⭐⭐ ⇒ ⇒ ⇒ tenant belongs to it as well ⭐⭐ ⇒ ⇒ ⇒ and it was
   //   ⭐⭐ ⇒ ⇒ ⇒ missing from the export.
@@ -704,7 +757,8 @@ export async function exportTenantData(uow: UnitOfWork, tenantId: string): Promi
     messages: messages.rows,
     changes: changes.rows,
     auditEvents: auditEvents.rows,
-    readAuditEvents: readAuditEvents.rows,
+    readAuditEvents: readAudit.rows,
+    readAuditEventsTotal: readAudit.total,
     deletionRequests: deletionRequests.rows,
     retentionPolicies: policies,
   };
