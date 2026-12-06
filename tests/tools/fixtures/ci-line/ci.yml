@@ -283,6 +283,21 @@ jobs:
       - name: ⭐ the shortlist of the hosting
         run: node --experimental-strip-types tools/hosting-shortlist-check.ts --root .
 
+      - name: ⭐ the pack of the core decision
+        run: node --experimental-strip-types tools/core-decision-pack-check.ts --root .
+
+      - name: ⭐ the pack of the billing decision
+        run: node --experimental-strip-types tools/billing-decision-pack-check.ts --root .
+
+      - name: ⭐ the pack of the secrets decision
+        run: node --experimental-strip-types tools/secrets-decision-pack-check.ts --root .
+
+      - name: ⭐ the pack of the model decision
+        run: node --experimental-strip-types tools/model-decision-pack-check.ts --root .
+
+      - name: ⭐ the pack of the channel decision
+        run: node --experimental-strip-types tools/channel-decision-pack-check.ts --root .
+
       - name: ⭐ the ceiling of the project
         run: python3 tools/project-ceiling.py
 
@@ -414,7 +429,7 @@ jobs:
       # PENDING tools/idempotency-check.ts :: exit 1 :: it finds seven routes whose key the server invents ⇒ and the contract of the route is the decision of the owner
       # PENDING tools/time-contract-check.ts :: exit 1 :: it finds two durations without a unit inside a migration ⇒ and the schema is frozen without the decision of the owner
       # PENDING tools/pagination-check.ts :: exit 1 :: it finds the lists of the retention executor and of the frozen core without a ceiling ⇒ and the core is the decision of the owner
-      # PENDING tools/review-packet.ts :: exit 0 :: every changed file is read by a guard (zero without one) ⇒ and the line does not run it
+      # PENDING tools/review-packet.ts :: exit 1 :: it finds 26 changed files that no guard reads (the proposals · the fixtures of the tests · the line of the CI itself) ⇒ and the coverage of those files is the decision of the owner
       # PENDING tools/wasl-cost-tracker.ts :: exit 1 :: it needs the cost config of the local tree (.local/cost-config.json) and the line holds no config
 
   # ============================================================

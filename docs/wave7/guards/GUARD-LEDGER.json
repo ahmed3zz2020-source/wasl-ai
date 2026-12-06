@@ -8,11 +8,11 @@
     "documented"
   ],
   "counts": {
-    "rows": 93,
-    "guards": 63,
+    "rows": 98,
+    "guards": 68,
     "tools": 30,
     "needsDatabase": 13,
-    "runnable": 55,
+    "runnable": 60,
     "skipped": 38
   },
   "guards": [
@@ -222,6 +222,32 @@
       "skipLabel": "يحتاج وسيطاً"
     },
     {
+      "id": "billing-decision-pack-check",
+      "name": "billing-decision-pack-check.ts",
+      "path": "tools/billing-decision-pack-check.ts",
+      "kind": "guard",
+      "packageScripts": [],
+      "protects": "WASL AI — الموجة ١٤ (w14-E4) — حارس حزمة قرار الفوترة ما الذي تعمله هذه الأداة: node --experimental-strip-types tools/billing-decision-pack-check.ts [--root <dir>] [--doc <file>] [--json]",
+      "blocks": "عيب واحد على الأقل في الوثيقة",
+      "needsDatabase": false,
+      "databaseEvidence": "a static read of the files",
+      "writesRepo": "never",
+      "readOnlyMode": "",
+      "requiresArgs": false,
+      "needsNetwork": false,
+      "runsDynamicProgram": false,
+      "produces": "نص و`--json` · رمز الخروج",
+      "runCommand": "node --experimental-strip-types tools/billing-decision-pack-check.ts --root <repo>",
+      "discovery": [
+        "documented",
+        "name-signature"
+      ],
+      "exitContract": true,
+      "autoRun": "yes",
+      "skipReason": "",
+      "skipLabel": ""
+    },
+    {
       "id": "build-open-items",
       "name": "build-open-items.py",
       "path": "tools/build-open-items.py",
@@ -295,6 +321,32 @@
       "autoRun": "skipped",
       "skipReason": "writes the repository",
       "skipLabel": "يكتب في المستودع"
+    },
+    {
+      "id": "channel-decision-pack-check",
+      "name": "channel-decision-pack-check.ts",
+      "path": "tools/channel-decision-pack-check.ts",
+      "kind": "guard",
+      "packageScripts": [],
+      "protects": "WASL AI — WAVE 14 (w14-e1) — the guard of the decision pack of the channel",
+      "blocks": "at least one defect in the document",
+      "needsDatabase": false,
+      "databaseEvidence": "a static read of the files",
+      "writesRepo": "never",
+      "readOnlyMode": "",
+      "requiresArgs": false,
+      "needsNetwork": false,
+      "runsDynamicProgram": false,
+      "produces": "نص و`--json` · رمز الخروج",
+      "runCommand": "node --experimental-strip-types tools/channel-decision-pack-check.ts --root <repo>",
+      "discovery": [
+        "documented",
+        "name-signature"
+      ],
+      "exitContract": true,
+      "autoRun": "yes",
+      "skipReason": "",
+      "skipLabel": ""
     },
     {
       "id": "check-lang",
@@ -398,6 +450,32 @@
       "autoRun": "skipped",
       "skipReason": "writes the repository (the mode with `--check` writes nothing)",
       "skipLabel": "يكتب في المستودع (وضع `--check` لا يكتب)"
+    },
+    {
+      "id": "core-decision-pack-check",
+      "name": "core-decision-pack-check.ts",
+      "path": "tools/core-decision-pack-check.ts",
+      "kind": "guard",
+      "packageScripts": [],
+      "protects": "WASL AI — الموجة ١٤ (w14-e5) — حارس حزمة قرار النواة اللي بيعمله الملف: node --experimental-strip-types tools/core-decision-pack-check.ts [--root <dir>] [--doc <file>] [--json]",
+      "blocks": "عيب واحد على الأقل في الوثيقة (والوثيقة الناقصة عيب كمان).",
+      "needsDatabase": false,
+      "databaseEvidence": "a static read of the files",
+      "writesRepo": "never",
+      "readOnlyMode": "",
+      "requiresArgs": false,
+      "needsNetwork": false,
+      "runsDynamicProgram": false,
+      "produces": "نص و`--json` · رمز الخروج",
+      "runCommand": "node --experimental-strip-types tools/core-decision-pack-check.ts --root <repo>",
+      "discovery": [
+        "documented",
+        "name-signature"
+      ],
+      "exitContract": true,
+      "autoRun": "yes",
+      "skipReason": "",
+      "skipLabel": ""
     },
     {
       "id": "cost-ceiling-worksheet-check",
@@ -915,6 +993,32 @@
       "skipLabel": ""
     },
     {
+      "id": "model-decision-pack-check",
+      "name": "model-decision-pack-check.ts",
+      "path": "tools/model-decision-pack-check.ts",
+      "kind": "guard",
+      "packageScripts": [],
+      "protects": "WASL AI — WAVE 14 (w14-e2) — the guard of the pack of the model",
+      "blocks": "at least one defect in the document",
+      "needsDatabase": false,
+      "databaseEvidence": "a static read of the files",
+      "writesRepo": "never",
+      "readOnlyMode": "",
+      "requiresArgs": false,
+      "needsNetwork": false,
+      "runsDynamicProgram": false,
+      "produces": "نص و`--json` · رمز الخروج",
+      "runCommand": "node --experimental-strip-types tools/model-decision-pack-check.ts --root <repo>",
+      "discovery": [
+        "documented",
+        "name-signature"
+      ],
+      "exitContract": true,
+      "autoRun": "yes",
+      "skipReason": "",
+      "skipLabel": ""
+    },
+    {
       "id": "oncall-table-check",
       "name": "oncall-table-check.ts",
       "path": "tools/oncall-table-check.ts",
@@ -1363,6 +1467,32 @@
       "runsDynamicProgram": false,
       "produces": "نص و`--json` · رمز الخروج",
       "runCommand": "node --experimental-strip-types tools/secret-vault-policy-check.ts",
+      "discovery": [
+        "documented",
+        "name-signature"
+      ],
+      "exitContract": true,
+      "autoRun": "yes",
+      "skipReason": "",
+      "skipLabel": ""
+    },
+    {
+      "id": "secrets-decision-pack-check",
+      "name": "secrets-decision-pack-check.ts",
+      "path": "tools/secrets-decision-pack-check.ts",
+      "kind": "guard",
+      "packageScripts": [],
+      "protects": "WASL AI — wave 14 (w14-e3) — the guard of the decision pack of the secrets",
+      "blocks": "at least one defect in the document",
+      "needsDatabase": false,
+      "databaseEvidence": "a static read of the files",
+      "writesRepo": "never",
+      "readOnlyMode": "",
+      "requiresArgs": false,
+      "needsNetwork": false,
+      "runsDynamicProgram": false,
+      "produces": "نص و`--json` · رمز الخروج",
+      "runCommand": "node --experimental-strip-types tools/secrets-decision-pack-check.ts --root <repo>",
       "discovery": [
         "documented",
         "name-signature"

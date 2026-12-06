@@ -183,7 +183,10 @@ test('w14-e2 — the guard of the pack of the model (the two directions)', async
   });
 
   await t.test('a document that does not name its guard is reported', () => {
-    const text = deliveredText().replace(/tools\/model-decision-pack-check\.ts/g, 'tools/other-guard.ts');
+    // ⭐⭐ The replacement names a REAL tool that is not this guard ⇒ so the
+// ⭐⭐ document no longer names its own guard ⇒ and the invariant of the
+// ⭐⭐ suite (every tool a test names exists on the disk) stays true.
+    const text = deliveredText().replace(/tools\/model-decision-pack-check\.ts/g, 'tools/hosting-shortlist-check.ts');
     const report = judge(text, DOCUMENT, ROOT);
     assert.equal(report.ok, false, 'the guard accepted a document that does not name it');
     assert.ok(
