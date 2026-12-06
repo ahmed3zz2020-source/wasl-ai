@@ -229,6 +229,26 @@ export function main(argv: readonly string[]): number {
   return 0;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+/**
+ * ⭐⭐⭐ THE ENTRY POINT: the comparison goes through the REAL path of
+ *   both sides ⇒ ⇒ ⇒ so the tool answers even when it is called
+ *   through a link ⇒ ⭐⭐⭐ and it never answers when it is only
+ *   imported.
+ * ⭐⭐⭐ WITHOUT IT THE GUARD WAS SILENT: it was called with an
+ *   absolute path that goes through a symlink ⇒ ⇒ ⇒ the URL of the
+ *   module and the path of the command were two different strings ⇒
+ *   ⇒ ⇒ and the tool exited 0 WITHOUT CHECKING ANYTHING ⇒ ⇒ ⇒ ⇒
+ *   ⇒ ⇒ a guard that never runs is a guard that always passes.
+ */
+export function isEntryPoint(entry: string | undefined = process.argv[1]): boolean {
+  if (entry === undefined) return false;
+  try {
+    return fs.realpathSync(entry) === fs.realpathSync(import.meta.filename);
+  } catch {
+    return path.resolve(entry) === path.resolve(import.meta.filename);
+  }
+}
+
+if (isEntryPoint()) {
   process.exitCode = main(process.argv.slice(2));
 }

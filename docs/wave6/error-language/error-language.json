@@ -1,30 +1,30 @@
 {
   "schema": "wasl.error-language/1",
   "file": "server/api/server.ts",
-  "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+  "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
   "counts": {
-    "user_facing": 62,
+    "user_facing": 65,
     "internal_only": 12,
-    "technical": 18,
+    "technical": 19,
     "unclassified": 0
   },
   "totals": {
-    "sites": 92,
+    "sites": 96,
     "translate": 31,
-    "keep": 31,
-    "exclude": 30,
+    "keep": 34,
+    "exclude": 31,
     "unclassified": 0,
     "withoutProposal": 0
   },
   "sites": [
     {
-      "line": 335,
+      "line": 376,
       "classification": "internal_only",
       "current": "errorCodeOf(error)",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 335,
+      "answer_line": 376,
       "route": null,
       "scope": "handler",
       "reach": "log",
@@ -41,17 +41,17 @@
         "errorCodeOf(error)"
       ],
       "proposed_ar_variants": [],
-      "span_start": 12743,
-      "span_end": 12757
+      "span_start": 15178,
+      "span_end": 15192
     },
     {
-      "line": 417,
+      "line": 458,
       "classification": "internal_only",
       "current": "pool_error",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 417,
+      "answer_line": 458,
       "route": null,
       "scope": "log",
       "reach": "log",
@@ -68,17 +68,17 @@
         "pool_error"
       ],
       "proposed_ar_variants": [],
-      "span_start": 16378,
-      "span_end": 16409
+      "span_start": 18813,
+      "span_end": 18844
     },
     {
-      "line": 661,
+      "line": 733,
       "classification": "internal_only",
       "current": "errorCodeOf(error)",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 661,
+      "answer_line": 733,
       "route": null,
       "scope": "dispatch",
       "reach": "log",
@@ -95,17 +95,17 @@
         "errorCodeOf(error)"
       ],
       "proposed_ar_variants": [],
-      "span_start": 25963,
-      "span_end": 25977
+      "span_start": 30075,
+      "span_end": 30089
     },
     {
-      "line": 668,
+      "line": 740,
       "classification": "technical",
       "current": "clientMessageOf(error, status)",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 668,
+      "answer_line": 740,
       "route": null,
       "scope": "dispatch",
       "reach": "browser",
@@ -122,17 +122,17 @@
         "clientMessageOf(error, status)"
       ],
       "proposed_ar_variants": [],
-      "span_start": 26328,
-      "span_end": 26358
+      "span_start": 30440,
+      "span_end": 30470
     },
     {
-      "line": 683,
+      "line": 755,
       "classification": "internal_only",
       "current": "http_request",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 683,
+      "answer_line": 755,
       "route": null,
       "scope": "dispatch",
       "reach": "log",
@@ -149,17 +149,17 @@
         "http_request"
       ],
       "proposed_ar_variants": [],
-      "span_start": 26860,
-      "span_end": 26893
+      "span_start": 30972,
+      "span_end": 31005
     },
     {
-      "line": 684,
+      "line": 756,
       "classification": "internal_only",
       "current": "http_request",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 684,
+      "answer_line": 756,
       "route": null,
       "scope": "dispatch",
       "reach": "log",
@@ -176,17 +176,17 @@
         "http_request"
       ],
       "proposed_ar_variants": [],
-      "span_start": 26915,
-      "span_end": 26947
+      "span_start": 31027,
+      "span_end": 31059
     },
     {
-      "line": 751,
+      "line": 823,
       "classification": "technical",
       "current": "path",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 751,
+      "answer_line": 823,
       "route": null,
       "scope": "router_fallback",
       "reach": "browser",
@@ -203,17 +203,17 @@
         "path"
       ],
       "proposed_ar_variants": [],
-      "span_start": 29750,
-      "span_end": 29754
+      "span_start": 33862,
+      "span_end": 33866
     },
     {
-      "line": 937,
+      "line": 1009,
       "classification": "technical",
       "current": "path",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 937,
+      "answer_line": 1009,
       "route": null,
       "scope": "router_fallback",
       "reach": "browser",
@@ -230,17 +230,17 @@
         "path"
       ],
       "proposed_ar_variants": [],
-      "span_start": 37411,
-      "span_end": 37415
+      "span_start": 41528,
+      "span_end": 41532
     },
     {
-      "line": 1037,
+      "line": 1109,
       "classification": "user_facing",
       "current": "tenant_id, user_id and passcode are required",
       "proposed_ar": "معرّف الشركة ومعرّف الموظف وكلمة السر مطلوبة",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1037,
+      "answer_line": 1109,
       "route": "POST /api/session",
       "scope": "handler",
       "reach": "browser",
@@ -259,17 +259,17 @@
       "proposed_ar_variants": [
         "معرّف الشركة ومعرّف الموظف وكلمة السر مطلوبة"
       ],
-      "span_start": 41544,
-      "span_end": 41590
+      "span_start": 45661,
+      "span_end": 45707
     },
     {
-      "line": 1066,
+      "line": 1138,
       "classification": "internal_only",
       "current": "login_platform_saturated",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1066,
+      "answer_line": 1138,
       "route": "POST /api/session",
       "scope": "log",
       "reach": "log",
@@ -286,17 +286,17 @@
         "login_platform_saturated"
       ],
       "proposed_ar_variants": [],
-      "span_start": 42703,
-      "span_end": 42747
+      "span_start": 46820,
+      "span_end": 46864
     },
     {
-      "line": 1074,
+      "line": 1146,
       "classification": "user_facing",
       "current": "the login service is saturated, retry in a moment",
       "proposed_ar": "خدمة الدخول مشغولة — أعد المحاولة بعد لحظات",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1073,
+      "answer_line": 1145,
       "route": "POST /api/session",
       "scope": "handler",
       "reach": "browser",
@@ -315,17 +315,17 @@
       "proposed_ar_variants": [
         "خدمة الدخول مشغولة — أعد المحاولة بعد لحظات"
       ],
-      "span_start": 43016,
-      "span_end": 43067
+      "span_start": 47133,
+      "span_end": 47184
     },
     {
-      "line": 1115,
+      "line": 1187,
       "classification": "internal_only",
       "current": "login_failed",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1115,
+      "answer_line": 1187,
       "route": "POST /api/session",
       "scope": "log",
       "reach": "log",
@@ -342,17 +342,17 @@
         "login_failed"
       ],
       "proposed_ar_variants": [],
-      "span_start": 44286,
-      "span_end": 44318
+      "span_start": 48403,
+      "span_end": 48435
     },
     {
-      "line": 1132,
+      "line": 1204,
       "classification": "user_facing",
       "current": "too many failed login attempts",
       "proposed_ar": "محاولات الدخول الفاشلة كثيرة — انتظر قليلاً",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1131,
+      "answer_line": 1203,
       "route": "POST /api/session",
       "scope": "handler",
       "reach": "browser",
@@ -371,17 +371,17 @@
       "proposed_ar_variants": [
         "محاولات الدخول الفاشلة كثيرة — انتظر قليلاً"
       ],
-      "span_start": 45200,
-      "span_end": 45232
+      "span_start": 49317,
+      "span_end": 49349
     },
     {
-      "line": 1156,
+      "line": 1228,
       "classification": "user_facing",
       "current": "request_id is required",
       "proposed_ar": "معرّف الطلب مطلوب",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1156,
+      "answer_line": 1228,
       "route": "POST /api/privacy/deletion/status",
       "scope": "handler",
       "reach": "browser",
@@ -400,17 +400,17 @@
       "proposed_ar_variants": [
         "معرّف الطلب مطلوب"
       ],
-      "span_start": 46048,
-      "span_end": 46072
+      "span_start": 50165,
+      "span_end": 50189
     },
     {
-      "line": 1196,
+      "line": 1268,
       "classification": "user_facing",
       "current": "request_id is required",
       "proposed_ar": "معرّف الطلب مطلوب",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1196,
+      "answer_line": 1268,
       "route": "POST /api/privacy/deletion/execute",
       "scope": "handler",
       "reach": "browser",
@@ -429,17 +429,17 @@
       "proposed_ar_variants": [
         "معرّف الطلب مطلوب"
       ],
-      "span_start": 47405,
-      "span_end": 47429
+      "span_start": 51522,
+      "span_end": 51546
     },
     {
-      "line": 1227,
+      "line": 1299,
       "classification": "user_facing",
       "current": "decision.reason",
       "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1227,
+      "answer_line": 1299,
       "route": "GET /api/conversations",
       "scope": "handler",
       "reach": "browser",
@@ -478,245 +478,245 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 48563,
-      "span_end": 48578
-    },
-    {
-      "line": 1291,
-      "classification": "user_facing",
-      "current": "decision.reason",
-      "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
-      "file": "server/api/server.ts",
-      "answer_line": 1291,
-      "route": "GET /api/conversations/{ref}",
-      "scope": "handler",
-      "reach": "browser",
-      "form": "prose",
-      "code": "decision.code",
-      "status": 403,
-      "is_arabic": true,
-      "action": "keep",
-      "applicable": false,
-      "source_file": "src/core/authorization.ts",
-      "reason": "النصّ عربي بالفعل — لا تغيير",
-      "expression": "decision.reason",
-      "variants": [
-        "طلب التفويض مفقود أو غير صالح",
-        "معرّف الهوية غير صالح",
-        "معرّف المحادثة غير صالح",
-        "العملية المطلوبة خارج المجموعة المعلنة",
-        "الهوية غير مسجَّلة",
-        "الهوية ملغاة",
-        "صلاحية الهوية منتهية",
-        "المستأجر المعلن لا يطابق مستأجر الهوية",
-        "لا مصدر مسجَّل لهذا الدور",
-        "رفض مصدر الهوية: ${code}",
-        "الصلاحية غير متاحة للدور: ${capability}"
-      ],
-      "proposed_ar_variants": [
-        "طلب التفويض مفقود أو غير صالح",
-        "معرّف الهوية غير صالح",
-        "معرّف المحادثة غير صالح",
-        "العملية المطلوبة خارج المجموعة المعلنة",
-        "الهوية غير مسجَّلة",
-        "الهوية ملغاة",
-        "صلاحية الهوية منتهية",
-        "المستأجر المعلن لا يطابق مستأجر الهوية",
-        "لا مصدر مسجَّل لهذا الدور",
-        "رفض مصدر الهوية: ${code}",
-        "الصلاحية غير متاحة للدور: ${capability}"
-      ],
-      "span_start": 51629,
-      "span_end": 51644
-    },
-    {
-      "line": 1298,
-      "classification": "technical",
-      "current": "ref",
-      "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
-      "file": "server/api/server.ts",
-      "answer_line": 1298,
-      "route": "GET /api/conversations/{ref}",
-      "scope": "handler",
-      "reach": "browser",
-      "form": "echoed_value",
-      "code": "'conversation_not_found'",
-      "status": 404,
-      "is_arabic": null,
-      "action": "exclude",
-      "applicable": false,
-      "source_file": "server/api/server.ts",
-      "reason": "النصّ مُعرّف من الطلب يُعاد كما هو — لا يُترجَم",
-      "expression": "ref",
-      "variants": [
-        "ref"
-      ],
-      "proposed_ar_variants": [],
-      "span_start": 52041,
-      "span_end": 52044
-    },
-    {
-      "line": 1308,
-      "classification": "user_facing",
-      "current": "decision.reason",
-      "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
-      "file": "server/api/server.ts",
-      "answer_line": 1308,
-      "route": "GET /api/conversations/{ref}/messages",
-      "scope": "handler",
-      "reach": "browser",
-      "form": "prose",
-      "code": "decision.code",
-      "status": 403,
-      "is_arabic": true,
-      "action": "keep",
-      "applicable": false,
-      "source_file": "src/core/authorization.ts",
-      "reason": "النصّ عربي بالفعل — لا تغيير",
-      "expression": "decision.reason",
-      "variants": [
-        "طلب التفويض مفقود أو غير صالح",
-        "معرّف الهوية غير صالح",
-        "معرّف المحادثة غير صالح",
-        "العملية المطلوبة خارج المجموعة المعلنة",
-        "الهوية غير مسجَّلة",
-        "الهوية ملغاة",
-        "صلاحية الهوية منتهية",
-        "المستأجر المعلن لا يطابق مستأجر الهوية",
-        "لا مصدر مسجَّل لهذا الدور",
-        "رفض مصدر الهوية: ${code}",
-        "الصلاحية غير متاحة للدور: ${capability}"
-      ],
-      "proposed_ar_variants": [
-        "طلب التفويض مفقود أو غير صالح",
-        "معرّف الهوية غير صالح",
-        "معرّف المحادثة غير صالح",
-        "العملية المطلوبة خارج المجموعة المعلنة",
-        "الهوية غير مسجَّلة",
-        "الهوية ملغاة",
-        "صلاحية الهوية منتهية",
-        "المستأجر المعلن لا يطابق مستأجر الهوية",
-        "لا مصدر مسجَّل لهذا الدور",
-        "رفض مصدر الهوية: ${code}",
-        "الصلاحية غير متاحة للدور: ${capability}"
-      ],
-      "span_start": 52725,
-      "span_end": 52740
-    },
-    {
-      "line": 1317,
-      "classification": "technical",
-      "current": "ref",
-      "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
-      "file": "server/api/server.ts",
-      "answer_line": 1317,
-      "route": "GET /api/conversations/{ref}/messages",
-      "scope": "handler",
-      "reach": "browser",
-      "form": "echoed_value",
-      "code": "'conversation_not_found'",
-      "status": 404,
-      "is_arabic": null,
-      "action": "exclude",
-      "applicable": false,
-      "source_file": "server/api/server.ts",
-      "reason": "النصّ مُعرّف من الطلب يُعاد كما هو — لا يُترجَم",
-      "expression": "ref",
-      "variants": [
-        "ref"
-      ],
-      "proposed_ar_variants": [],
-      "span_start": 53253,
-      "span_end": 53256
-    },
-    {
-      "line": 1336,
-      "classification": "user_facing",
-      "current": "decision.reason",
-      "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
-      "file": "server/api/server.ts",
-      "answer_line": 1336,
-      "route": "GET /api/conversations/{ref}/changes",
-      "scope": "handler",
-      "reach": "browser",
-      "form": "prose",
-      "code": "decision.code",
-      "status": 403,
-      "is_arabic": true,
-      "action": "keep",
-      "applicable": false,
-      "source_file": "src/core/authorization.ts",
-      "reason": "النصّ عربي بالفعل — لا تغيير",
-      "expression": "decision.reason",
-      "variants": [
-        "طلب التفويض مفقود أو غير صالح",
-        "معرّف الهوية غير صالح",
-        "معرّف المحادثة غير صالح",
-        "العملية المطلوبة خارج المجموعة المعلنة",
-        "الهوية غير مسجَّلة",
-        "الهوية ملغاة",
-        "صلاحية الهوية منتهية",
-        "المستأجر المعلن لا يطابق مستأجر الهوية",
-        "لا مصدر مسجَّل لهذا الدور",
-        "رفض مصدر الهوية: ${code}",
-        "الصلاحية غير متاحة للدور: ${capability}"
-      ],
-      "proposed_ar_variants": [
-        "طلب التفويض مفقود أو غير صالح",
-        "معرّف الهوية غير صالح",
-        "معرّف المحادثة غير صالح",
-        "العملية المطلوبة خارج المجموعة المعلنة",
-        "الهوية غير مسجَّلة",
-        "الهوية ملغاة",
-        "صلاحية الهوية منتهية",
-        "المستأجر المعلن لا يطابق مستأجر الهوية",
-        "لا مصدر مسجَّل لهذا الدور",
-        "رفض مصدر الهوية: ${code}",
-        "الصلاحية غير متاحة للدور: ${capability}"
-      ],
-      "span_start": 54351,
-      "span_end": 54366
-    },
-    {
-      "line": 1344,
-      "classification": "technical",
-      "current": "ref",
-      "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
-      "file": "server/api/server.ts",
-      "answer_line": 1344,
-      "route": "GET /api/conversations/{ref}/changes",
-      "scope": "handler",
-      "reach": "browser",
-      "form": "echoed_value",
-      "code": "'conversation_not_found'",
-      "status": 404,
-      "is_arabic": null,
-      "action": "exclude",
-      "applicable": false,
-      "source_file": "server/api/server.ts",
-      "reason": "النصّ مُعرّف من الطلب يُعاد كما هو — لا يُترجَم",
-      "expression": "ref",
-      "variants": [
-        "ref"
-      ],
-      "proposed_ar_variants": [],
-      "span_start": 54810,
-      "span_end": 54813
+      "span_start": 52680,
+      "span_end": 52695
     },
     {
       "line": 1363,
       "classification": "user_facing",
       "current": "decision.reason",
       "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
       "answer_line": 1363,
+      "route": "GET /api/conversations/{ref}",
+      "scope": "handler",
+      "reach": "browser",
+      "form": "prose",
+      "code": "decision.code",
+      "status": 403,
+      "is_arabic": true,
+      "action": "keep",
+      "applicable": false,
+      "source_file": "src/core/authorization.ts",
+      "reason": "النصّ عربي بالفعل — لا تغيير",
+      "expression": "decision.reason",
+      "variants": [
+        "طلب التفويض مفقود أو غير صالح",
+        "معرّف الهوية غير صالح",
+        "معرّف المحادثة غير صالح",
+        "العملية المطلوبة خارج المجموعة المعلنة",
+        "الهوية غير مسجَّلة",
+        "الهوية ملغاة",
+        "صلاحية الهوية منتهية",
+        "المستأجر المعلن لا يطابق مستأجر الهوية",
+        "لا مصدر مسجَّل لهذا الدور",
+        "رفض مصدر الهوية: ${code}",
+        "الصلاحية غير متاحة للدور: ${capability}"
+      ],
+      "proposed_ar_variants": [
+        "طلب التفويض مفقود أو غير صالح",
+        "معرّف الهوية غير صالح",
+        "معرّف المحادثة غير صالح",
+        "العملية المطلوبة خارج المجموعة المعلنة",
+        "الهوية غير مسجَّلة",
+        "الهوية ملغاة",
+        "صلاحية الهوية منتهية",
+        "المستأجر المعلن لا يطابق مستأجر الهوية",
+        "لا مصدر مسجَّل لهذا الدور",
+        "رفض مصدر الهوية: ${code}",
+        "الصلاحية غير متاحة للدور: ${capability}"
+      ],
+      "span_start": 55755,
+      "span_end": 55770
+    },
+    {
+      "line": 1370,
+      "classification": "technical",
+      "current": "ref",
+      "proposed_ar": "",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
+      "file": "server/api/server.ts",
+      "answer_line": 1370,
+      "route": "GET /api/conversations/{ref}",
+      "scope": "handler",
+      "reach": "browser",
+      "form": "echoed_value",
+      "code": "'conversation_not_found'",
+      "status": 404,
+      "is_arabic": null,
+      "action": "exclude",
+      "applicable": false,
+      "source_file": "server/api/server.ts",
+      "reason": "النصّ مُعرّف من الطلب يُعاد كما هو — لا يُترجَم",
+      "expression": "ref",
+      "variants": [
+        "ref"
+      ],
+      "proposed_ar_variants": [],
+      "span_start": 56167,
+      "span_end": 56170
+    },
+    {
+      "line": 1380,
+      "classification": "user_facing",
+      "current": "decision.reason",
+      "proposed_ar": "decision.reason",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
+      "file": "server/api/server.ts",
+      "answer_line": 1380,
+      "route": "GET /api/conversations/{ref}/messages",
+      "scope": "handler",
+      "reach": "browser",
+      "form": "prose",
+      "code": "decision.code",
+      "status": 403,
+      "is_arabic": true,
+      "action": "keep",
+      "applicable": false,
+      "source_file": "src/core/authorization.ts",
+      "reason": "النصّ عربي بالفعل — لا تغيير",
+      "expression": "decision.reason",
+      "variants": [
+        "طلب التفويض مفقود أو غير صالح",
+        "معرّف الهوية غير صالح",
+        "معرّف المحادثة غير صالح",
+        "العملية المطلوبة خارج المجموعة المعلنة",
+        "الهوية غير مسجَّلة",
+        "الهوية ملغاة",
+        "صلاحية الهوية منتهية",
+        "المستأجر المعلن لا يطابق مستأجر الهوية",
+        "لا مصدر مسجَّل لهذا الدور",
+        "رفض مصدر الهوية: ${code}",
+        "الصلاحية غير متاحة للدور: ${capability}"
+      ],
+      "proposed_ar_variants": [
+        "طلب التفويض مفقود أو غير صالح",
+        "معرّف الهوية غير صالح",
+        "معرّف المحادثة غير صالح",
+        "العملية المطلوبة خارج المجموعة المعلنة",
+        "الهوية غير مسجَّلة",
+        "الهوية ملغاة",
+        "صلاحية الهوية منتهية",
+        "المستأجر المعلن لا يطابق مستأجر الهوية",
+        "لا مصدر مسجَّل لهذا الدور",
+        "رفض مصدر الهوية: ${code}",
+        "الصلاحية غير متاحة للدور: ${capability}"
+      ],
+      "span_start": 56851,
+      "span_end": 56866
+    },
+    {
+      "line": 1389,
+      "classification": "technical",
+      "current": "ref",
+      "proposed_ar": "",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
+      "file": "server/api/server.ts",
+      "answer_line": 1389,
+      "route": "GET /api/conversations/{ref}/messages",
+      "scope": "handler",
+      "reach": "browser",
+      "form": "echoed_value",
+      "code": "'conversation_not_found'",
+      "status": 404,
+      "is_arabic": null,
+      "action": "exclude",
+      "applicable": false,
+      "source_file": "server/api/server.ts",
+      "reason": "النصّ مُعرّف من الطلب يُعاد كما هو — لا يُترجَم",
+      "expression": "ref",
+      "variants": [
+        "ref"
+      ],
+      "proposed_ar_variants": [],
+      "span_start": 57379,
+      "span_end": 57382
+    },
+    {
+      "line": 1408,
+      "classification": "user_facing",
+      "current": "decision.reason",
+      "proposed_ar": "decision.reason",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
+      "file": "server/api/server.ts",
+      "answer_line": 1408,
+      "route": "GET /api/conversations/{ref}/changes",
+      "scope": "handler",
+      "reach": "browser",
+      "form": "prose",
+      "code": "decision.code",
+      "status": 403,
+      "is_arabic": true,
+      "action": "keep",
+      "applicable": false,
+      "source_file": "src/core/authorization.ts",
+      "reason": "النصّ عربي بالفعل — لا تغيير",
+      "expression": "decision.reason",
+      "variants": [
+        "طلب التفويض مفقود أو غير صالح",
+        "معرّف الهوية غير صالح",
+        "معرّف المحادثة غير صالح",
+        "العملية المطلوبة خارج المجموعة المعلنة",
+        "الهوية غير مسجَّلة",
+        "الهوية ملغاة",
+        "صلاحية الهوية منتهية",
+        "المستأجر المعلن لا يطابق مستأجر الهوية",
+        "لا مصدر مسجَّل لهذا الدور",
+        "رفض مصدر الهوية: ${code}",
+        "الصلاحية غير متاحة للدور: ${capability}"
+      ],
+      "proposed_ar_variants": [
+        "طلب التفويض مفقود أو غير صالح",
+        "معرّف الهوية غير صالح",
+        "معرّف المحادثة غير صالح",
+        "العملية المطلوبة خارج المجموعة المعلنة",
+        "الهوية غير مسجَّلة",
+        "الهوية ملغاة",
+        "صلاحية الهوية منتهية",
+        "المستأجر المعلن لا يطابق مستأجر الهوية",
+        "لا مصدر مسجَّل لهذا الدور",
+        "رفض مصدر الهوية: ${code}",
+        "الصلاحية غير متاحة للدور: ${capability}"
+      ],
+      "span_start": 58504,
+      "span_end": 58519
+    },
+    {
+      "line": 1416,
+      "classification": "technical",
+      "current": "ref",
+      "proposed_ar": "",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
+      "file": "server/api/server.ts",
+      "answer_line": 1416,
+      "route": "GET /api/conversations/{ref}/changes",
+      "scope": "handler",
+      "reach": "browser",
+      "form": "echoed_value",
+      "code": "'conversation_not_found'",
+      "status": 404,
+      "is_arabic": null,
+      "action": "exclude",
+      "applicable": false,
+      "source_file": "server/api/server.ts",
+      "reason": "النصّ مُعرّف من الطلب يُعاد كما هو — لا يُترجَم",
+      "expression": "ref",
+      "variants": [
+        "ref"
+      ],
+      "proposed_ar_variants": [],
+      "span_start": 58963,
+      "span_end": 58966
+    },
+    {
+      "line": 1435,
+      "classification": "user_facing",
+      "current": "decision.reason",
+      "proposed_ar": "decision.reason",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
+      "file": "server/api/server.ts",
+      "answer_line": 1435,
       "route": "GET /api/audit",
       "scope": "handler",
       "reach": "browser",
@@ -755,17 +755,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 55873,
-      "span_end": 55888
+      "span_start": 60036,
+      "span_end": 60051
     },
     {
-      "line": 1378,
+      "line": 1450,
       "classification": "user_facing",
       "current": "decision.reason",
       "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1378,
+      "answer_line": 1450,
       "route": "GET /api/customers",
       "scope": "handler",
       "reach": "browser",
@@ -804,17 +804,46 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 56554,
-      "span_end": 56569
+      "span_start": 60727,
+      "span_end": 60742
     },
     {
-      "line": 1417,
+      "line": 1462,
+      "classification": "user_facing",
+      "current": "الحدّ المطلوب ليس عدداً صالحاً",
+      "proposed_ar": "الحدّ المطلوب ليس عدداً صالحاً",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
+      "file": "server/api/server.ts",
+      "answer_line": 1462,
+      "route": "GET /api/customers",
+      "scope": "handler",
+      "reach": "browser",
+      "form": "prose",
+      "code": "'limit_invalid'",
+      "status": 400,
+      "is_arabic": true,
+      "action": "keep",
+      "applicable": false,
+      "source_file": "server/api/server.ts",
+      "reason": "النصّ عربي بالفعل — لا تغيير",
+      "expression": "'الحدّ المطلوب ليس عدداً صالحاً'",
+      "variants": [
+        "الحدّ المطلوب ليس عدداً صالحاً"
+      ],
+      "proposed_ar_variants": [
+        "الحدّ المطلوب ليس عدداً صالحاً"
+      ],
+      "span_start": 61665,
+      "span_end": 61723
+    },
+    {
+      "line": 1507,
       "classification": "user_facing",
       "current": "decision.reason",
       "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1417,
+      "answer_line": 1507,
       "route": "POST /api/customers",
       "scope": "handler",
       "reach": "browser",
@@ -853,17 +882,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 58529,
-      "span_end": 58544
+      "span_start": 64204,
+      "span_end": 64219
     },
     {
-      "line": 1422,
+      "line": 1512,
       "classification": "user_facing",
       "current": "display_name is required",
       "proposed_ar": "اسم العميل مطلوب",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1422,
+      "answer_line": 1512,
       "route": "POST /api/customers",
       "scope": "handler",
       "reach": "browser",
@@ -882,17 +911,75 @@
       "proposed_ar_variants": [
         "اسم العميل مطلوب"
       ],
-      "span_start": 58793,
-      "span_end": 58819
+      "span_start": 64468,
+      "span_end": 64494
     },
     {
-      "line": 1443,
+      "line": 1521,
+      "classification": "user_facing",
+      "current": "تصنيف البيانات خارج المجموعة المعلنة",
+      "proposed_ar": "تصنيف البيانات خارج المجموعة المعلنة",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
+      "file": "server/api/server.ts",
+      "answer_line": 1521,
+      "route": "POST /api/customers",
+      "scope": "handler",
+      "reach": "browser",
+      "form": "prose",
+      "code": "'data_class_invalid'",
+      "status": 400,
+      "is_arabic": true,
+      "action": "keep",
+      "applicable": false,
+      "source_file": "server/api/server.ts",
+      "reason": "النصّ عربي بالفعل — لا تغيير",
+      "expression": "'تصنيف البيانات خارج المجموعة المعلنة'",
+      "variants": [
+        "تصنيف البيانات خارج المجموعة المعلنة"
+      ],
+      "proposed_ar_variants": [
+        "تصنيف البيانات خارج المجموعة المعلنة"
+      ],
+      "span_start": 65225,
+      "span_end": 65295
+    },
+    {
+      "line": 1545,
+      "classification": "user_facing",
+      "current": "العميل موجود مسبقاً",
+      "proposed_ar": "العميل موجود مسبقاً",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
+      "file": "server/api/server.ts",
+      "answer_line": 1545,
+      "route": "POST /api/customers",
+      "scope": "handler",
+      "reach": "browser",
+      "form": "prose",
+      "code": "'customer_exists'",
+      "status": 409,
+      "is_arabic": true,
+      "action": "keep",
+      "applicable": false,
+      "source_file": "server/api/server.ts",
+      "reason": "النصّ عربي بالفعل — لا تغيير",
+      "expression": "'العميل موجود مسبقاً'",
+      "variants": [
+        "العميل موجود مسبقاً"
+      ],
+      "proposed_ar_variants": [
+        "العميل موجود مسبقاً"
+      ],
+      "span_start": 66891,
+      "span_end": 66929
+    },
+    {
+      "line": 1554,
       "classification": "user_facing",
       "current": "decision.reason",
       "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1443,
+      "answer_line": 1554,
       "route": "POST /api/conversations",
       "scope": "handler",
       "reach": "browser",
@@ -931,17 +1018,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 60170,
-      "span_end": 60185
+      "span_start": 67467,
+      "span_end": 67482
     },
     {
-      "line": 1498,
+      "line": 1628,
       "classification": "internal_only",
       "current": "errorCodeOf(error)",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1498,
+      "answer_line": 1628,
       "route": "POST /api/conversations",
       "scope": "handler",
       "reach": "log",
@@ -958,17 +1045,44 @@
         "errorCodeOf(error)"
       ],
       "proposed_ar_variants": [],
-      "span_start": 62877,
-      "span_end": 62891
+      "span_start": 71508,
+      "span_end": 71522
     },
     {
-      "line": 1500,
+      "line": 1639,
+      "classification": "technical",
+      "current": "customerId",
+      "proposed_ar": "",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
+      "file": "server/api/server.ts",
+      "answer_line": 1639,
+      "route": "POST /api/conversations",
+      "scope": "handler",
+      "reach": "browser",
+      "form": "echoed_value",
+      "code": "'customer_not_found'",
+      "status": 404,
+      "is_arabic": null,
+      "action": "exclude",
+      "applicable": false,
+      "source_file": "server/api/server.ts",
+      "reason": "النصّ مُعرّف من الطلب يُعاد كما هو — لا يُترجَم",
+      "expression": "customerId",
+      "variants": [
+        "customerId"
+      ],
+      "proposed_ar_variants": [],
+      "span_start": 72650,
+      "span_end": 72660
+    },
+    {
+      "line": 1642,
       "classification": "technical",
       "current": "clientMessageOf(error, status)",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1500,
+      "answer_line": 1642,
       "route": "POST /api/conversations",
       "scope": "handler",
       "reach": "browser",
@@ -985,17 +1099,17 @@
         "clientMessageOf(error, status)"
       ],
       "proposed_ar_variants": [],
-      "span_start": 63059,
-      "span_end": 63089
+      "span_start": 72836,
+      "span_end": 72866
     },
     {
-      "line": 1512,
+      "line": 1654,
       "classification": "user_facing",
       "current": "decision.reason",
       "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1512,
+      "answer_line": 1654,
       "route": "POST /api/conversations/{ref}/messages",
       "scope": "handler",
       "reach": "browser",
@@ -1034,17 +1148,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 63594,
-      "span_end": 63609
+      "span_start": 73371,
+      "span_end": 73386
     },
     {
-      "line": 1517,
+      "line": 1659,
       "classification": "user_facing",
       "current": "body is required",
       "proposed_ar": "نصّ الرسالة مطلوب",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1517,
+      "answer_line": 1659,
       "route": "POST /api/conversations/{ref}/messages",
       "scope": "handler",
       "reach": "browser",
@@ -1063,17 +1177,17 @@
       "proposed_ar_variants": [
         "نصّ الرسالة مطلوب"
       ],
-      "span_start": 63828,
-      "span_end": 63846
+      "span_start": 73605,
+      "span_end": 73623
     },
     {
-      "line": 1613,
+      "line": 1755,
       "classification": "internal_only",
       "current": "errorCodeOf(error)",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1613,
+      "answer_line": 1755,
       "route": "POST /api/conversations/{ref}/messages",
       "scope": "handler",
       "reach": "log",
@@ -1090,17 +1204,17 @@
         "errorCodeOf(error)"
       ],
       "proposed_ar_variants": [],
-      "span_start": 68358,
-      "span_end": 68372
+      "span_start": 78118,
+      "span_end": 78132
     },
     {
-      "line": 1623,
+      "line": 1765,
       "classification": "technical",
       "current": "clientMessageOf(error, status)",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1623,
+      "answer_line": 1765,
       "route": "POST /api/conversations/{ref}/messages",
       "scope": "handler",
       "reach": "browser",
@@ -1117,17 +1231,17 @@
         "clientMessageOf(error, status)"
       ],
       "proposed_ar_variants": [],
-      "span_start": 68866,
-      "span_end": 68896
+      "span_start": 78626,
+      "span_end": 78656
     },
     {
-      "line": 1635,
+      "line": 1777,
       "classification": "user_facing",
       "current": "decision.reason",
       "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1635,
+      "answer_line": 1777,
       "route": "POST /api/conversations/{ref}/state · POST /api/inbox/conversations/{ref}/state",
       "scope": "handler",
       "reach": "browser",
@@ -1166,17 +1280,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 69413,
-      "span_end": 69428
+      "span_start": 79173,
+      "span_end": 79188
     },
     {
-      "line": 1640,
+      "line": 1782,
       "classification": "user_facing",
       "current": "to is required",
       "proposed_ar": "الحالة الهدف مطلوبة",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1640,
+      "answer_line": 1782,
       "route": "POST /api/conversations/{ref}/state · POST /api/inbox/conversations/{ref}/state",
       "scope": "handler",
       "reach": "browser",
@@ -1195,17 +1309,17 @@
       "proposed_ar_variants": [
         "الحالة الهدف مطلوبة"
       ],
-      "span_start": 69649,
-      "span_end": 69665
+      "span_start": 79409,
+      "span_end": 79425
     },
     {
-      "line": 1704,
+      "line": 1846,
       "classification": "internal_only",
       "current": "errorCodeOf(error)",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1704,
+      "answer_line": 1846,
       "route": "POST /api/conversations/{ref}/state · POST /api/inbox/conversations/{ref}/state",
       "scope": "handler",
       "reach": "log",
@@ -1222,17 +1336,17 @@
         "errorCodeOf(error)"
       ],
       "proposed_ar_variants": [],
-      "span_start": 72722,
-      "span_end": 72736
+      "span_start": 82465,
+      "span_end": 82479
     },
     {
-      "line": 1713,
+      "line": 1855,
       "classification": "technical",
       "current": "clientMessageOf(error, status)",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1713,
+      "answer_line": 1855,
       "route": "POST /api/conversations/{ref}/state · POST /api/inbox/conversations/{ref}/state",
       "scope": "handler",
       "reach": "browser",
@@ -1249,17 +1363,17 @@
         "clientMessageOf(error, status)"
       ],
       "proposed_ar_variants": [],
-      "span_start": 73135,
-      "span_end": 73165
+      "span_start": 82878,
+      "span_end": 82908
     },
     {
-      "line": 1725,
+      "line": 1867,
       "classification": "user_facing",
       "current": "decision.reason",
       "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1725,
+      "answer_line": 1867,
       "route": "POST /api/conversations/{ref}/assign · POST /api/inbox/conversations/{ref}/assign",
       "scope": "handler",
       "reach": "browser",
@@ -1298,17 +1412,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 73665,
-      "span_end": 73680
+      "span_start": 83408,
+      "span_end": 83423
     },
     {
-      "line": 1730,
+      "line": 1872,
       "classification": "user_facing",
       "current": "actor_id is required",
       "proposed_ar": "معرّف الموظف مطلوب",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1730,
+      "answer_line": 1872,
       "route": "POST /api/conversations/{ref}/assign · POST /api/inbox/conversations/{ref}/assign",
       "scope": "handler",
       "reach": "browser",
@@ -1327,17 +1441,17 @@
       "proposed_ar_variants": [
         "معرّف الموظف مطلوب"
       ],
-      "span_start": 73915,
-      "span_end": 73937
+      "span_start": 83658,
+      "span_end": 83680
     },
     {
-      "line": 1779,
+      "line": 1921,
       "classification": "internal_only",
       "current": "errorCodeOf(error)",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1779,
+      "answer_line": 1921,
       "route": "POST /api/conversations/{ref}/assign · POST /api/inbox/conversations/{ref}/assign",
       "scope": "handler",
       "reach": "log",
@@ -1354,17 +1468,17 @@
         "errorCodeOf(error)"
       ],
       "proposed_ar_variants": [],
-      "span_start": 76173,
-      "span_end": 76187
+      "span_start": 85899,
+      "span_end": 85913
     },
     {
-      "line": 1786,
+      "line": 1928,
       "classification": "technical",
       "current": "clientMessageOf(error, status)",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1786,
+      "answer_line": 1928,
       "route": "POST /api/conversations/{ref}/assign · POST /api/inbox/conversations/{ref}/assign",
       "scope": "handler",
       "reach": "browser",
@@ -1381,17 +1495,17 @@
         "clientMessageOf(error, status)"
       ],
       "proposed_ar_variants": [],
-      "span_start": 76518,
-      "span_end": 76548
+      "span_start": 86244,
+      "span_end": 86274
     },
     {
-      "line": 1861,
+      "line": 2003,
       "classification": "user_facing",
       "current": "decision.reason",
       "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1861,
+      "answer_line": 2003,
       "route": "GET /api/tickets",
       "scope": "handler",
       "reach": "browser",
@@ -1430,17 +1544,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 79319,
-      "span_end": 79334
+      "span_start": 89045,
+      "span_end": 89060
     },
     {
-      "line": 1952,
+      "line": 2094,
       "classification": "user_facing",
       "current": "decision.reason",
       "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1952,
+      "answer_line": 2094,
       "route": "GET /api/tickets/export",
       "scope": "handler",
       "reach": "browser",
@@ -1479,17 +1593,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 83311,
-      "span_end": 83326
+      "span_start": 93037,
+      "span_end": 93052
     },
     {
-      "line": 1989,
+      "line": 2131,
       "classification": "user_facing",
       "current": "التصدير محدود بـ ${EXPORT_LIMIT} تذكرة — ضيّق البحث أو الفلتر.",
       "proposed_ar": "التصدير محدود بـ ${EXPORT_LIMIT} تذكرة — ضيّق البحث أو الفلتر.",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 1988,
+      "answer_line": 2130,
       "route": "GET /api/tickets/export",
       "scope": "handler",
       "reach": "browser",
@@ -1508,17 +1622,17 @@
       "proposed_ar_variants": [
         "التصدير محدود بـ ${EXPORT_LIMIT} تذكرة — ضيّق البحث أو الفلتر."
       ],
-      "span_start": 84603,
-      "span_end": 84705
+      "span_start": 94329,
+      "span_end": 94431
     },
     {
-      "line": 2023,
+      "line": 2165,
       "classification": "user_facing",
       "current": "decision.reason",
       "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2023,
+      "answer_line": 2165,
       "route": "GET /api/tickets/{ref}",
       "scope": "handler",
       "reach": "browser",
@@ -1557,17 +1671,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 85669,
-      "span_end": 85684
+      "span_start": 95395,
+      "span_end": 95410
     },
     {
-      "line": 2034,
+      "line": 2176,
       "classification": "technical",
       "current": "ref",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2034,
+      "answer_line": 2176,
       "route": "GET /api/tickets/{ref}",
       "scope": "handler",
       "reach": "browser",
@@ -1584,17 +1698,17 @@
         "ref"
       ],
       "proposed_ar_variants": [],
-      "span_start": 86179,
-      "span_end": 86182
+      "span_start": 95905,
+      "span_end": 95908
     },
     {
-      "line": 2077,
+      "line": 2219,
       "classification": "user_facing",
       "current": "decision.reason",
       "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2077,
+      "answer_line": 2219,
       "route": "POST /api/tickets",
       "scope": "handler",
       "reach": "browser",
@@ -1633,17 +1747,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 87506,
-      "span_end": 87521
+      "span_start": 97232,
+      "span_end": 97247
     },
     {
-      "line": 2098,
+      "line": 2240,
       "classification": "user_facing",
       "current": "assign.reason",
       "proposed_ar": "assign.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2098,
+      "answer_line": 2240,
       "route": "POST /api/tickets",
       "scope": "handler",
       "reach": "browser",
@@ -1682,17 +1796,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 88467,
-      "span_end": 88480
+      "span_start": 98193,
+      "span_end": 98206
     },
     {
-      "line": 2105,
+      "line": 2247,
       "classification": "user_facing",
       "current": "the subject is required",
       "proposed_ar": "عنوان التذكرة مطلوب",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2105,
+      "answer_line": 2247,
       "route": "POST /api/tickets",
       "scope": "handler",
       "reach": "browser",
@@ -1711,17 +1825,17 @@
       "proposed_ar_variants": [
         "عنوان التذكرة مطلوب"
       ],
-      "span_start": 88699,
-      "span_end": 88724
+      "span_start": 98425,
+      "span_end": 98450
     },
     {
-      "line": 2112,
+      "line": 2254,
       "classification": "user_facing",
       "current": "customer_id is required",
       "proposed_ar": "معرّف العميل مطلوب",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2112,
+      "answer_line": 2254,
       "route": "POST /api/tickets",
       "scope": "handler",
       "reach": "browser",
@@ -1740,17 +1854,17 @@
       "proposed_ar_variants": [
         "معرّف العميل مطلوب"
       ],
-      "span_start": 88930,
-      "span_end": 88955
+      "span_start": 98656,
+      "span_end": 98681
     },
     {
-      "line": 2119,
+      "line": 2261,
       "classification": "user_facing",
       "current": "the state is not declared",
       "proposed_ar": "الحالة غير معلنة",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2119,
+      "answer_line": 2261,
       "route": "POST /api/tickets",
       "scope": "handler",
       "reach": "browser",
@@ -1769,17 +1883,17 @@
       "proposed_ar_variants": [
         "الحالة غير معلنة"
       ],
-      "span_start": 89166,
-      "span_end": 89193
+      "span_start": 98892,
+      "span_end": 98919
     },
     {
-      "line": 2126,
+      "line": 2268,
       "classification": "user_facing",
       "current": "the priority is not declared",
       "proposed_ar": "الأولوية غير معلنة",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2126,
+      "answer_line": 2268,
       "route": "POST /api/tickets",
       "scope": "handler",
       "reach": "browser",
@@ -1798,17 +1912,17 @@
       "proposed_ar_variants": [
         "الأولوية غير معلنة"
       ],
-      "span_start": 89421,
-      "span_end": 89451
+      "span_start": 99147,
+      "span_end": 99177
     },
     {
-      "line": 2241,
+      "line": 2375,
       "classification": "technical",
       "current": "customerId",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2241,
+      "answer_line": 2375,
       "route": "POST /api/tickets",
       "scope": "handler",
       "reach": "browser",
@@ -1825,17 +1939,17 @@
         "customerId"
       ],
       "proposed_ar_variants": [],
-      "span_start": 94403,
-      "span_end": 94413
+      "span_start": 104047,
+      "span_end": 104057
     },
     {
-      "line": 2247,
+      "line": 2381,
       "classification": "technical",
       "current": "conversationRef",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2247,
+      "answer_line": 2381,
       "route": "POST /api/tickets",
       "scope": "handler",
       "reach": "browser",
@@ -1852,17 +1966,17 @@
         "conversationRef"
       ],
       "proposed_ar_variants": [],
-      "span_start": 94607,
-      "span_end": 94622
+      "span_start": 104251,
+      "span_end": 104266
     },
     {
-      "line": 2257,
+      "line": 2391,
       "classification": "user_facing",
       "current": "the conversation belongs to another customer",
       "proposed_ar": "المحادثة تخصّ عميلاً آخر",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2256,
+      "answer_line": 2390,
       "route": "POST /api/tickets",
       "scope": "handler",
       "reach": "browser",
@@ -1881,17 +1995,17 @@
       "proposed_ar_variants": [
         "المحادثة تخصّ عميلاً آخر"
       ],
-      "span_start": 95057,
-      "span_end": 95103
+      "span_start": 104701,
+      "span_end": 104747
     },
     {
-      "line": 2271,
+      "line": 2405,
       "classification": "user_facing",
       "current": "the assignee is not an active member of this company",
       "proposed_ar": "المُكلَّف ليس موظفاً نشطاً في هذه الشركة",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2271,
+      "answer_line": 2405,
       "route": "POST /api/tickets",
       "scope": "handler",
       "reach": "browser",
@@ -1910,17 +2024,17 @@
       "proposed_ar_variants": [
         "المُكلَّف ليس موظفاً نشطاً في هذه الشركة"
       ],
-      "span_start": 95483,
-      "span_end": 95537
+      "span_start": 105127,
+      "span_end": 105181
     },
     {
-      "line": 2305,
+      "line": 2439,
       "classification": "user_facing",
       "current": "base.reason",
       "proposed_ar": "base.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2305,
+      "answer_line": 2439,
       "route": "PATCH /api/tickets/{ref}",
       "scope": "handler",
       "reach": "browser",
@@ -1959,17 +2073,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 96733,
-      "span_end": 96744
+      "span_start": 106377,
+      "span_end": 106388
     },
     {
-      "line": 2312,
+      "line": 2446,
       "classification": "user_facing",
       "current": "the version is required",
       "proposed_ar": "رقم النسخة مطلوب",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2312,
+      "answer_line": 2446,
       "route": "PATCH /api/tickets/{ref}",
       "scope": "handler",
       "reach": "browser",
@@ -1988,17 +2102,17 @@
       "proposed_ar_variants": [
         "رقم النسخة مطلوب"
       ],
-      "span_start": 97046,
-      "span_end": 97071
+      "span_start": 106690,
+      "span_end": 106715
     },
     {
-      "line": 2333,
+      "line": 2467,
       "classification": "user_facing",
       "current": "assign.reason",
       "proposed_ar": "assign.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2333,
+      "answer_line": 2467,
       "route": "PATCH /api/tickets/{ref}",
       "scope": "handler",
       "reach": "browser",
@@ -2037,17 +2151,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 97855,
-      "span_end": 97868
+      "span_start": 107499,
+      "span_end": 107512
     },
     {
-      "line": 2343,
+      "line": 2477,
       "classification": "user_facing",
       "current": "the state is not declared",
       "proposed_ar": "الحالة غير معلنة",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2343,
+      "answer_line": 2477,
       "route": "PATCH /api/tickets/{ref}",
       "scope": "handler",
       "reach": "browser",
@@ -2066,17 +2180,17 @@
       "proposed_ar_variants": [
         "الحالة غير معلنة"
       ],
-      "span_start": 98184,
-      "span_end": 98211
+      "span_start": 107828,
+      "span_end": 107855
     },
     {
-      "line": 2350,
+      "line": 2484,
       "classification": "user_facing",
       "current": "the priority is not declared",
       "proposed_ar": "الأولوية غير معلنة",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2350,
+      "answer_line": 2484,
       "route": "PATCH /api/tickets/{ref}",
       "scope": "handler",
       "reach": "browser",
@@ -2095,17 +2209,17 @@
       "proposed_ar_variants": [
         "الأولوية غير معلنة"
       ],
-      "span_start": 98510,
-      "span_end": 98540
+      "span_start": 108154,
+      "span_end": 108184
     },
     {
-      "line": 2435,
+      "line": 2570,
       "classification": "technical",
       "current": "ref",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2435,
+      "answer_line": 2570,
       "route": "PATCH /api/tickets/{ref}",
       "scope": "handler",
       "reach": "browser",
@@ -2122,17 +2236,17 @@
         "ref"
       ],
       "proposed_ar_variants": [],
-      "span_start": 102155,
-      "span_end": 102158
+      "span_start": 111922,
+      "span_end": 111925
     },
     {
-      "line": 2442,
+      "line": 2577,
       "classification": "user_facing",
       "current": "the ticket changed in the meantime",
       "proposed_ar": "التذكرة تغيّرت في هذه الأثناء",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2441,
+      "answer_line": 2576,
       "route": "PATCH /api/tickets/{ref}",
       "scope": "handler",
       "reach": "browser",
@@ -2151,17 +2265,17 @@
       "proposed_ar_variants": [
         "التذكرة تغيّرت في هذه الأثناء"
       ],
-      "span_start": 102898,
-      "span_end": 102934
+      "span_start": 112665,
+      "span_end": 112701
     },
     {
-      "line": 2458,
+      "line": 2593,
       "classification": "user_facing",
       "current": "the assignee is not in this company",
       "proposed_ar": "المُكلَّف ليس في هذه الشركة",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2457,
+      "answer_line": 2592,
       "route": "PATCH /api/tickets/{ref}",
       "scope": "handler",
       "reach": "browser",
@@ -2180,17 +2294,17 @@
       "proposed_ar_variants": [
         "المُكلَّف ليس في هذه الشركة"
       ],
-      "span_start": 103168,
-      "span_end": 103205
+      "span_start": 112935,
+      "span_end": 112972
     },
     {
-      "line": 2466,
+      "line": 2601,
       "classification": "user_facing",
       "current": "the subject is not valid",
       "proposed_ar": "عنوان التذكرة غير صالح",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2466,
+      "answer_line": 2601,
       "route": "PATCH /api/tickets/{ref}",
       "scope": "handler",
       "reach": "browser",
@@ -2209,17 +2323,17 @@
       "proposed_ar_variants": [
         "عنوان التذكرة غير صالح"
       ],
-      "span_start": 103401,
-      "span_end": 103427
+      "span_start": 113168,
+      "span_end": 113194
     },
     {
-      "line": 2482,
+      "line": 2608,
       "classification": "user_facing",
       "current": "error.message",
       "proposed_ar": "الحالة غير معلنة: ${to}",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2482,
+      "answer_line": 2608,
       "route": "PATCH /api/tickets/{ref}",
       "scope": "handler",
       "reach": "browser",
@@ -2240,17 +2354,17 @@
         "الحالة غير معلنة: ${to}",
         "الحالة الحالية غير معلنة: ${from}"
       ],
-      "span_start": 103953,
-      "span_end": 103966
+      "span_start": 113515,
+      "span_end": 113528
     },
     {
-      "line": 2543,
+      "line": 2669,
       "classification": "user_facing",
       "current": "decision.reason",
       "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2543,
+      "answer_line": 2669,
       "route": "GET /api/crm/customers",
       "scope": "handler",
       "reach": "browser",
@@ -2289,17 +2403,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 106327,
-      "span_end": 106342
+      "span_start": 115889,
+      "span_end": 115904
     },
     {
-      "line": 2601,
+      "line": 2727,
       "classification": "user_facing",
       "current": "decision.reason",
       "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2601,
+      "answer_line": 2727,
       "route": "GET /api/crm/customers/{customerId}",
       "scope": "handler",
       "reach": "browser",
@@ -2338,17 +2452,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 108390,
-      "span_end": 108405
+      "span_start": 117952,
+      "span_end": 117967
     },
     {
-      "line": 2627,
+      "line": 2753,
       "classification": "technical",
       "current": "customerId",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2627,
+      "answer_line": 2753,
       "route": "GET /api/crm/customers/{customerId}",
       "scope": "handler",
       "reach": "browser",
@@ -2365,17 +2479,17 @@
         "customerId"
       ],
       "proposed_ar_variants": [],
-      "span_start": 109388,
-      "span_end": 109398
+      "span_start": 118950,
+      "span_end": 118960
     },
     {
-      "line": 2677,
+      "line": 2803,
       "classification": "user_facing",
       "current": "decision.reason",
       "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2677,
+      "answer_line": 2803,
       "route": "PATCH /api/crm/customers/{customerId}",
       "scope": "handler",
       "reach": "browser",
@@ -2414,17 +2528,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 110982,
-      "span_end": 110997
+      "span_start": 120544,
+      "span_end": 120559
     },
     {
-      "line": 2684,
+      "line": 2810,
       "classification": "user_facing",
       "current": "the version is required",
       "proposed_ar": "رقم النسخة مطلوب",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2684,
+      "answer_line": 2810,
       "route": "PATCH /api/crm/customers/{customerId}",
       "scope": "handler",
       "reach": "browser",
@@ -2443,17 +2557,17 @@
       "proposed_ar_variants": [
         "رقم النسخة مطلوب"
       ],
-      "span_start": 111299,
-      "span_end": 111324
+      "span_start": 120861,
+      "span_end": 120886
     },
     {
-      "line": 2696,
+      "line": 2822,
       "classification": "user_facing",
       "current": "the name is not valid",
       "proposed_ar": "الاسم غير صالح",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2696,
+      "answer_line": 2822,
       "route": "PATCH /api/crm/customers/{customerId}",
       "scope": "handler",
       "reach": "browser",
@@ -2472,17 +2586,17 @@
       "proposed_ar_variants": [
         "الاسم غير صالح"
       ],
-      "span_start": 111799,
-      "span_end": 111822
+      "span_start": 121361,
+      "span_end": 121384
     },
     {
-      "line": 2707,
+      "line": 2833,
       "classification": "user_facing",
       "current": "the email is not valid",
       "proposed_ar": "البريد الإلكتروني غير صالح",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2707,
+      "answer_line": 2833,
       "route": "PATCH /api/crm/customers/{customerId}",
       "scope": "handler",
       "reach": "browser",
@@ -2501,17 +2615,17 @@
       "proposed_ar_variants": [
         "البريد الإلكتروني غير صالح"
       ],
-      "span_start": 112196,
-      "span_end": 112220
+      "span_start": 121758,
+      "span_end": 121782
     },
     {
-      "line": 2718,
+      "line": 2844,
       "classification": "user_facing",
       "current": "the phone is not valid",
       "proposed_ar": "رقم الهاتف غير صالح",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2718,
+      "answer_line": 2844,
       "route": "PATCH /api/crm/customers/{customerId}",
       "scope": "handler",
       "reach": "browser",
@@ -2530,17 +2644,17 @@
       "proposed_ar_variants": [
         "رقم الهاتف غير صالح"
       ],
-      "span_start": 112574,
-      "span_end": 112598
+      "span_start": 122136,
+      "span_end": 122160
     },
     {
-      "line": 2727,
+      "line": 2853,
       "classification": "user_facing",
       "current": "no field to change",
       "proposed_ar": "لا يوجد حقل واحد لتغييره",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2727,
+      "answer_line": 2853,
       "route": "PATCH /api/crm/customers/{customerId}",
       "scope": "handler",
       "reach": "browser",
@@ -2559,17 +2673,17 @@
       "proposed_ar_variants": [
         "لا يوجد حقل واحد لتغييره"
       ],
-      "span_start": 112831,
-      "span_end": 112851
+      "span_start": 122393,
+      "span_end": 122413
     },
     {
-      "line": 2746,
+      "line": 2876,
       "classification": "technical",
       "current": "customerId",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2746,
+      "answer_line": 2876,
       "route": "PATCH /api/crm/customers/{customerId}",
       "scope": "handler",
       "reach": "browser",
@@ -2586,17 +2700,17 @@
         "customerId"
       ],
       "proposed_ar_variants": [],
-      "span_start": 113438,
-      "span_end": 113448
+      "span_start": 123270,
+      "span_end": 123280
     },
     {
-      "line": 2762,
+      "line": 2892,
       "classification": "user_facing",
       "current": "the customer was changed by another employee",
       "proposed_ar": "العميل عُدّل من موظف آخر",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2761,
+      "answer_line": 2891,
       "route": "PATCH /api/crm/customers/{customerId}",
       "scope": "handler",
       "reach": "browser",
@@ -2615,17 +2729,17 @@
       "proposed_ar_variants": [
         "العميل عُدّل من موظف آخر"
       ],
-      "span_start": 113966,
-      "span_end": 114012
+      "span_start": 123798,
+      "span_end": 123844
     },
     {
-      "line": 2807,
+      "line": 2928,
       "classification": "user_facing",
       "current": "decision.reason",
       "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2807,
+      "answer_line": 2928,
       "route": "GET /api/inbox/conversations",
       "scope": "handler",
       "reach": "browser",
@@ -2664,17 +2778,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 115652,
-      "span_end": 115667
+      "span_start": 125253,
+      "span_end": 125268
     },
     {
-      "line": 2813,
+      "line": 2934,
       "classification": "user_facing",
       "current": "the state is not known",
       "proposed_ar": "الحالة غير معروفة",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2813,
+      "answer_line": 2934,
       "route": "GET /api/inbox/conversations",
       "scope": "handler",
       "reach": "browser",
@@ -2693,17 +2807,17 @@
       "proposed_ar_variants": [
         "الحالة غير معروفة"
       ],
-      "span_start": 115884,
-      "span_end": 115908
+      "span_start": 125485,
+      "span_end": 125509
     },
     {
-      "line": 2867,
+      "line": 2988,
       "classification": "user_facing",
       "current": "decision.reason",
       "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2867,
+      "answer_line": 2988,
       "route": "GET /api/inbox/conversations/{ref}",
       "scope": "handler",
       "reach": "browser",
@@ -2742,17 +2856,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 117661,
-      "span_end": 117676
+      "span_start": 127262,
+      "span_end": 127277
     },
     {
-      "line": 2886,
+      "line": 3007,
       "classification": "technical",
       "current": "ref",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2886,
+      "answer_line": 3007,
       "route": "GET /api/inbox/conversations/{ref}",
       "scope": "handler",
       "reach": "browser",
@@ -2769,17 +2883,17 @@
         "ref"
       ],
       "proposed_ar_variants": [],
-      "span_start": 118282,
-      "span_end": 118285
+      "span_start": 127883,
+      "span_end": 127886
     },
     {
-      "line": 2950,
+      "line": 3071,
       "classification": "user_facing",
       "current": "decision.reason",
       "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2950,
+      "answer_line": 3071,
       "route": "POST /api/inbox/conversations/{ref}/replies",
       "scope": "handler",
       "reach": "browser",
@@ -2818,17 +2932,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 120712,
-      "span_end": 120727
+      "span_start": 130313,
+      "span_end": 130328
     },
     {
-      "line": 2957,
+      "line": 3078,
       "classification": "user_facing",
       "current": "body is required",
       "proposed_ar": "نصّ الرسالة مطلوب",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 2957,
+      "answer_line": 3078,
       "route": "POST /api/inbox/conversations/{ref}/replies",
       "scope": "handler",
       "reach": "browser",
@@ -2847,17 +2961,17 @@
       "proposed_ar_variants": [
         "نصّ الرسالة مطلوب"
       ],
-      "span_start": 120962,
-      "span_end": 120980
+      "span_start": 130563,
+      "span_end": 130581
     },
     {
-      "line": 3022,
+      "line": 3135,
       "classification": "internal_only",
       "current": "errorCodeOf(error)",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 3022,
+      "answer_line": 3135,
       "route": "POST /api/inbox/conversations/{ref}/replies",
       "scope": "handler",
       "reach": "log",
@@ -2874,17 +2988,17 @@
         "errorCodeOf(error)"
       ],
       "proposed_ar_variants": [],
-      "span_start": 123666,
-      "span_end": 123680
+      "span_start": 133185,
+      "span_end": 133199
     },
     {
-      "line": 3029,
+      "line": 3142,
       "classification": "technical",
       "current": "clientMessageOf(error, status)",
       "proposed_ar": "",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 3029,
+      "answer_line": 3142,
       "route": "POST /api/inbox/conversations/{ref}/replies",
       "scope": "handler",
       "reach": "browser",
@@ -2901,17 +3015,17 @@
         "clientMessageOf(error, status)"
       ],
       "proposed_ar_variants": [],
-      "span_start": 123971,
-      "span_end": 124001
+      "span_start": 133490,
+      "span_end": 133520
     },
     {
-      "line": 3041,
+      "line": 3154,
       "classification": "user_facing",
       "current": "decision.reason",
       "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 3041,
+      "answer_line": 3154,
       "route": "GET /api/inbox/agents",
       "scope": "handler",
       "reach": "browser",
@@ -2950,17 +3064,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 124491,
-      "span_end": 124506
+      "span_start": 134010,
+      "span_end": 134025
     },
     {
-      "line": 3053,
+      "line": 3166,
       "classification": "user_facing",
       "current": "decision.reason",
       "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 3053,
+      "answer_line": 3166,
       "route": "GET /api/retention",
       "scope": "handler",
       "reach": "browser",
@@ -2999,17 +3113,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 125143,
-      "span_end": 125158
+      "span_start": 134662,
+      "span_end": 134677
     },
     {
-      "line": 3065,
+      "line": 3178,
       "classification": "user_facing",
       "current": "decision.reason",
       "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 3065,
+      "answer_line": 3178,
       "route": "POST /api/retention",
       "scope": "handler",
       "reach": "browser",
@@ -3048,17 +3162,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 126000,
-      "span_end": 126015
+      "span_start": 135519,
+      "span_end": 135534
     },
     {
-      "line": 3083,
+      "line": 3197,
       "classification": "user_facing",
       "current": "decision.reason",
       "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 3083,
+      "answer_line": 3197,
       "route": "POST /api/privacy/export",
       "scope": "handler",
       "reach": "browser",
@@ -3097,17 +3211,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 127096,
-      "span_end": 127111
+      "span_start": 136646,
+      "span_end": 136661
     },
     {
-      "line": 3094,
+      "line": 3208,
       "classification": "user_facing",
       "current": "decision.reason",
       "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 3094,
+      "answer_line": 3208,
       "route": "POST /api/privacy/deletion/preview",
       "scope": "handler",
       "reach": "browser",
@@ -3146,17 +3260,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 127956,
-      "span_end": 127971
+      "span_start": 137506,
+      "span_end": 137521
     },
     {
-      "line": 3109,
+      "line": 3224,
       "classification": "user_facing",
       "current": "decision.reason",
       "proposed_ar": "decision.reason",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 3109,
+      "answer_line": 3224,
       "route": null,
       "scope": "handler",
       "reach": "browser",
@@ -3195,17 +3309,17 @@
         "رفض مصدر الهوية: ${code}",
         "الصلاحية غير متاحة للدور: ${capability}"
       ],
-      "span_start": 128953,
-      "span_end": 128968
+      "span_start": 138539,
+      "span_end": 138554
     },
     {
-      "line": 3114,
+      "line": 3229,
       "classification": "user_facing",
       "current": "request_id is required",
       "proposed_ar": "معرّف الطلب مطلوب",
-      "sha256": "003729b369112c5a63b7746877d19e828505617d313384eb0cfb20237c9957a6",
+      "sha256": "2339e13daf8a0a8eac1be63707f41a3533307937bdd769e6a9673133147f73d1",
       "file": "server/api/server.ts",
-      "answer_line": 3114,
+      "answer_line": 3229,
       "route": null,
       "scope": "handler",
       "reach": "browser",
@@ -3224,8 +3338,8 @@
       "proposed_ar_variants": [
         "معرّف الطلب مطلوب"
       ],
-      "span_start": 129209,
-      "span_end": 129233
+      "span_start": 138795,
+      "span_end": 138819
     }
   ]
 }

@@ -122,6 +122,8 @@ CREATE POLICY things_isolation ON things
 interface FixtureOptions {
   /** ⭐ The text of the test file that IS listed in `npm test`. */
   readonly covered?: string;
+  /** ⭐⭐⭐ THE ALIAS: one return site answers to TWO paths. */
+  readonly healthAlias?: boolean;
   /** ⭐ The text of the test file that is on the disk and NOT listed. */
   readonly orphan?: string;
   /** ⭐ The files of `npm test` (a listed file may NOT exist). */
@@ -137,7 +139,17 @@ function buildFixture(options: FixtureOptions = {}): Fixture {
   fs.mkdirSync(path.join(dir, 'server', 'db', 'migrations'), { recursive: true });
   fs.mkdirSync(path.join(dir, 'tests'), { recursive: true });
 
-  fs.writeFileSync(path.join(dir, 'server', 'api', 'server.ts'), FIXTURE_SERVER, 'utf8');
+  // ⭐⭐⭐ THE ALIAS: one return site that answers to '/health' AND to
+  //   '/api/health' ⇒ ⇒ ⇒ and the code behind them is one thing ⇒ ⇒ ⇒
+  //   so a test that reaches one of them reaches the other.
+  const server =
+    options.healthAlias === true
+      ? FIXTURE_SERVER.replace(
+          "if (method === 'GET' && path === '/api/health') {",
+          "if (method === 'GET' && (path === '/api/health' || path === '/health')) {",
+        )
+      : FIXTURE_SERVER;
+  fs.writeFileSync(path.join(dir, 'server', 'api', 'server.ts'), server, 'utf8');
   fs.writeFileSync(path.join(dir, 'server', 'db', 'queries.ts'), FIXTURE_QUERIES, 'utf8');
   fs.writeFileSync(
     path.join(dir, 'server', 'db', 'migrations', '001_fixture.sql'),
@@ -319,6 +331,72 @@ test('a test that nobody runs', () => {});
       const ghost = gaps.find((gap) => gap.kind === 'test_file_listed_but_missing');
       assert.ok(ghost, `the ghost gap was not found: ${JSON.stringify(gaps)}`);
       assert.equal(ghost.subject, 'tests/ghost.test.ts');
+    } finally {
+      fs.rmSync(fixture.dir, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('⭐⭐⭐⭐ (٥) an ALIAS of a tested route is NOT a gap', () => {
+    // ⭐⭐⭐ THE FALSE ALARM THAT WAS IN THE MAP SINCE THE WAVE THREE:
+    //   ⭐ the probe of the readiness answers to '/ready' AND to
+    //   ⭐ '/api/ready' ⇒ ⇒ ⇒ and the map reported the second one as a
+    //   ⭐ route with no test ⇒ ⇒ ⇒ while the handler '#ready' was
+    //   ⭐ covered by three test files ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ so the map cried
+    //   ⭐⭐⭐ and the clean project was refused.
+    // ⭐⭐⭐ THIS TEST FAILS ON THE OLD CODE ⇒ ⇒ ⇒ and it passes now.
+    const fixture = buildFixture({
+      healthAlias: true,
+      covered: `import test from 'node:test';
+test('the probe and the things', () => {
+  const health = await fetch('http://127.0.0.1:8787/health');
+  assert.ok(health.ok);
+  const things = await fetch('http://127.0.0.1:8787/api/things');
+  assert.ok(things.ok);
+  const one = await fetch('http://127.0.0.1:8787/api/things/t_1');
+  assert.ok(one.ok);
+  const rows = await pool.query('select id from things');
+  assert.ok(rows);
+});
+`,
+      npmTest: ['tests/covered.test.ts'],
+      groups: { unit: ['tests/covered.test.ts'], integration: [], security: [], recovery: [] },
+    });
+    try {
+      const result = fixture.run([]);
+      assert.equal(
+        result.status,
+        0,
+        `the tool refused a project whose alias is covered: ${result.output}`,
+      );
+      assert.deepEqual(gapsOf(fixture), []);
+    } finally {
+      fs.rmSync(fixture.dir, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('⭐⭐⭐⭐ (٦) the alias does NOT hide a route that has no test at all', () => {
+    // ⭐⭐⭐ THE TEETH STAY: if NO test reaches the alias ⇒ ⇒ ⇒ then the
+    //   map must still report it ⇒ ⇒ ⇒ (the rule is not a blanket).
+    const fixture = buildFixture({
+      healthAlias: true,
+      covered: `import test from 'node:test';
+test('the things only', () => {
+  const things = await fetch('http://127.0.0.1:8787/api/things');
+  assert.ok(things.ok);
+  const rows = await pool.query('select id from things');
+  assert.ok(rows);
+});
+`,
+      npmTest: ['tests/covered.test.ts'],
+      groups: { unit: ['tests/covered.test.ts'], integration: [], security: [], recovery: [] },
+    });
+    try {
+      const result = fixture.run([]);
+      assert.notEqual(result.status, 0, 'the tool accepted a route that no test reaches');
+      const route = gapsOf(fixture).find(
+        (gap) => gap.kind === 'route_without_test' && gap.subject.includes('/api/health'),
+      );
+      assert.ok(route, `the gap of the alias was not found: ${JSON.stringify(gapsOf(fixture))}`);
     } finally {
       fs.rmSync(fixture.dir, { recursive: true, force: true });
     }
