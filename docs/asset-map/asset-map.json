@@ -1,18 +1,18 @@
 {
   "schema": "wasl.asset-map/2",
-  "generated_at": "2026-12-07T10:23:19.964Z",
+  "generated_at": "2026-12-07T10:25:12.890Z",
   "root": ".",
-  "commit": "dc9fc73eceeb3b6b46e2dee6336af5e098540a1f",
+  "commit": "e9af3dba5d3d5791e094c9650b930962da8497a3",
   "counts": {
     "routes": 52,
     "api_routes": 36,
     "tables": 20,
     "tables_in_the_request_path": 17,
-    "test_files": 172,
-    "test_files_in_npm_test": 172,
-    "npm_test_files": 172,
+    "test_files": 174,
+    "test_files_in_npm_test": 174,
+    "npm_test_files": 174,
     "test_files_by_group": {
-      "unit": 115,
+      "unit": 117,
       "integration": 40,
       "security": 14,
       "recovery": 3
@@ -21453,6 +21453,48 @@
       "tables": []
     },
     {
+      "path": "tests/tools/review-packet-coverage.test.ts",
+      "group": "unit",
+      "groups": [
+        "unit"
+      ],
+      "listed_in_npm_test": true,
+      "lines": 308,
+      "paths": [
+        "/.github/workflows/ci.yml",
+        "// a scratch test filen",
+        "/2026-11-27-wave8-npm-test-group-integration.log",
+        "/2026-11-27-wave8-npm-test-group-recovery.log",
+        "/2026-11-27-wave8-npm-test-group-security.log",
+        "/2026-11-27-wave8-npm-test-group-unit.log",
+        "/2026-11-27-wave8-npm-test.log",
+        "/2026-11-27-wave9-npm-test-group-integration.log",
+        "/2026-11-27-wave9-npm-test-group-recovery.log",
+        "/2026-11-27-wave9-npm-test-group-security.log",
+        "/2026-11-27-wave9-npm-test-group-unit.log",
+        "/2026-11-27-wave9-npm-test.log",
+        "/a.test.ts",
+        "/audit-in-the-same-transaction.patch",
+        "/b.test.ts",
+        "/c.test.ts",
+        "/d.test.ts",
+        "/idempotency-key-required.patch",
+        "/make-audit-patch.py",
+        "/server/api/server.ts",
+        "/strict",
+        "/tools/fixtures/ci-line/ci.yml",
+        "/tools/fixtures/monitor-check/config-invalid-severity.json",
+        "/tools/fixtures/monitor-check/config.json",
+        "/tools/fixtures/monitor-check/corrupt.jsonl",
+        "/tools/fixtures/monitor-check/critical.jsonl",
+        "/tools/fixtures/monitor-check/normal.jsonl",
+        "/tools/fixtures/monitor-check/sensitive.jsonl",
+        "/tools/fixtures/monitor-check/unknown.jsonl",
+        "/tools/fixtures/monitor-check/warning.jsonl"
+      ],
+      "tables": []
+    },
+    {
       "path": "tests/tools/review-packet.test.ts",
       "group": "unit",
       "groups": [
@@ -21549,6 +21591,20 @@
         "/../tools/secrets-decision-pack-check.ts",
         "/config/a-file-that-does-not-exist.ts",
         "/config/secret-vault.ts",
+        "/strict"
+      ],
+      "tables": []
+    },
+    {
+      "path": "tests/tools/secrets-scan-allowed-class.test.ts",
+      "group": "unit",
+      "groups": [
+        "unit"
+      ],
+      "listed_in_npm_test": true,
+      "lines": 247,
+      "paths": [
+        "/../tools/secrets_scan.ts",
         "/strict"
       ],
       "tables": []

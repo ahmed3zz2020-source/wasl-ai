@@ -283,6 +283,12 @@ jobs:
       - name: ⭐ the shortlist of the hosting
         run: node --experimental-strip-types tools/hosting-shortlist-check.ts --root .
 
+      - name: ⭐ the packet of the review
+        run: node --experimental-strip-types tools/review-packet.ts --root .
+
+      - name: ⭐ the examples of the monitoring
+        run: node --experimental-strip-types tools/wasl-monitor-check.ts --self-check
+
       - name: ⭐ the pack of the core decision
         run: node --experimental-strip-types tools/core-decision-pack-check.ts --root .
 
@@ -424,13 +430,11 @@ jobs:
       # ============================================================
       # PENDING tools/secret-vault.ts :: exit 2 :: it needs a vault outside the repository and the line holds no vault
       # PENDING tools/oncall-table-check.ts :: exit 2 :: the table of the runbook carries no name and the item pf-31 stays "not started"
-      # PENDING tools/wasl-monitor-check.ts :: exit 3 :: it needs the sink of the monitor and the line has no monitor log
-      # PENDING tools/wasl-production-check.ts :: exit 1 :: it is the gate of the production environment and the line has no production profile
+            # PENDING tools/wasl-production-check.ts :: exit 1 :: it is the gate of the production environment and the line has no production profile
       # PENDING tools/idempotency-check.ts :: exit 1 :: it finds seven routes whose key the server invents ⇒ and the contract of the route is the decision of the owner
       # PENDING tools/time-contract-check.ts :: exit 1 :: it finds two durations without a unit inside a migration ⇒ and the schema is frozen without the decision of the owner
       # PENDING tools/pagination-check.ts :: exit 1 :: it finds the lists of the retention executor and of the frozen core without a ceiling ⇒ and the core is the decision of the owner
-      # PENDING tools/review-packet.ts :: exit 1 :: it finds 26 changed files that no guard reads (the proposals · the fixtures of the tests · the line of the CI itself) ⇒ and the coverage of those files is the decision of the owner
-      # PENDING tools/wasl-cost-tracker.ts :: exit 1 :: it needs the cost config of the local tree (.local/cost-config.json) and the line holds no config
+            # PENDING tools/wasl-cost-tracker.ts :: exit 1 :: it needs the cost config of the local tree (.local/cost-config.json) and the line holds no config
 
   # ============================================================
   # the tests — the whole published list, on a real database

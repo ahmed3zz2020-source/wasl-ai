@@ -1,13 +1,13 @@
 {
   "generatedBy": "tools/atomicity-plan.ts",
-  "root": "/run/csi/mount-root/nas/eab0d61a99b6696edb3d2aff87b585e8/wasl-ai",
+  "root": ".",
   "folders": [
     "server",
     "src"
   ],
   "guard": {
-    "files": 56,
-    "functions": 837,
+    "files": 59,
+    "functions": 918,
     "writes": 41,
     "violations": 0,
     "byVerdict": {
@@ -21,8 +21,8 @@
     {
       "source": "guard",
       "file": "server/api/server.ts",
-      "line": 625,
-      "function": "#audit › <callback>",
+      "line": 698,
+      "function": "#auditIn",
       "writes": 1,
       "verdict": "single",
       "reason": "one statement ⇒ one transaction in PostgreSQL ⇒ atomic on its own.",
@@ -31,7 +31,7 @@
     {
       "source": "guard",
       "file": "server/api/server.ts",
-      "line": 1426,
+      "line": 1524,
       "function": "row",
       "writes": 1,
       "verdict": "single",
@@ -41,7 +41,7 @@
     {
       "source": "guard",
       "file": "server/api/server.ts",
-      "line": 1453,
+      "line": 1564,
       "function": "created",
       "writes": 1,
       "verdict": "single",
@@ -51,7 +51,7 @@
     {
       "source": "guard",
       "file": "server/api/server.ts",
-      "line": 2135,
+      "line": 2277,
       "function": "created",
       "writes": 2,
       "verdict": "atomic",
@@ -61,7 +61,7 @@
     {
       "source": "guard",
       "file": "server/api/server.ts",
-      "line": 2357,
+      "line": 2491,
       "function": "outcome",
       "writes": 2,
       "verdict": "atomic",
@@ -141,7 +141,7 @@
     {
       "source": "guard",
       "file": "server/db/setup.ts",
-      "line": 327,
+      "line": 345,
       "function": "seedDatabase › <callback>",
       "writes": 7,
       "verdict": "atomic",
@@ -151,7 +151,7 @@
     {
       "source": "guard",
       "file": "server/policy/retention.ts",
-      "line": 209,
+      "line": 240,
       "function": "upsertRetentionPolicy",
       "writes": 1,
       "verdict": "single",
@@ -161,7 +161,7 @@
     {
       "source": "guard",
       "file": "server/policy/retention.ts",
-      "line": 263,
+      "line": 294,
       "function": "previewDeletion",
       "writes": 1,
       "verdict": "single",
@@ -171,7 +171,7 @@
     {
       "source": "guard",
       "file": "server/policy/retention.ts",
-      "line": 394,
+      "line": 425,
       "function": "writeEvidence",
       "writes": 1,
       "verdict": "single",
@@ -181,7 +181,7 @@
     {
       "source": "guard",
       "file": "server/policy/retention.ts",
-      "line": 440,
+      "line": 471,
       "function": "executeDeletion",
       "writes": 13,
       "verdict": "atomic",
@@ -191,138 +191,16 @@
     {
       "source": "guard",
       "file": "server/policy/retention.ts",
-      "line": 1247,
+      "line": 1361,
       "function": "executeRetentionExpiry",
       "writes": 1,
       "verdict": "single",
       "reason": "one statement ⇒ one transaction in PostgreSQL ⇒ atomic on its own.",
       "fix": "none needed — one statement is one transaction in PostgreSQL."
-    },
-    {
-      "source": "boundary",
-      "file": "server/api/server.ts",
-      "line": 1435,
-      "function": "#createCustomer",
-      "writes": 1,
-      "verdict": "split-transaction",
-      "operation": "customer.create",
-      "reason": "the event `customer.create` is written in another transaction than the write it records.",
-      "fix": "write the event through the unit of work of the write (`#auditIn`) ⇒ the event and the write commit together."
-    },
-    {
-      "source": "boundary",
-      "file": "server/api/server.ts",
-      "line": 1491,
-      "function": "#createConversation",
-      "writes": 5,
-      "verdict": "split-transaction",
-      "operation": "conversation.create",
-      "reason": "the event `conversation.create` is written in another transaction than the write it records.",
-      "fix": "write the event through the unit of work of the write (`#auditIn`) ⇒ the event and the write commit together."
-    },
-    {
-      "source": "boundary",
-      "file": "server/api/server.ts",
-      "line": 1593,
-      "function": "#appendMessage",
-      "writes": 4,
-      "verdict": "split-transaction",
-      "operation": "conversation.write",
-      "reason": "the event `conversation.write` is written in another transaction than the write it records.",
-      "fix": "write the event through the unit of work of the write (`#auditIn`) ⇒ the event and the write commit together."
-    },
-    {
-      "source": "boundary",
-      "file": "server/api/server.ts",
-      "line": 1697,
-      "function": "#updateState",
-      "writes": 4,
-      "verdict": "split-transaction",
-      "operation": "conversation.state.update",
-      "reason": "the event `conversation.state.update` is written in another transaction than the write it records.",
-      "fix": "write the event through the unit of work of the write (`#auditIn`) ⇒ the event and the write commit together."
-    },
-    {
-      "source": "boundary",
-      "file": "server/api/server.ts",
-      "line": 1772,
-      "function": "#assign",
-      "writes": 4,
-      "verdict": "split-transaction",
-      "operation": "conversation.assign",
-      "reason": "the event `conversation.assign` is written in another transaction than the write it records.",
-      "fix": "write the event through the unit of work of the write (`#auditIn`) ⇒ the event and the write commit together."
-    },
-    {
-      "source": "boundary",
-      "file": "server/api/server.ts",
-      "line": 2223,
-      "function": "#createTicket",
-      "writes": 2,
-      "verdict": "split-transaction",
-      "operation": "ticket.create",
-      "reason": "the event `ticket.create` is written in another transaction than the write it records.",
-      "fix": "write the event through the unit of work of the write (`#auditIn`) ⇒ the event and the write commit together."
-    },
-    {
-      "source": "boundary",
-      "file": "server/api/server.ts",
-      "line": 2469,
-      "function": "#updateTicket",
-      "writes": 2,
-      "verdict": "split-transaction",
-      "operation": "(a variable)",
-      "reason": "the event `(a variable)` is written in another transaction than the write it records.",
-      "fix": "write the event through the unit of work of the write (`#auditIn`) ⇒ the event and the write commit together."
-    },
-    {
-      "source": "boundary",
-      "file": "server/api/server.ts",
-      "line": 2776,
-      "function": "#updateCrmCustomer",
-      "writes": 1,
-      "verdict": "split-transaction",
-      "operation": "crm.customer.update",
-      "reason": "the event `crm.customer.update` is written in another transaction than the write it records.",
-      "fix": "write the event through the unit of work of the write (`#auditIn`) ⇒ the event and the write commit together."
-    },
-    {
-      "source": "boundary",
-      "file": "server/api/server.ts",
-      "line": 3010,
-      "function": "#sendReply",
-      "writes": 4,
-      "verdict": "split-transaction",
-      "operation": "inbox.reply",
-      "reason": "the event `inbox.reply` is written in another transaction than the write it records.",
-      "fix": "write the event through the unit of work of the write (`#auditIn`) ⇒ the event and the write commit together."
-    },
-    {
-      "source": "boundary",
-      "file": "server/api/server.ts",
-      "line": 3075,
-      "function": "#writeRetention",
-      "writes": 1,
-      "verdict": "split-transaction",
-      "operation": "retention.write",
-      "reason": "the event `retention.write` is written in another transaction than the write it records.",
-      "fix": "write the event through the unit of work of the write (`#auditIn`) ⇒ the event and the write commit together."
-    },
-    {
-      "source": "boundary",
-      "file": "server/api/server.ts",
-      "line": 3101,
-      "function": "#previewDeletion",
-      "writes": 1,
-      "verdict": "split-transaction",
-      "operation": "privacy.delete.preview",
-      "reason": "the event `privacy.delete.preview` is written in another transaction than the write it records.",
-      "fix": "write the event through the unit of work of the write (`#auditIn`) ⇒ the event and the write commit together."
     }
   ],
   "byVerdict": {
     "single": 13,
-    "atomic": 5,
-    "split-transaction": 11
+    "atomic": 5
   }
 }

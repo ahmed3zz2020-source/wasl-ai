@@ -273,7 +273,11 @@ export function buildPlan(root: string, folders: readonly string[] = SCANNED_FOL
 
   return {
     generatedBy: 'tools/atomicity-plan.ts',
-    root,
+    // WAVE 15: the plan is published in a public repository ⇒ the root
+    //   of the tree is written relative ('.') and never as the absolute
+    //   path of the machine that generated it (the same rule the map of
+    //   the assets follows since wave 15).
+    root: '.',
     folders: [...folders],
     guard: {
       files: report.files,
