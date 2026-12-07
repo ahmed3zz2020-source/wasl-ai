@@ -402,6 +402,60 @@ test('the things only', () => {
     }
   });
 
+  await t.test('⭐⭐⭐⭐ (۷) the map carries NO path of the machine', () => {
+    // ⭐⭐⭐ THE HIDDEN GUARD: the old code wrote the absolute path of
+    //   the tree that it read ⇒ ⇒ ⇒ and the map travels inside a PUBLIC
+    //   repository ⇒ ⇒ ⇒ so the path of the environment travelled
+    //   with it ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ so the root is written as `.`
+    //   ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and the machine never shows up in the
+    //   published file ⇒ ⇒ ⇒.
+    // ⭐⭐⭐ THIS TEST FAILS ON THE OLD CODE ⇒ ⇒ ⇒ and it passes now.
+    const fixture = buildFixture();
+    try {
+      const result = fixture.run([]);
+      assert.notEqual(result.status, 2, `the tool could not read the tree: ${result.output}`);
+      const text = fs.readFileSync(fixture.out, 'utf8');
+      const map = JSON.parse(text) as { root: string; commit: string | null };
+      assert.equal(map.root, '.', 'the map carries the root of the machine');
+      assert.ok(!path.isAbsolute(map.root), `the root of the map is absolute: ${map.root}`);
+      assert.ok(
+        !text.includes(fixture.dir),
+        `the map carries the path of the tree that was read: ${fixture.dir}`,
+      );
+    } finally {
+      fs.rmSync(fixture.dir, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('⭐⭐⭐⭐ (۸) the commit of a worktree is read', () => {
+    // ⭐⭐⭐ A WORKTREE: the `.git` is a FILE that points at the git
+    //   directory ⇒ ⇒ ⇒ and the branch of the worktree lives in the
+    //   common directory ⇒ ⇒ ⇒ so the commit is read from the two of
+    //   them ⇒ ⇒ ⇒ (before this it was `null` in every worktree).
+    // ⭐⭐⭐ THIS TEST FAILS ON THE OLD CODE ⇒ ⇒ ⇒ and it passes now.
+    const fixture = buildFixture();
+    const sha = '0123456789abcdef0123456789abcdef01234567';
+    const gitDir = `${fixture.dir}-git`;
+    try {
+      fs.writeFileSync(
+        path.join(fixture.dir, '.git'),
+        `gitdir: ../${path.basename(gitDir)}\n`,
+        'utf8',
+      );
+      fs.mkdirSync(path.join(gitDir, 'common', 'refs', 'heads'), { recursive: true });
+      fs.writeFileSync(path.join(gitDir, 'HEAD'), 'ref: refs/heads/w15-i\n', 'utf8');
+      fs.writeFileSync(path.join(gitDir, 'commondir'), 'common\n', 'utf8');
+      fs.writeFileSync(path.join(gitDir, 'common', 'refs', 'heads', 'w15-i'), `${sha}\n`, 'utf8');
+      const result = fixture.run([]);
+      assert.notEqual(result.status, 2, `the tool could not read the tree: ${result.output}`);
+      const map = JSON.parse(fs.readFileSync(fixture.out, 'utf8')) as { commit: string | null };
+      assert.equal(map.commit, sha, 'the commit of the worktree was not read');
+    } finally {
+      fs.rmSync(fixture.dir, { recursive: true, force: true });
+      fs.rmSync(gitDir, { recursive: true, force: true });
+    }
+  });
+
   await t.test('⭐⭐⭐ the map is written even when a gap is found', () => {
     const fixture = buildFixture();
     try {
@@ -413,7 +467,7 @@ test('the things only', () => {
         tables: { name: string; columns: { name: string }[] }[];
         test_files: { path: string; group: string | null }[];
       };
-      assert.equal(map.schema, 'wasl.asset-map/1');
+      assert.equal(map.schema, 'wasl.asset-map/2');
       // ⭐ The routes of the fixture are read from the code.
       const paths = map.routes.map((route) => `${route.method} ${route.path}`);
       assert.ok(paths.includes('GET /api/things'), `the routes are wrong: ${paths.join(', ')}`);
@@ -521,6 +575,7 @@ test('the things only', () => {
       tables: unknown[];
       test_files: unknown[];
       gaps: { kind: string }[];
+      commit: string | null;
     };
     assert.ok(map.routes.length > 0, 'the real project carries no route');
     assert.ok(map.tables.length > 0, 'the real project carries no table');
@@ -540,5 +595,12 @@ test('the things only', () => {
     //   ⭐⭐ the real project HAS gaps (that is the finding) ⇒ ⭐⭐ and
     //   ⭐⭐ this test only proves that the tool works on it.
     assert.ok(result.status === 0 || result.status === 1, `the tool failed: ${result.output}`);
+    // ⭐⭐ The commit of the tree is read when the tree carries a `.git`
+    //   ⇒ ⇒ ⇒ and it was `null` in every worktree before the fix
+    //   ⇒ ⇒ ⇒ and a map without a commit cannot be tied to a state
+    //   of the code ⇒ ⇒ ⇒.
+    if (fs.existsSync(path.join(ROOT, '.git'))) {
+      assert.match(map.commit ?? '', /^[0-9a-f]{40}$/, 'the commit of the tree was not read');
+    }
   });
 });

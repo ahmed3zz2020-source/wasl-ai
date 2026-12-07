@@ -561,3 +561,51 @@ test('a guard called through a link still BITES', () => {
   assert.equal(result.status, 1, 'the registry did not catch the ghost guard through the link');
   assert.match(`${result.stdout}${result.stderr}`, /ghost-guard/);
 });
+
+// ============================================================
+// THE PUBLISHED MAP — the hidden guard of the wave fifteen
+// ------------------------------------------------------------
+// ⭐⭐⭐ WHY THIS BLOCK EXISTS
+//   ⭐ The published map of the assets was a snapshot of the wave
+//   ⭐ three ⇒ ⭐⭐ and it carried the ABSOLUTE path of the machine
+//   ⭐ that wrote it ⇒ ⭐⭐ and the repository is PUBLIC ⇒ ⭐⭐ ⇒ ⇒
+//   ⭐⭐ the path of the environment was published with the map.
+//   ⭐⭐⭐ THE FIX: the tool writes the root RELATIVE (it is `.`)
+//   ⭐⭐⭐ ⇒ ⇒ ⇒ and the commit of the tree is read ⇒ ⇒ ⇒ so the
+//   ⭐⭐⭐ snapshot is tied to a state of the code ⇒ ⇒ ⇒.
+//   ⭐⭐⭐ THE PROOF RUNS IN BOTH DIRECTIONS
+//   ⭐⭐⭐ on the OLD published map this block FAILS ⇒ ⇒ ⇒ and on the
+//   ⭐⭐⭐ map that the tool writes now it PASSES ⇒ ⇒ ⇒.
+//   ⭐⭐⭐ AND THE LEDGER DID NOT MOVE
+//   ⭐⭐⭐ the header of the tool changed ⇒ ⇒ ⇒ and the row of the
+//   ⭐⭐⭐ ledger is still the one that the tool builds ⇒ ⇒ ⇒.
+// ⛔ No file of the repository is written by this block.
+// ============================================================
+
+test('the published map of the assets carries no path of the machine', () => {
+  const published = path.join(ROOT, 'docs', 'asset-map', 'asset-map.json');
+  const text = fs.readFileSync(published, 'utf8');
+  const map = JSON.parse(text) as {
+    schema: string;
+    root: string;
+    commit: string | null;
+  };
+  assert.equal(map.schema, 'wasl.asset-map/2', 'the published map is not the one the tool writes');
+  assert.equal(map.root, '.', 'the published map carries the absolute path of the machine');
+  assert.ok(!path.isAbsolute(map.root), `the root of the published map is absolute: ${map.root}`);
+  assert.match(
+    map.commit ?? '',
+    /^[0-9a-f]{40}$/,
+    'the published map carries no commit of the tree that it describes',
+  );
+});
+
+test('the row of the asset map in the ledger did not move', () => {
+  const ledger = JSON.parse(fs.readFileSync(LEDGER_JSON, 'utf8')) as {
+    guards: Record<string, unknown>[];
+  };
+  const delivered = ledger.guards.find((row) => row['id'] === 'asset-map');
+  assert.ok(delivered, 'the ledger has no row for the asset map');
+  const fresh = buildLedger(REPO).guards.find((row) => row.id === 'asset-map');
+  assert.deepEqual(fresh, delivered, 'the change of the tool moved its row in the ledger');
+});

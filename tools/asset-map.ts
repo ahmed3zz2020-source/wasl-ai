@@ -39,6 +39,21 @@
 // ⭐ Every claim of the map carries a `file:line` ⇒ ⭐ so a reader
 //   can check every line of it without trusting the tool.
 //
+// ⭐⭐⭐ THE ROOT OF THE MAP (it is RELATIVE)
+//   ⭐⭐⭐ The map travels inside a public repository ⇒ ⇒ ⇒ and the
+//     old code wrote the absolute path of the machine that ran the
+//     tool ⇒ ⇒ ⇒ so the path of the environment travelled with the
+//     map ⇒ ⇒ ⇒ and every path of the map is relative to the tree
+//     that was read ⇒ ⇒ ⇒ so the root is written as `.` ⇒ ⇒ ⇒ and
+//     the machine never shows up in the published file ⇒ ⇒ ⇒.
+//   ⭐⭐⭐ The commit is the anchor of the snapshot ⇒ ⇒ ⇒ and a
+//     worktree keeps its `.git` as a file that carries the path of
+//     the git directory ⇒ ⇒ ⇒ and the branch of the worktree lives
+//     in the common directory ⇒ ⇒ ⇒ so the commit is read from the
+//     two of them ⇒ ⇒ ⇒ (before this it was `null` in every
+//     worktree ⇒ ⇒ ⇒ and a map without a commit cannot be tied to a
+//     state of the code ⇒ ⇒ ⇒).
+//
 // ⭐⭐⭐ THE USAGE
 //   node --experimental-strip-types tools/asset-map.ts
 //   node --experimental-strip-types tools/asset-map.ts --root <dir>
@@ -1612,25 +1627,91 @@ export function specificity(routePath: string): number {
 // ------------------------------------------------------------
 
 export function readCommit(root: string): string | null {
-  const head = readFileSafe(path.join(root, '.git', 'HEAD'));
+  // ⭐⭐⭐ THE GIT DIRECTORY OF A TREE.
+  //   A plain checkout carries a FOLDER `.git` ⇒ ⇒ ⇒ and a worktree
+  //   carries a FILE `.git` that points at the real directory ⇒ ⇒ ⇒
+  //   and the pointer is the ONLY thing that tells the two apart ⇒ ⇒ ⇒
+  //   ⇒ ⇒ ⇒ so the reader asks the pointer first ⇒ ⇒ ⇒.
+  const gitDir = readGitDir(root);
+  if (gitDir === null) return null;
+  const head = readFileSafe(path.join(gitDir, 'HEAD'));
   if (head === null) return null;
   const trimmed = head.trim();
   if (!trimmed.startsWith('ref: ')) return trimmed.length > 0 ? trimmed : null;
   const ref = trimmed.slice(5).trim();
-  const loose = readFileSafe(path.join(root, '.git', ref));
-  if (loose !== null) return loose.trim();
-  const packed = readFileSafe(path.join(root, '.git', 'packed-refs'));
-  if (packed === null) return null;
-  for (const line of packed.split('\n')) {
-    const parts = line.trim().split(/\s+/);
-    if (parts.length >= 2 && parts[1] === ref) return parts[0] ?? null;
+  // ⭐⭐⭐ THE REF OF A WORKTREE LIVES IN THE COMMON DIRECTORY
+  //   ⇒ ⇒ ⇒ so the loose ref and the packed one are looked for in
+  //   ⇒ ⇒ ⇒ both places ⇒ ⇒ ⇒ and the loose ref wins
+  //   ⇒ ⇒ ⇒ (as git itself does).
+  for (const dir of refDirs(gitDir)) {
+    const loose = readFileSafe(path.join(dir, ref));
+    if (loose !== null) return loose.trim();
+  }
+  for (const dir of refDirs(gitDir)) {
+    const packed = readFileSafe(path.join(dir, 'packed-refs'));
+    if (packed === null) continue;
+    for (const line of packed.split('\n')) {
+      const parts = line.trim().split(/\s+/);
+      if (parts.length >= 2 && parts[1] === ref) return parts[0] ?? null;
+    }
   }
   return null;
+}
+
+/** ⭐⭐⭐ WHERE A REF MAY LIVE.
+ *  ⭐⭐⭐ A worktree keeps its own `HEAD` ⇒ ⇒ ⇒ but the branches live
+ *  ⭐⭐⭐ in the common directory of the repository ⇒ ⇒ ⇒ and the file
+ *  ⭐⭐⭐ `commondir` says where that is ⇒ ⇒ ⇒ so both places are
+ *  ⭐⭐⭐ looked in ⇒ ⇒ ⇒ and a plain checkout has no
+ *  ⭐⭐⭐ `commondir` ⇒ ⇒ ⇒ and it keeps one place only ⇒ ⇒ ⇒.
+ */
+export function refDirs(gitDir: string): string[] {
+  const dirs = [gitDir];
+  const common = readFileSafe(path.join(gitDir, 'commondir'));
+  if (common === null) return dirs;
+  const target = common.trim();
+  if (target.length === 0) return dirs;
+  const resolved = path.isAbsolute(target) ? target : path.resolve(gitDir, target);
+  if (!dirs.includes(resolved)) dirs.push(resolved);
+  return dirs;
+}
+
+/** ⭐⭐⭐ WHERE THE GIT OF A TREE LIVES. */
+export function readGitDir(root: string): string | null {
+  const dotGit = path.join(root, '.git');
+  let stats: fs.Stats | null = null;
+  try {
+    stats = fs.statSync(dotGit);
+  } catch {
+    stats = null;
+  }
+  if (stats !== null && stats.isDirectory()) return dotGit;
+  // ⭐⭐⭐ A WORKTREE: the `.git` is a file that carries `gitdir: <path>`
+  //   ⇒ ⇒ ⇒ and the path may be absolute or relative to the tree ⇒ ⇒ ⇒
+  //   ⇒ ⇒ ⇒ and a broken pointer means no commit ⇒ ⇒ ⇒ (not a lie).
+  const pointer = readFileSafe(dotGit);
+  if (pointer === null) return null;
+  const match = /^gitdir:\s*(.+)$/m.exec(pointer);
+  if (match === null) return null;
+  const target = (match[1] ?? '').trim();
+  if (target.length === 0) return null;
+  return path.isAbsolute(target) ? target : path.resolve(root, target);
 }
 
 // ------------------------------------------------------------
 // THE MAP
 // ------------------------------------------------------------
+
+/** ⭐⭐⭐ THE ROOT OF THE MAP IS WRITTEN RELATIVE.
+ *  ⭐⭐⭐ The map is published inside a public repository ⇒ ⇒ ⇒ and the
+ *  ⭐⭐⭐ absolute path of the machine that ran the tool is a secret
+ *  ⭐⭐⭐ of the environment ⇒ ⇒ ⇒ so it never travels with the map
+ *  ⭐⭐⭐ ⇒ ⇒ ⇒ and the root of the map is the tree that was read
+ *  ⭐⭐⭐ ⇒ ⇒ ⇒ and every path of the map is relative to it
+ *  ⭐⭐⭐ ⇒ ⇒ ⇒ so the root is written as `.` ⇒ ⇒ ⇒ (the same
+ *  ⭐⭐⭐ convention as the ledger of the guards) ⇒ ⇒ ⇒.
+ */
+export const RELATIVE_ROOT = '.';
 
 export interface AssetMap {
   readonly schema: string;
@@ -2096,12 +2177,15 @@ export function buildMap(root: string): AssetMap {
     'a test exercises a route when the path of the route matches a path of the test (the fixed parts must be equal and the dynamic parts accept any value)',
     'the tenant of a request is the tenant of the session of the database; the row level security decides the rows',
     'the tool reads the files only: it never opens the database and never touches the network',
+    'the root of the map is the tree that was read: it is written as `.` and the absolute path of the machine never travels with the map',
   ];
 
   return {
-    schema: 'wasl.asset-map/1',
+    schema: 'wasl.asset-map/2',
     generated_at: startedAt,
-    root,
+    // ⭐⭐⭐ THE ROOT IS RELATIVE ⇒ ⇒ ⇒ and the absolute path of the
+    //   machine that ran the tool is never written ⇒ ⇒ ⇒.
+    root: RELATIVE_ROOT,
     commit: readCommit(root),
     counts,
     routes,
@@ -2176,8 +2260,12 @@ export function main(argv: readonly string[]): number {
 
   if (!cli.quiet) {
     process.stdout.write(`ASSET MAP\n`);
-    process.stdout.write(`  root       ${cli.root}\n`);
-    process.stdout.write(`  written    ${cli.out}\n`);
+    process.stdout.write(`  root       ${RELATIVE_ROOT} (the tree that was read)\n`);
+    // ⭐⭐⭐ THE PATH OF THE FILE IS RELATIVE WHEN IT IS INSIDE THE
+    //   TREE ⇒ ⇒ ⇒ so the machine never shows up in the log ⇒ ⇒ ⇒.
+    const inside = path.relative(cli.root, cli.out);
+    const written = inside === '' || inside.startsWith('..') ? cli.out : inside;
+    process.stdout.write(`  written    ${written}\n`);
     process.stdout.write(
       `  routes     ${map.counts['routes']} (${map.counts['api_routes']} of the API)\n`,
     );
