@@ -27,7 +27,21 @@
 //   ⭐⭐     are only the NAME of a credential are not secrets;
 //   ⭐⭐ (4) the value of a secret is never printed: the strict mode
 //   ⭐⭐     (`--no-mask`) prints the file, the line and the rule only.
-// ⭐⭐ WHAT IS NOT A SECRET (the placeholders)
+// ⭐⭐ WAVE 15 (w15-j) — THE EXCEPTION LIST IS NOT A BLIND SPOT
+//   ⭐⭐ (1) the files that the exception list leaves alone are read
+//   ⭐⭐     again with the same nine rules and their hits are printed
+//   ⭐⭐     as the file, the line and the rule only (never a value);
+//   ⭐⭐ (2) the report declares the count of the files that the
+//   ⭐⭐     exception list left alone and the class of every one of
+//   ⭐⭐     them — and it declares no path of a skipped file (the
+//   ⭐⭐     names of wave five are no longer printed);
+//   ⭐⭐ (3) the class of the local store of the live secrets is fatal
+//   ⭐⭐     ⇒ a secret in it stops the run; the classes of the
+//   ⭐⭐     synthetic tree and of the policy document are advisory ⇒
+//   ⭐⭐     their hits are printed and they do not stop the run;
+//   ⭐⭐ (4) a file that is outside the root of the tree is never read
+//   ⭐⭐     and never printed.
+//// ⭐⭐ WHAT IS NOT A SECRET (the placeholders)
 //   A value that declares itself a placeholder is never reported:
 //   YOUR_… · xxx… · <…> · changeme · example · dummy · TODO ·
 //   ${…} · a repeated character · a value shorter than four
@@ -77,7 +91,6 @@ export interface SecretHit {
   readonly label: string;
   /** ⭐ The value, MASKED (the first four characters + the length) or null. */
   readonly masked: string | null;
-  readonly masked: string;
   /** ⭐ The length of the real value. */
   readonly length: number;
 }
@@ -102,7 +115,14 @@ export interface ScanReport {
   readonly allowedFiles: readonly string[];
   /** ⭐⭐⭐ The files that the extension filter left alone. */
   readonly skippedExtension: number;
-  readonly skippedAllowed: number;
+  /** ⭐⭐⭐ The hits that the exception list hid (the file, the line and the rule only). */
+  readonly allowedHits: readonly AllowedHit[];
+  /** ⭐⭐⭐ The classes of the exception list with their counts. */
+  readonly allowedClasses: readonly AllowedClassReport[];
+  /** ⭐⭐⭐ The files of the exception list that the second pass read. */
+  readonly allowedScanned: number;
+  /** ⭐⭐⭐ The files of the exception list that the second pass did not read. */
+  readonly allowedNotRead: number;
   /** ⭐ The number of hits per rule. */
   readonly byRule: Readonly<Record<string, number>>;
 }
@@ -151,6 +171,9 @@ export const BINARY_EXTENSIONS: readonly string[] = Object.freeze([
 
 // ------------------------------------------------------------ the exceptions
 
+/** ⭐⭐⭐ The severity of a class of the exception list. */
+export type AllowedSeverity = 'fatal' | 'advisory';
+
 /** ⭐⭐⭐ One exception of the scan (a demo map that is left alone). */
 export interface AllowedPath {
   /** ⭐⭐⭐ The identifier of the exception (stable => the report counts by it). */
@@ -159,13 +182,60 @@ export interface AllowedPath {
   readonly fragment: string;
   /** ⭐⭐⭐ Why the exception is there (it is written in the report). */
   readonly reason: string;
+  /** ⭐⭐⭐ The class of the files that the exception covers (the report names it). */
+  readonly classLabel: string;
+  /** ⭐⭐⭐ Does a hit in this class stop the run? */
+  readonly severity: AllowedSeverity;
 }
+
+/** ⭐⭐⭐ One class of the exception list (the report counts by it). */
+export interface AllowedClass {
+  /** ⭐⭐⭐ The identifier of the class. */
+  readonly id: string;
+  /** ⭐⭐⭐ The name of the class, in words. */
+  readonly label: string;
+  /** ⭐⭐⭐ The severity of the class. */
+  readonly severity: AllowedSeverity;
+}
+
+/** ⭐⭐⭐ One secret found in a file that the exception list left alone. */
+export interface AllowedHit {
+  /** ⭐⭐⭐ The file, relative to the root that was scanned. */
+  readonly file: string;
+  /** ⭐⭐⭐ The line (1-based). */
+  readonly line: number;
+  /** ⭐⭐⭐ The rule that found it. */
+  readonly rule: RuleId;
+  /** ⭐⭐⭐ The name of the rule, in words. */
+  readonly label: string;
+  /** ⭐⭐⭐ The class of the exception that left the file alone. */
+  readonly classId: string;
+  /** ⭐⭐⭐ Does this hit stop the run? */
+  readonly fatal: boolean;
+}
+
+/** ⭐⭐⭐ The report of one class of the exception list. */
+export interface AllowedClassReport extends AllowedClass {
+  /** ⭐⭐⭐ The files of the class that the exception list left alone. */
+  readonly files: number;
+  /** ⭐⭐⭐ The hits that the second pass found in the class. */
+  readonly hits: number;
+}
+
+/** ⭐⭐⭐ The class of the paths that the caller leaves alone (--allow). */
+export const CALLER_ALLOWED_CLASS: AllowedClass = Object.freeze({
+  id: 'caller-allowed',
+  label: 'a path that the caller left alone',
+  severity: 'advisory',
+});
 
 /**
  * ⭐⭐⭐ THE EXCEPTION LIST — the demo maps that are left alone.
- *   ⭐⭐⭐ Every entry carries the reason it is there, and the report
- *   ⭐⭐⭐ names every file that an exception left alone => the blind
- *   ⭐⭐⭐ spot of the guard is visible and never silent.
+ *   ⭐⭐⭐ Every entry carries the reason it is there, the class of the
+ *   ⭐⭐⭐ files it covers and the severity of that class => the report
+ *   ⭐⭐⭐ counts the files of every class and the blind spot of the
+ *   ⭐⭐⭐ guard is visible and never silent.
+ *   ⭐⭐⭐ The files of a class are read again by the second pass.
  *   ⭐⭐⭐ `--no-default-allow` switches the whole list off.
  */
 export const DEFAULT_ALLOWED_PATHS: readonly AllowedPath[] = Object.freeze([
@@ -173,16 +243,22 @@ export const DEFAULT_ALLOWED_PATHS: readonly AllowedPath[] = Object.freeze([
     id: 'synthetic-tree',
     fragment: 'tests/',
     reason: 'the synthetic tree: the drills hold the fake values of the project on purpose',
+    classLabel: 'the synthetic tree (the fake values of the drills)',
+    severity: 'advisory',
   },
   {
     id: 'local-store',
     fragment: '.local/',
     reason: 'the local store of the secrets: it is not part of the repository',
+    classLabel: 'the local store of the live secrets',
+    severity: 'fatal',
   },
   {
     id: 'policy-document',
     fragment: 'docs/operations/SECRETS-HYGIENE.md',
     reason: 'the policy that shows the shape of a secret by example',
+    classLabel: 'the policy document (it shows the shape by example)',
+    severity: 'advisory',
   },
 ]);
 
@@ -793,32 +869,99 @@ export interface FileScanResult {
   readonly unreadable: boolean;
 }
 
-/** ⭐⭐⭐ Scan one file and return the hits (the file name is relative to the root). */
-export function scanFile(file: string, root: string, options: ScanOptions = {}): FileScanResult {
-  const maxBytes = options.maxBytes ?? DEFAULT_MAX_BYTES;
-  const relative = nodePath.relative(root, file) || nodePath.basename(file);
+/** ⭐⭐⭐ The result of reading the text of one file. */
+export interface FileReadResult {
+  /** ⭐⭐⭐ The text of the file (null when the file was not read). */
+  readonly text: string | null;
+  /** ⭐⭐⭐ The file is a binary file ⇒ it was not read. */
+  readonly binary: boolean;
+  /** ⭐⭐⭐ The file is bigger than the cap ⇒ it was not read. */
+  readonly tooLarge: boolean;
+  /** ⭐⭐⭐ The file could not be read. */
+  readonly unreadable: boolean;
+}
+
+/** ⭐⭐⭐ Read the text of one file (the same limits for every pass of the scan). */
+export function readTextOf(file: string, maxBytes: number = DEFAULT_MAX_BYTES): FileReadResult {
   let size = 0;
   try {
     size = fs.statSync(file).size;
   } catch {
-    return { hits: [], binary: false, tooLarge: false, unreadable: true };
+    return { text: null, binary: false, tooLarge: false, unreadable: true };
   }
-  if (size > maxBytes) return { hits: [], binary: false, tooLarge: true, unreadable: false };
+  if (size > maxBytes) return { text: null, binary: false, tooLarge: true, unreadable: false };
   let buffer: Buffer;
   try {
     buffer = fs.readFileSync(file);
   } catch {
-    return { hits: [], binary: false, tooLarge: false, unreadable: true };
+    return { text: null, binary: false, tooLarge: false, unreadable: true };
   }
   if (isBinaryFile(file, buffer)) {
-    return { hits: [], binary: true, tooLarge: false, unreadable: false };
+    return { text: null, binary: true, tooLarge: false, unreadable: false };
   }
   const text = buffer.toString('utf8');
   if (text.includes(REPLACEMENT_CHARACTER)) {
-    return { hits: [], binary: true, tooLarge: false, unreadable: false };
+    return { text: null, binary: true, tooLarge: false, unreadable: false };
+  }
+  return { text, binary: false, tooLarge: false, unreadable: false };
+}
+
+/** ⭐⭐⭐ Is the file inside the root of the tree? (a file outside it is ignored). */
+export function isInsideRoot(root: string, file: string): boolean {
+  const base = nodePath.resolve(root);
+  const full = nodePath.resolve(file);
+  if (full === base) return true;
+  const relative = nodePath.relative(base, full);
+  if (relative === '' || nodePath.isAbsolute(relative)) return false;
+  return relative !== '..' && !relative.startsWith('..' + nodePath.sep);
+}
+
+/** ⭐⭐⭐ Does the filter of the extensions keep this file? */
+export function keepsExtension(file: string, extensions: readonly string[]): boolean {
+  if (extensions.length === 0) return true;
+  const name = nodePath.basename(file).toLowerCase();
+  const extension = nodePath.extname(file).toLowerCase();
+  const isEnvFamily = name === '.env' || name.startsWith('.env.');
+  if (isEnvFamily) return true;
+  return extensions.includes(extension);
+}
+
+/** ⭐⭐⭐ One exception that the run applies (the fragment and its class). */
+interface Exception {
+  /** ⭐⭐⭐ The fragment of the path that the exception covers. */
+  readonly fragment: string;
+  /** ⭐⭐⭐ The identifier of the class of the exception. */
+  readonly id: string;
+  /** ⭐⭐⭐ The name of the class, in words. */
+  readonly label: string;
+  /** ⭐⭐⭐ The severity of the class. */
+  readonly severity: AllowedSeverity;
+}
+
+/** ⭐⭐⭐ One file that the exception list hid (the second pass reads it). */
+interface HiddenFile {
+  /** ⭐⭐⭐ The path of the file on the disk. */
+  readonly file: string;
+  /** ⭐⭐⭐ The path of the file, relative to the root that was scanned. */
+  readonly relative: string;
+  /** ⭐⭐⭐ The identifier of the class that hid the file. */
+  readonly id: string;
+  /** ⭐⭐⭐ The name of the class, in words. */
+  readonly label: string;
+  /** ⭐⭐⭐ The severity of the class. */
+  readonly severity: AllowedSeverity;
+}
+
+/** ⭐⭐⭐ Scan one file and return the hits (the file name is relative to the root). */
+export function scanFile(file: string, root: string, options: ScanOptions = {}): FileScanResult {
+  const maxBytes = options.maxBytes ?? DEFAULT_MAX_BYTES;
+  const relative = nodePath.relative(root, file) || nodePath.basename(file);
+  const read = readTextOf(file, maxBytes);
+  if (read.text === null) {
+    return { hits: [], binary: read.binary, tooLarge: read.tooLarge, unreadable: read.unreadable };
   }
   const mask = options.mask ?? true;
-  const hits = scanText(text).map((hit) => ({
+  const hits = scanText(read.text).map((hit) => ({
     file: relative,
     line: hit.line,
     rule: hit.rule,
@@ -835,10 +978,28 @@ export function scanPath(target: string, options: ScanOptions = {}): ScanReport 
   const root = nodePath.resolve(target);
   const maxBytes = options.maxBytes ?? DEFAULT_MAX_BYTES;
   const files = collectFiles(root, { maxBytes });
-  const allowed = [...(options.allowed ?? [])];
+  // ⭐⭐⭐ THE EXCEPTION LIST OF THE RUN: every entry carries its class
+  //   and its severity ⇒ the report counts the skipped files by the class.
+  const exceptions: Exception[] = [];
   // ⭐⭐ The exception list of the demo maps is on by default.
   if (options.useDefaultAllowed !== false) {
-    for (const entry of DEFAULT_ALLOWED_PATHS) allowed.push(entry.fragment);
+    for (const entry of DEFAULT_ALLOWED_PATHS) {
+      exceptions.push({
+        fragment: entry.fragment,
+        id: entry.id,
+        label: entry.classLabel,
+        severity: entry.severity,
+      });
+    }
+  }
+  // ⭐⭐⭐ The paths that the caller leaves alone are a class of their own.
+  for (const fragment of options.allowed ?? []) {
+    exceptions.push({
+      fragment,
+      id: CALLER_ALLOWED_CLASS.id,
+      label: CALLER_ALLOWED_CLASS.label,
+      severity: CALLER_ALLOWED_CLASS.severity,
+    });
   }
   const extensions = (options.extensions ?? []).map((value) => value.toLowerCase());
   const mask = options.mask ?? true;
@@ -849,25 +1010,32 @@ export function scanPath(target: string, options: ScanOptions = {}): ScanReport 
   let skippedAllowed = 0;
   let skippedExtension = 0;
   const allowedFiles: string[] = [];
+  const hidden: HiddenFile[] = [];
   let read = 0;
   for (const file of files) {
     const relative = nodePath.relative(root, file) || nodePath.basename(file);
     // ⭐⭐⭐ The allowlist is visible ⇒ the report says how many
     //   files it left alone and the owner can see the name of every one.
-    if (allowed.some((fragment) => matchesAllowedPath(relative, fragment))) {
+    const matched = exceptions.filter((entry) => matchesAllowedPath(relative, entry.fragment));
+    if (matched.length > 0) {
       skippedAllowed += 1;
       allowedFiles.push(relative);
+      // ⭐⭐⭐ The strictest class wins ⇒ a caller cannot weaken the
+      //   class of the default list with the switch of the caller.
+      const chosen = matched.find((entry) => entry.severity === 'fatal') ?? matched[0]!;
+      hidden.push({
+        file,
+        relative,
+        id: chosen.id,
+        label: chosen.label,
+        severity: chosen.severity,
+      });
       continue;
     }
     // ⭐⭐ The filter of the extensions (off by default).
-    if (extensions.length > 0) {
-      const name = nodePath.basename(file).toLowerCase();
-      const extension = nodePath.extname(file).toLowerCase();
-      const isEnvFamily = name === '.env' || name.startsWith('.env.');
-      if (!isEnvFamily && !extensions.includes(extension)) {
-        skippedExtension += 1;
-        continue;
-      }
+    if (!keepsExtension(file, extensions)) {
+      skippedExtension += 1;
+      continue;
     }
     const result = scanFile(file, root, { maxBytes, mask });
     if (result.binary) skippedBinary += 1;
@@ -885,6 +1053,70 @@ export function scanPath(target: string, options: ScanOptions = {}): ScanReport 
   });
   const byRule: Record<string, number> = {};
   for (const hit of hits) byRule[hit.rule] = (byRule[hit.rule] ?? 0) + 1;
+  // ⭐⭐⭐⭐ THE SECOND PASS — the files that the exception list hid are
+  //   read again with the same rules ⇒ the blind spot is not silent.
+  //   The hit of this pass carries the file, the line and the rule
+  //   only ⇒ no value of a secret can reach the report from it.
+  const counters = new Map<
+    string,
+    { id: string; label: string; severity: AllowedSeverity; files: number; hits: number }
+  >();
+  for (const entry of exceptions) {
+    counters.set(entry.id, {
+      id: entry.id,
+      label: entry.label,
+      severity: entry.severity,
+      files: 0,
+      hits: 0,
+    });
+  }
+  const allowedHits: AllowedHit[] = [];
+  let allowedScanned = 0;
+  let allowedNotRead = 0;
+  for (const candidate of hidden) {
+    const counter = counters.get(candidate.id)!;
+    counter.files += 1;
+    // ⭐⭐⭐ A file that is outside the root of the tree is never read.
+    if (!isInsideRoot(root, candidate.file)) {
+      allowedNotRead += 1;
+      continue;
+    }
+    if (!keepsExtension(candidate.file, extensions)) {
+      allowedNotRead += 1;
+      continue;
+    }
+    const second = readTextOf(candidate.file, maxBytes);
+    if (second.text === null) {
+      allowedNotRead += 1;
+      continue;
+    }
+    allowedScanned += 1;
+    for (const hit of scanText(second.text)) {
+      allowedHits.push({
+        file: candidate.relative,
+        line: hit.line,
+        rule: hit.rule,
+        label: hit.label,
+        classId: candidate.id,
+        fatal: candidate.severity === 'fatal',
+      });
+      counter.hits += 1;
+    }
+  }
+  allowedHits.sort((a, b) => {
+    if (a.file !== b.file) return a.file.localeCompare(b.file);
+    if (a.line !== b.line) return a.line - b.line;
+    return a.rule.localeCompare(b.rule);
+  });
+  const allowedClasses: AllowedClassReport[] = [...counters.values()]
+    .filter((entry) => entry.files > 0)
+    .map((entry) => ({
+      id: entry.id,
+      label: entry.label,
+      severity: entry.severity,
+      files: entry.files,
+      hits: entry.hits,
+    }));
   return {
     root,
     files: read,
@@ -895,6 +1127,10 @@ export function scanPath(target: string, options: ScanOptions = {}): ScanReport 
     skippedAllowed,
     allowedFiles,
     skippedExtension,
+    allowedHits,
+    allowedClasses,
+    allowedScanned,
+    allowedNotRead,
     byRule,
   };
 }
@@ -906,6 +1142,27 @@ export function formatHit(hit: SecretHit): string {
   // ⭐⭐ The masked value is written only when there is one.
   const masked = hit.masked === null ? '' : `  ${hit.masked}`;
   return `${hit.file}:${hit.line}  ${hit.rule}  ${hit.label}${masked}`;
+}
+
+/** ⭐⭐⭐ One line of a hit that the exception list hid: the file, the line and the rule. */
+export function formatAllowedHit(hit: AllowedHit): string {
+  // ⭐⭐⭐ No value at all — not even the mask and not the length.
+  return `${hit.file}:${hit.line}  ${hit.rule}`;
+}
+
+/** ⭐⭐⭐ One line of the class of the exception list (the count and the severity). */
+export function formatAllowedClass(entry: AllowedClassReport): string {
+  return `allowed class: ${entry.id} (${entry.severity}) · ${entry.files} file(s) · ${entry.hits} hit(s)`;
+}
+
+/** ⭐⭐⭐ The line of the second pass (the files that the exception list hid). */
+export function formatAllowedSummary(report: ScanReport): string {
+  const fatal = report.allowedHits.filter((hit) => hit.fatal).length;
+  return (
+    `allowed (exception list): ${report.skippedAllowed} file(s) · ` +
+    `${report.allowedClasses.length} class(es) · scanned ${report.allowedScanned} · ` +
+    `${report.allowedHits.length} hit(s) · ${fatal} fatal`
+  );
 }
 
 /** ⭐⭐ The summary line of the run. */
@@ -939,6 +1196,10 @@ export const USAGE = [
   '  --max-bytes <n>     the biggest file that is read (the default is 1048576)',
   '  --allow <text>      leave the files whose path holds <text> alone (it may be repeated)',
   '  --ext <list>        only the files of these extensions are read (for example: .ts,.md)',
+  '',
+  'The files that the exception list leaves alone are read again with the same',
+  'rules: their hits are printed as the file, the line and the rule only, and the',
+  'class of the local store of the live secrets stops the run.',
   '',
   'The exit code: 0 = no secret · 1 = a secret was found · 2 = a bad call.',
 ].join('\n');
@@ -1085,22 +1346,28 @@ if (isEntryPoint()) {
         for (const hit of hits) {
           process.stdout.write(`${formatHit(hit)}\n`);
         }
+        // ⭐⭐⭐⭐ The hits of the files that the exception list hid: the
+        //   file, the line and the rule only ⇒ no value is printed.
+        for (const report of reports) {
+          for (const hit of report.allowedHits) {
+            process.stdout.write(`${formatAllowedHit(hit)}\n`);
+          }
+        }
         for (const report of reports) {
           process.stdout.write(`${formatSummary(report)}\n`);
-          // ⭐⭐ The files that the exception list left alone are
-          //   named => the blind spot of the guard is visible.
-          if (report.allowedFiles.length > 0) {
-            const shown = report.allowedFiles.slice(0, 10);
-            process.stdout.write(`allowed (exception list): ${shown.join(', ')}\n`);
-            if (report.allowedFiles.length > shown.length) {
-              process.stdout.write(
-                `allowed (exception list): ${report.allowedFiles.length - shown.length} more file(s)\n`,
-              );
-            }
+          // ⭐⭐⭐ The count of the skipped files and the class of every
+          //   one of them ⇒ the blind spot of the guard is visible and
+          //   no path of a skipped file is published.
+          process.stdout.write(`${formatAllowedSummary(report)}\n`);
+          for (const entry of report.allowedClasses) {
+            process.stdout.write(`${formatAllowedClass(entry)}\n`);
           }
         }
       }
-      process.exitCode = hits.length > 0 ? 1 : 0;
+      // ⭐⭐⭐⭐ A secret in a fatal class of the exception list stops the
+      //   run exactly like a secret in a file that was read.
+      const fatalAllowed = reports.some((report) => report.allowedHits.some((hit) => hit.fatal));
+      process.exitCode = hits.length > 0 || fatalAllowed ? 1 : 0;
     }
   }
 }
