@@ -1,18 +1,18 @@
 {
   "schema": "wasl.asset-map/2",
-  "generated_at": "2026-12-07T10:25:12.890Z",
+  "generated_at": "2026-12-07T23:44:25.836Z",
   "root": ".",
-  "commit": "e9af3dba5d3d5791e094c9650b930962da8497a3",
+  "commit": "632b1cdbf106f9bcec85f8f87fe267cc963cbcb7",
   "counts": {
     "routes": 52,
     "api_routes": 36,
     "tables": 20,
     "tables_in_the_request_path": 17,
-    "test_files": 174,
-    "test_files_in_npm_test": 174,
-    "npm_test_files": 174,
+    "test_files": 175,
+    "test_files_in_npm_test": 175,
+    "npm_test_files": 175,
     "test_files_by_group": {
-      "unit": 117,
+      "unit": 118,
       "integration": 40,
       "security": 14,
       "recovery": 3
@@ -21315,6 +21315,22 @@
       "lines": 316,
       "paths": [
         "/proc/self/stat",
+        "/strict"
+      ],
+      "tables": []
+    },
+    {
+      "path": "tests/tools/preview-worker.test.ts",
+      "group": "unit",
+      "groups": [
+        "unit"
+      ],
+      "listed_in_npm_test": true,
+      "lines": 133,
+      "paths": [
+        "/../deploy/preview-worker/dashboard.js",
+        "/../deploy/preview-worker/shell-style.js",
+        "/../deploy/preview-worker/shell.js",
         "/strict"
       ],
       "tables": []

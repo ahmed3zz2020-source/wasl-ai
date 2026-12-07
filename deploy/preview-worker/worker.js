@@ -24,10 +24,12 @@
 // ============================================================
 
 import { handleMockApi } from './mock-api.js';
-import { guideHtml, shellHtml } from './shell.js';
+import { guideHtml } from './guide.js';
+import { shellHtml } from './shell.js';
 
 const REPO = 'ahmed3zz2020-source/wasl-ai';
 const PAGE_PATH = 'docs/wasl-workbench-interactive.html';
+const OPEN_ITEMS_PATH = 'docs/open-items/open-items.json';
 const COOKIE_NAME = 'wasl_gate';
 const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
 const REMEMBER_TTL_SECONDS = 365 * 24 * 60 * 60;
@@ -405,7 +407,18 @@ export default {
           board = { items: [], areas: [] };
         }
       }
-      return new Response(shellHtml(board), {
+      const openItemsText = env.BOARD_SHA
+        ? await fetchFromRepo(env.BOARD_SHA, OPEN_ITEMS_PATH)
+        : null;
+      let openItems = { items: [], totals: {} };
+      if (openItemsText) {
+        try {
+          openItems = JSON.parse(openItemsText);
+        } catch (err) {
+          openItems = { items: [], totals: {} };
+        }
+      }
+      return new Response(shellHtml(board, openItems), {
         status: 200,
         headers: baseHeaders({
           'content-type': 'text/html; charset=utf-8',
