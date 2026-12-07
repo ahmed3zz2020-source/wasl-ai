@@ -15,7 +15,7 @@
 
 | Group | Command | Files | What it proves | What it does NOT prove |
 |:-:|---|:-:|---|---|
-| ⭐ **unit** | `npm run test:unit` | 115 | the frozen core (`src/core`) decides alone: the capabilities, the state machine, the tenant isolation, the atomicity of a conversation | nothing about the database, the HTTP layer or the deployment |
+| ⭐ **unit** | `npm run test:unit` | 117 | the frozen core (`src/core`) decides alone: the capabilities, the state machine, the tenant isolation, the atomicity of a conversation | nothing about the database, the HTTP layer or the deployment |
 | ⭐ **integration** | `npm run test:integration` | 40 | the real PostgreSQL and the real HTTP API answer together: the contracts, the identity, the privacy, the deletion, the concurrency, the consistency of two instances, the preparation of a host, **the customer inbox through the API**, **the customer inbox in a real browser**, the static checks of the image, **the customer CRM on the real backend (D-071)**, **the refresh and the lost answer on two instances (D-071)** | nothing about a load that a machine of the production size would see |
 | ⭐ **security** | `npm run test:security` | 14 | the boundaries: the isolation of the tenants, the trust boundary, the secrets, the login protection under pressure, **the graded login protection (M-73)**, the protection of the deletion evidence **and its real limits (M-74)**, **the scope of the access of an agent (M-76)** | nothing about a penetration test of a third party |
 | ⭐ **recovery** | `npm run test:recovery` | 3 | the backup really restores, encrypted, verified and measured, **and never writes a clear text dump on the disk (M-72)** | nothing about a restore on the hardware of the production |
@@ -30,14 +30,14 @@
 > `security` only (it was listed in `unit` as well in a first draft,
 > which made the sum of the groups 763 while the real total of one run
 > was 724 — a misleading number).
-<!-- wasl:current-partition 1609 + 365 + 139 + 16 = 2129 -->
-<!-- wasl:current-total 2129 = 2128 pass + 0 fail + 1 skipped -->
+<!-- wasl:current-partition 1626 + 365 + 139 + 16 = 2146 -->
+<!-- wasl:current-total 2146 = 2145 pass + 0 fail + 1 skipped -->
 
 > ⭐⭐ **CURRENT (wave of 27 November 2026)**: the partition is checked by a TOOL
 > (`tools/test_count_audit.py`) and the numbers are read from the LOG of
 > a real run, never written by hand ⇒ now:
-> **1609 + 365 + 139 + 16 = 2129** = the number of `npm test` exactly
-> (2128 of the 2129 pass and **1 is SKIPPED**: the dynamic Docker drill,
+> **1626 + 365 + 139 + 16 = 2146** = the number of `npm test` exactly
+> (2145 of the 2146 pass and **1 is SKIPPED**: the dynamic Docker drill,
 > see §6).
 > ⭐⭐ **The +106 of this round are the acceptance tests of the wave ten**
 > ⇒ ⇒ ⇒ the nine new files of the wave ten are in the `unit` group only

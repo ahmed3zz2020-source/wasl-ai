@@ -2963,7 +2963,7 @@
 
 ## D-104 ⭐ قرار المالك الثالث عشر — `D-2`: مذكرة المحامي تُرسَل والبند يبقى مفتوحاً حتى الردّ (٣٠ نوفمبر ٢٠٢٦)
 
-<!-- wasl:current-total 2129 = 2128 pass + 0 fail + 1 skipped -->
+<!-- wasl:current-total 2146 = 2145 pass + 0 fail + 1 skipped -->
 
 > ⭐ **هذا القسم قرار من المالك** => **وليس جولة تنفيذ** => **وليس فيه رقم جديد**.
 
@@ -2984,6 +2984,7 @@
 |:-:|---|---|---|
 | ⭐ 0 | ⭐ `npm test` | ⭐ **1963** · **1962 pass** · **0 fail** · **1 skipped** | ⭐ `logs/2026-11-30-wave13-npm-test.log` |
 | 1 | `npm test` | **2129** · **2128 pass** · **0 fail** · **1 skipped** | `logs/2026-12-06-wave14-npm-test.log` |
+| 2 | `npm test` | **2146** · **2145 pass** · **0 fail** · **1 skipped** | `logs/2026-12-07-wave15-npm-test.log` |
 | ⭐ 1 | ⭐ `npm run test:unit` | ⭐ **1486/1486** | ⭐ `logs/2026-11-30-wave13-npm-test-group-unit.log` |
 | ⭐ 2 | ⭐ `npm run test:integration` | ⭐ **322** | ⭐ `logs/2026-11-30-wave13-npm-test-group-integration.log` |
 | ⭐ 3 | ⭐ `npm run test:security` | ⭐ **139/139** | ⭐ `logs/2026-11-30-wave13-npm-test-group-security.log` |
