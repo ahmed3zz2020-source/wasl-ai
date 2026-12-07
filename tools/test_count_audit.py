@@ -115,6 +115,37 @@ def summary_of(path: Path) -> dict:
     return values
 
 
+def logs_of(root: Path) -> list:
+    """⭐⭐⭐ THE LOGS OF THE RUNS — every `.log` that the tree keeps under `logs/`.
+
+    ⭐⭐ WHY: ⭐⭐ the waves keep the REAL output of their runs inside the
+    tree ⇒ ⭐⭐ and a number that the documents publish must agree with
+    the artifact it came from ⇒ ⭐⭐ and the artifact is READ here ⇒ ⭐⭐
+    and it is never guessed.
+    """
+    return sorted((root / "logs").glob("*.log"))
+
+
+def groups_of_the_run(path: Path) -> list:
+    """⭐⭐⭐ THE GROUP LOGS OF ONE RUN — the four logs of its groups.
+
+    ⭐⭐ WHY: ⭐⭐ a run of a wave and the runs of its four groups are two
+    views of the SAME run ⇒ ⭐⭐ and their numbers MUST agree ⇒ ⭐⭐ (a
+    log that drifted from the others is a number that would be
+    published as if it were measured).
+    """
+    name = path.name
+    if not name.endswith("-npm-test.log"):
+        return []
+    prefix = name[: -len("-npm-test.log")]
+    found = []
+    for group in GROUPS:
+        candidate = path.with_name(f"{prefix}-npm-test-group-{group}.log")
+        if candidate.exists():
+            found.append((group, candidate))
+    return found if len(found) == len(GROUPS) else []
+
+
 
 
 def commit_marker(root: Path, sha: str) -> tuple | None:
@@ -372,6 +403,49 @@ def audit(
         totals_ok(measured, f"the run {log}")
     for group, values in per_group_values.items():
         totals_ok(values, f"the group {group}")
+
+    # ------------------------------------------------------------
+    # 3e) the logs of the runs that the tree keeps (the artifacts)
+    # ------------------------------------------------------------
+    # ⭐⭐⭐ WHY THIS SECTION EXISTS: ⭐⭐ the waves keep the REAL
+    #   output of their runs under `logs/` ⇒ ⭐⭐ and a log that
+    #   contradicts itself (its own numbers do not add up) or that
+    #   contradicts the logs of its groups is a NUMBER THAT LIES ⇒ ⭐⭐
+    #   and the documents publish these numbers ⇒ ⭐⭐ so the logs are
+    #   read here and they are checked against each other ⇒ ⭐⭐ and
+    #   they are never assumed to be right.
+    logs = logs_of(root)
+    notes.append(f"the logs of the runs on the disk: {len(logs)}")
+    with_summary = 0
+    for path in logs:
+        values = summary_of(path)
+        if "tests" not in values:
+            continue
+        with_summary += 1
+        totals_ok(values, f"the log {path.name}")
+    notes.append(f"the logs that carry the summary of node --test: {with_summary}")
+    for path in logs:
+        groups = groups_of_the_run(path)
+        if not groups:
+            continue
+        total = 0
+        complete = True
+        for group, candidate in groups:
+            values = summary_of(candidate)
+            if "tests" not in values:
+                failures.append(f"the log {candidate.name} carries no summary of node --test")
+                complete = False
+                continue
+            total += values["tests"]
+        whole = summary_of(path).get("tests")
+        if not complete or whole is None:
+            continue
+        if total != whole:
+            failures.append(
+                f"the groups of {path.name} sum to {total} but the run of the wave has {whole}"
+            )
+        else:
+            notes.append(f"the measured partition of {path.name}: {total} == {whole}")
 
     # ------------------------------------------------------------
     # 3d) the partition of the COMMIT (M85) ⇒ the published number

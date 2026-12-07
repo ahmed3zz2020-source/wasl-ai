@@ -48,6 +48,171 @@
 import fs from 'node:fs';
 import nodePath from 'node:path';
 
+// ------------------------------------------------------------ the proposal
+
+/** ⭐⭐⭐ THE PROPOSAL of the wave nine — the patch that makes the key of the idempotency mandatory. */
+export const IDEMPOTENCY_PROPOSAL = nodePath.join('proposed', 'idempotency-key-required.patch');
+
+/** ⭐⭐⭐ THE GENERATOR of the proposal — the script that rebuilds it from the file of today. */
+export const IDEMPOTENCY_PROPOSAL_GENERATOR = nodePath.join('proposed', 'generate-idempotency-patch.mjs');
+
+/** ⭐⭐⭐ THE STATE of a proposal against the tree that it was made for. */
+export type ProposalState = 'applied' | 'open' | 'stale' | 'missing';
+
+/** ⭐⭐⭐ WHAT THE GUARD READS OF A PROPOSAL. */
+export interface ProposalReading {
+  /** ⭐ The path of the proposal, relative to the root. */
+  readonly proposal: string;
+  /** ⭐ The file of the tree that the proposal changes. */
+  readonly target: string;
+  /** ⭐ The number of the lines that the proposal adds. */
+  readonly added: number;
+  /** ⭐ The number of the lines that the proposal removes. */
+  readonly removed: number;
+  /** ⭐ The state of the proposal against the tree of today. */
+  readonly state: ProposalState;
+  /** ⭐ The sentence that says what the state is. */
+  readonly detail: string;
+}
+
+/** ⭐⭐⭐ WHAT THE GUARD READS OF THE GENERATOR of a proposal. */
+export interface GeneratorReading {
+  /** ⭐ The path of the generator, relative to the root. */
+  readonly generator: string;
+  /** ⭐ Does the generator name the file that the proposal changes? */
+  readonly namesTarget: boolean;
+  /** ⭐ Does the generator name the patch that the proposal is? */
+  readonly namesPatch: boolean;
+  /** ⭐ The sentence that says what the generator agrees with. */
+  readonly detail: string;
+}
+
+/**
+* ⭐⭐⭐ THE READING OF A PROPOSAL — a unified diff and the tree of today.
+* ⭐⭐ WHY: ⭐⭐ a proposal is a promise about a file ⇒ ⭐⭐ and a promise
+* ⭐⭐ that the file does not keep any more is a STALE proposal ⇒ ⭐⭐ and
+* ⭐⭐ a stale proposal is a trap for the owner ⇒ ⭐⭐ so the guard reads
+* ⭐⭐ the diff and the file and it says which of the three states it is:
+* ⭐⭐   ① `applied` every line that the proposal adds is in the tree ⇒
+* ⭐⭐      the change is already there ⇒
+* ⭐⭐   ② `open`    every line that the proposal removes is still in the
+* ⭐⭐      tree ⇒ the change is still to be made ⇒
+* ⭐⭐   ③ `stale`   neither ⇒ the file moved and the proposal must be
+* ⭐⭐      rebuilt by its generator ⇒
+*/
+export function readProposal(root: string, relative: string): ProposalReading {
+  const absolute = nodePath.join(root, relative);
+  if (!fs.existsSync(absolute)) {
+    return {
+      proposal: relative,
+      target: '',
+      added: 0,
+      removed: 0,
+      state: 'missing',
+      detail: 'the proposal is not on the disk',
+    };
+  }
+  const added: string[] = [];
+  const removed: string[] = [];
+  let target = '';
+  for (const line of fs.readFileSync(absolute, 'utf8').split('\n')) {
+    if (line.startsWith('--- a/')) {
+      target = line.slice('--- a/'.length).trim();
+      continue;
+    }
+    if (line.startsWith('+++ b/') || line.startsWith('@@')) continue;
+    if (line.startsWith('+')) {
+      const text = line.slice(1);
+      if (text.trim() !== '') added.push(text);
+      continue;
+    }
+    if (line.startsWith('-')) {
+      const text = line.slice(1);
+      if (text.trim() !== '') removed.push(text);
+      continue;
+    }
+  }
+  const targetFile = nodePath.join(root, target);
+  if (target === '' || !fs.existsSync(targetFile)) {
+    return {
+      proposal: relative,
+      target,
+      added: added.length,
+      removed: removed.length,
+      state: 'stale',
+      detail: `the file of the proposal (${target}) is not on the disk`,
+    };
+  }
+  const text = fs.readFileSync(targetFile, 'utf8');
+  const allAdded = added.length > 0 && added.every((line) => text.includes(line));
+  const allRemoved = removed.length > 0 && removed.every((line) => text.includes(line));
+  if (allAdded) {
+    return {
+      proposal: relative,
+      target,
+      added: added.length,
+      removed: removed.length,
+      state: 'applied',
+      detail: `every line that the proposal adds (${added.length}) is in ${target}`,
+    };
+  }
+  if (allRemoved) {
+    return {
+      proposal: relative,
+      target,
+      added: added.length,
+      removed: removed.length,
+      state: 'open',
+      detail: `every line that the proposal removes (${removed.length}) is still in ${target}`,
+    };
+  }
+  return {
+    proposal: relative,
+    target,
+    added: added.length,
+    removed: removed.length,
+    state: 'stale',
+    detail: `the file ${target} moved: the proposal must be rebuilt by its generator`,
+  };
+}
+
+/**
+* ⭐⭐⭐ THE READING OF THE GENERATOR of a proposal.
+* ⭐⭐ WHY: ⭐⭐ the generator is the promise that the proposal can be
+* ⭐⭐ rebuilt ⇒ ⭐⭐ and a generator that builds another patch is a
+* ⭐⭐ generator that lies ⇒ ⭐⭐ so the guard reads it and it checks
+* ⭐⭐ the two names that matter: the file it reads and the patch it
+* ⭐⭐ writes.
+*/
+export function readGenerator(
+  root: string,
+  relative: string,
+  proposal: ProposalReading,
+): GeneratorReading {
+  const absolute = nodePath.join(root, relative);
+  if (!fs.existsSync(absolute)) {
+    return {
+      generator: relative,
+      namesTarget: false,
+      namesPatch: false,
+      detail: 'the generator of the proposal is not on the disk',
+    };
+  }
+  const text = fs.readFileSync(absolute, 'utf8');
+  const namesTarget = proposal.target !== '' && text.includes(proposal.target);
+  const namesPatch = text.includes(nodePath.basename(proposal.proposal));
+  return {
+    generator: relative,
+    namesTarget,
+    namesPatch,
+    detail:
+      namesTarget && namesPatch
+        ? `it builds ${nodePath.basename(proposal.proposal)} from ${proposal.target}`
+        : namesTarget
+          ? `it names ${proposal.target} but not the patch of the proposal`
+          : 'it does not name the file that the proposal changes',
+  };
+}
 // ------------------------------------------------------------ the model
 
 /** ⭐⭐ The class of one route (the three classes of the contract). */
@@ -104,6 +269,10 @@ export interface GuardReport {
   readonly unresolved: number;
   /** ⭐ The findings, in the order of the file. */
   readonly findings: readonly RouteFinding[];
+  /** ⭐⭐⭐ The state of the proposal of the wave nine against the tree of today. */
+  readonly proposal: ProposalReading;
+  /** ⭐⭐⭐ What the generator of the proposal agrees with. */
+  readonly generator: GeneratorReading;
 }
 
 // ------------------------------------------------------------ the tokens
@@ -1165,6 +1334,12 @@ export function scanRoot(root: string): GuardReport {
   };
   for (const finding of findings) byClass[finding.klass] += 1;
   const writeRoutes = findings.filter((finding) => WRITE_METHODS.has(finding.method)).length;
+  // ⭐⭐⭐ THE PROPOSAL OF THE WAVE NINE ⇒ ⇒ ⇒ the guard reads it and
+  //   it says whether the change it proposes is in the tree or is
+  //   still to be made ⇒ ⇒ ⇒ (the owner must know it before he
+  //   decides ⇒ ⇒ ⇒ and a proposal that drifted is a trap).
+  const proposal = readProposal(root, IDEMPOTENCY_PROPOSAL);
+  const generator = readGenerator(root, IDEMPOTENCY_PROPOSAL_GENERATOR, proposal);
   return {
     root,
     file: relative,
@@ -1174,6 +1349,8 @@ export function scanRoot(root: string): GuardReport {
     notGuaranteed: byClass['not-guaranteed'],
     unresolved,
     findings,
+    proposal,
+    generator,
   };
 }
 
@@ -1185,6 +1362,19 @@ export function formatReport(report: GuardReport): string {
       `guaranteed ${report.byClass.guaranteed} · not guaranteed ${report.byClass['not-guaranteed']} · not a write ${report.byClass['not-a-write']}` +
       (report.unresolved > 0 ? ` · unresolved ${report.unresolved}` : ''),
   );
+  // ⭐⭐⭐ THE PROPOSAL AND THE TREE — the state of the proposal of
+  //   the wave nine against the tree of today ⇒ ⇒ ⇒ and the verdict
+  //   of the guard against it ⇒ ⇒ ⇒ (the two must agree).
+  const agreement =
+    report.proposal.state === 'applied' && report.notGuaranteed === 0
+      ? 'the tree holds the change of the proposal and the guard finds no path that needs it'
+      : report.proposal.state === 'open' && report.notGuaranteed > 0
+        ? `the proposal is still open and the guard finds ${report.notGuaranteed} path(s) that need it`
+        : 'the proposal and the tree do not agree';
+  lines.push('');
+  lines.push(`the proposal of the wave nine (${report.proposal.proposal}): ${report.proposal.state} — ${report.proposal.detail}`);
+  lines.push(`the generator of the proposal (${report.generator.generator}): ${report.generator.detail}`);
+  lines.push(`the proposal and the tree: ${agreement}`);
   for (const finding of report.findings) {
     if (finding.klass === 'not-a-write' && finding.reason.includes('was not found')) continue;
     if (finding.klass === 'not-a-write') continue;
