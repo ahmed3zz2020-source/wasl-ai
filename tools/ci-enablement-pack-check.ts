@@ -63,6 +63,21 @@ export const TOOL_RELATIVE = path.join('tools', 'ci-enablement-pack-check.ts');
 /** ⭐⭐⭐ The path of the test of this tool inside the repository. */
 export const TEST_RELATIVE = path.join('tests', 'tools', 'ci-enablement-pack-check.test.ts');
 
+/**
+ * ⭐⭐⭐ THE COPIES OF THE LINE OF THE CI — the files that must hold
+ *   the SAME line.
+ * ⭐⭐ WHY: ⭐⭐ the repository does not carry `.github/` (the owner
+ *   publishes it) ⇒ ⭐⭐ and the proposal of the line lives in the
+ *   tree ⇒ ⭐⭐ and the tests keep a copy of it ⇒ ⭐⭐ and three
+ *   copies of one line are three chances to drift apart ⇒ ⭐⭐ so
+ *   the guard reads them all and compares them byte by byte.
+ */
+export const CI_LINE_COPIES: readonly string[] = Object.freeze([
+  path.join('proposed', '.github', 'workflows', 'ci.yml'),
+  path.join('tests', 'tools', 'fixtures', 'ci-line', 'ci.yml'),
+  path.join('.github', 'workflows', 'ci.yml'),
+]);
+
 /** ⭐⭐⭐ The name of the ONE secret of the line (the name only — never a value). */
 export const SECRET_NAME = 'WASL_CI_POSTGRES_PASSWORD';
 
@@ -93,6 +108,7 @@ export const PACK_CHECK_CODES = Object.freeze({
   ownerFieldFilled: 'pack_owner_field_filled',
   pathMissing: 'pack_path_missing',
   stepMissing: 'pack_step_missing',
+  ciLineCopyDifferent: 'pack_ci_line_copy_different',
 });
 
 /**
@@ -349,6 +365,33 @@ export interface PackCheckOptions {
 }
 
 /**
+ * ⭐⭐⭐ THE COMPARISON OF THE COPIES OF THE LINE — byte by byte.
+ * ⭐⭐ It returns the copies that are on the disk and the ones that
+ * ⭐⭐ differ from the first one ⇒ ⇒ ⇒ (the comparison is of the
+ * ⭐⭐ bytes themselves and never of a summary of them).
+ */
+export function compareCiLineCopies(root: string): {
+  readonly present: readonly string[];
+  readonly different: readonly string[];
+} {
+  const present: string[] = [];
+  const different: string[] = [];
+  let referenceBytes: Buffer | null = null;
+  for (const relative of CI_LINE_COPIES) {
+    const absolute = path.join(root, relative);
+    if (!fs.existsSync(absolute)) continue;
+    present.push(relative);
+    const bytes = fs.readFileSync(absolute);
+    if (referenceBytes === null) {
+      referenceBytes = bytes;
+      continue;
+    }
+    if (!bytes.equals(referenceBytes)) different.push(relative);
+  }
+  return { present, different };
+}
+
+/**
  * ⭐⭐⭐ Read the pack and check it.
  * ⭐⭐⭐ Every file is READ ⇒ and no file of the repository is RUN.
  */
@@ -527,6 +570,31 @@ export function runPackCheck(options: PackCheckOptions = {}): PackReport {
     });
   }
   checks += 1;
+
+  // ---------------------------------------------------------- the copies of the line
+  // ⭐⭐⭐ THE LINE OF THE CI IS ONE FILE ⇒ ⭐⭐ and it lives in
+  //   three places ⇒ ⭐⭐ and a copy that drifts from the others
+  //   is a line that the owner would publish with a step that the
+  //   tests do not know ⇒ ⭐⭐ so the bytes are compared here.
+  if (root === null) {
+    notes.push('the repository was not found ⇒ the copies of the line of the CI were not compared');
+  } else {
+    const copies = compareCiLineCopies(root);
+    checks += 1;
+    if (copies.present.length < 2) {
+      notes.push('the copies of the line of the CI are not in the tree ⇒ they were not compared');
+    } else if (copies.different.length === 0) {
+      notes.push(`the copies of the line of the CI are the same file (${copies.present.length} copies)`);
+    } else {
+      for (const relative of copies.different) {
+        defects.push({
+          code: PACK_CHECK_CODES.ciLineCopyDifferent,
+          subject: `the copy of the line \`${relative}\``,
+          detail: 'it is not the same file as the first copy of the line',
+        });
+      }
+    }
+  }
 
   if (root === null) {
     notes.push('the repository was not found ⇒ the paths of the pack were not checked against it');

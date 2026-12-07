@@ -682,6 +682,243 @@ export function renderReport(report: MonitorReport): string {
   return lines.join('\n');
 }
 
+// ------------------------------------------------------------ the committed examples
+
+/**
+ * ⭐⭐⭐ THE COMMITTED EXAMPLES of the monitoring — the folder that
+ *   holds them inside the tree.
+ * ⭐⭐ WHY: ⭐⭐ the examples are the proof that the contract of this
+ *   tool is the one that the tree ships ⇒ ⭐⭐ and an example that
+ *   drifts from the contract is a silent success ⇒ ⭐⭐ so the tool
+ *   reads them itself and proves them.
+ */
+export const FIXTURE_DIR = path.join('tests', 'tools', 'fixtures', 'monitor-check');
+
+/** ⭐⭐⭐ What every committed example must prove. */
+export interface FixtureExpectation {
+  /** ⭐ The name of the example inside the folder of the examples. */
+  readonly file: string;
+  /** ⭐ The exit code that the check must give for it. */
+  readonly exit: number;
+  /** ⭐ The number of the events of every classification. */
+  readonly counts: MonitorCounts;
+}
+
+/**
+ * ⭐⭐⭐ THE EXAMPLES OF THE TREE — and what each one of them proves.
+ * ⭐⭐ The numbers were MEASURED from the files themselves (the file
+ * ⭐⭐ is the source of its own number) ⇒ ⭐⭐ and an example that
+ * ⭐⭐ drifts from them fails the self-check ⇒ ⭐⭐ and the examples
+ * ⭐⭐ can never rot in silence.
+ */
+export const FIXTURE_EXPECTATIONS: readonly FixtureExpectation[] = Object.freeze([
+  { file: 'normal.jsonl', exit: EXIT_OK, counts: { normal: 3, warning: 0, critical: 0, unknown: 0 } },
+  { file: 'warning.jsonl', exit: EXIT_WARNING, counts: { normal: 1, warning: 2, critical: 0, unknown: 0 } },
+  { file: 'critical.jsonl', exit: EXIT_CRITICAL, counts: { normal: 1, warning: 0, critical: 2, unknown: 0 } },
+  { file: 'sensitive.jsonl', exit: EXIT_CRITICAL, counts: { normal: 1, warning: 0, critical: 1, unknown: 0 } },
+  { file: 'unknown.jsonl', exit: EXIT_FAILED, counts: { normal: 1, warning: 0, critical: 0, unknown: 2 } },
+  { file: 'corrupt.jsonl', exit: EXIT_FAILED, counts: { normal: 2, warning: 0, critical: 0, unknown: 1 } },
+] as const);
+
+/** ⭐⭐⭐ The rule of the owner that the examples carry: one is read, one is refused. */
+export const FIXTURE_RULES: readonly { readonly file: string; readonly refused: boolean }[] =
+  Object.freeze([
+    { file: 'config.json', refused: false },
+    { file: 'config-invalid-severity.json', refused: true },
+  ] as const);
+
+/** ⭐⭐⭐ The fields that carry a datum of the owner (their values never reach the output). */
+export const SENSITIVE_FIELDS: readonly string[] = Object.freeze([
+  'token',
+  'api_key',
+  'password',
+  'email',
+  'phone',
+  'authorization',
+  'body',
+  'detail',
+  'customer_name',
+]);
+
+/** ⭐⭐⭐ The result of one example. */
+export interface FixtureResult {
+  readonly file: string;
+  readonly ok: boolean;
+  readonly detail: string;
+}
+
+/** ⭐⭐⭐ The result of the whole self-check. */
+export interface SelfCheckReport {
+  readonly dir: string;
+  readonly results: readonly FixtureResult[];
+  readonly ok: boolean;
+}
+
+/** ⭐⭐⭐ The values of the sensitive fields of an example (read from the file itself). */
+export function sensitiveValuesOf(file: string): string[] {
+  const values: string[] = [];
+  let text: string;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch {
+    return values;
+  }
+  for (const line of text.split('\n')) {
+    if (line.trim() === '') continue;
+    let record: unknown;
+    try {
+      record = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (typeof record !== 'object' || record === null) continue;
+    for (const field of SENSITIVE_FIELDS) {
+      const value = (record as Record<string, unknown>)[field];
+      if (typeof value === 'string' && value !== '') values.push(value);
+    }
+  }
+  return values;
+}
+
+/**
+* ⭐⭐⭐ THE SELF-CHECK OF THE COMMITTED EXAMPLES.
+* ⭐⭐ It reads EVERY example of the folder ⇒ ⇒ ⇒ it proves that the
+* ⭐⭐ committed files still behave as the contract says ⇒ ⇒ ⇒ and it
+* ⭐⭐ proves that EVERY file of the folder is used ⇒ ⇒ ⇒ (an example
+* ⭐⭐ that nothing checks is a silent success) ⇒ ⇒ ⇒ and that the rule
+* ⭐⭐ of the owner is read from a file (a rule that is refused is a
+* ⭐⭐ rule that is never half-applied) ⇒ ⇒ ⇒ and that the scrap of an
+* ⭐⭐ example never reaches the output.
+*/
+export function selfCheckFixtures(dir: string = FIXTURE_DIR): SelfCheckReport {
+  const results: FixtureResult[] = [];
+  const config = defaultConfig();
+  const names = fs.existsSync(dir) ? fs.readdirSync(dir).sort() : [];
+  const sinks = names.filter((name) => name.endsWith('.jsonl'));
+  const rules = names.filter((name) => name.endsWith('.json'));
+
+  for (const expectation of FIXTURE_EXPECTATIONS) {
+    const file = path.join(dir, expectation.file);
+    if (!fs.existsSync(file)) {
+      results.push({ file: expectation.file, ok: false, detail: 'the example is not on the disk' });
+      continue;
+    }
+    const read = readSink(file, config, null);
+    const counts = countBy(read.events);
+    const code = exitCodeFor(read.events, read.failure);
+    const wanted = expectation.counts;
+    if (
+      counts.normal !== wanted.normal ||
+      counts.warning !== wanted.warning ||
+      counts.critical !== wanted.critical ||
+      counts.unknown !== wanted.unknown
+    ) {
+      results.push({
+        file: expectation.file,
+        ok: false,
+        detail:
+          `the counts are ${counts.normal}/${counts.warning}/${counts.critical}/${counts.unknown}` +
+          ` and the contract says ${wanted.normal}/${wanted.warning}/${wanted.critical}/${wanted.unknown}`,
+      });
+      continue;
+    }
+    if (code !== expectation.exit) {
+      results.push({
+        file: expectation.file,
+        ok: false,
+        detail: `the exit code is ${code} and the contract says ${expectation.exit}`,
+      });
+      continue;
+    }
+    // ⭐⭐⭐ THE SCRAP: the values of the sensitive fields must never
+    //   reach the output ⇒ ⇒ ⇒ it is proved by a TEXTUAL comparison.
+    const sensitive = sensitiveValuesOf(file);
+    const report: MonitorReport = {
+      tool: 'wasl-monitor-check',
+      sink: file,
+      configPath: null,
+      since: null,
+      config,
+      events: read.events,
+      counts,
+      failure: read.failure,
+      failureDetail: read.failureDetail,
+      exitCode: code,
+    };
+    const printed = renderReport(report);
+    const leaked = sensitive.find((value) => printed.includes(value));
+    if (leaked !== undefined) {
+      results.push({
+        file: expectation.file,
+        ok: false,
+        detail: 'the output carries the value of a sensitive field',
+      });
+      continue;
+    }
+    results.push({ file: expectation.file, ok: true, detail: `the exit code is ${code}` });
+  }
+
+  for (const rule of FIXTURE_RULES) {
+    const file = path.join(dir, rule.file);
+    if (!fs.existsSync(file)) {
+      results.push({ file: rule.file, ok: false, detail: 'the rule of the owner is not on the disk' });
+      continue;
+    }
+    const loaded = loadConfig(file);
+    if (rule.refused) {
+      if (loaded.ok) {
+        results.push({
+          file: rule.file,
+          ok: false,
+          detail: 'the rule was accepted and it had to be refused',
+        });
+        continue;
+      }
+      results.push({ file: rule.file, ok: true, detail: `the rule was refused (${loaded.code})` });
+      continue;
+    }
+    if (!loaded.ok) {
+      results.push({
+        file: rule.file,
+        ok: false,
+        detail: `the rule was refused (${loaded.code}) and it had to be read`,
+      });
+      continue;
+    }
+    results.push({ file: rule.file, ok: true, detail: 'the rule was read' });
+  }
+
+  // ⭐⭐⭐ EVERY FILE OF THE FOLDER IS USED ⇒ ⇒ ⇒ an example that
+  //   nothing checks is a silent success ⇒ ⇒ ⇒ and it is refused.
+  const used = new Set<string>([
+    ...FIXTURE_EXPECTATIONS.map((expectation) => expectation.file),
+    ...FIXTURE_RULES.map((rule) => rule.file),
+  ]);
+  for (const name of [...sinks, ...rules]) {
+    if (used.has(name)) continue;
+    results.push({ file: name, ok: false, detail: 'no check reads this file of the folder' });
+  }
+  for (const name of used) {
+    if (sinks.includes(name) || rules.includes(name)) continue;
+    results.push({ file: name, ok: false, detail: 'the file of the folder is not on the disk' });
+  }
+
+  return { dir, results, ok: results.every((result) => result.ok) };
+}
+
+/** ⭐⭐⭐ The self-check as the lines of the terminal. */
+export function renderSelfCheck(report: SelfCheckReport): string {
+  const lines: string[] = [];
+  lines.push('WASL AI — the self-check of the committed examples of the monitoring');
+  lines.push('');
+  lines.push(`  the folder: ${report.dir}`);
+  lines.push(`  the state: ${report.ok ? 'sound' : 'defective'}`);
+  for (const result of report.results) {
+    lines.push(`  ${result.ok ? '·' : '✗'} ${result.file}: ${result.detail}`);
+  }
+  lines.push('');
+  return `${lines.join('\n')}\n`;
+}
 // ------------------------------------------------------------ the command line
 
 const USAGE = [
@@ -691,6 +928,7 @@ const USAGE = [
   '  --config <file>  the file of the rules (JSON) — or WASL_MONITOR_CONFIG',
   '  --since <time>   only the events whose timestamp is at or after <time> (ISO 8601)',
   '  --json           print the report as JSON',
+  '  --self-check     prove the committed examples of the monitoring (no sink needed)',
   '',
   '⛔ the command sends NOTHING: the output is the terminal and nothing else.',
   '⛔ the exit code: 0 = nothing · 1 = warning · 2 = critical · 3 = the check itself failed.',
@@ -702,6 +940,7 @@ export function main(argv: readonly string[]): number {
   let configPath: string | null = process.env['WASL_MONITOR_CONFIG'] ?? null;
   let since: number | null = null;
   let asJson = false;
+  let selfCheck = false;
 
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index]!;
@@ -736,6 +975,8 @@ export function main(argv: readonly string[]): number {
       index += 1;
     } else if (argument === '--json') {
       asJson = true;
+    } else if (argument === '--self-check') {
+      selfCheck = true;
     } else if (argument === '--help' || argument === '-h') {
       process.stdout.write(`${USAGE}\n`);
       return EXIT_OK;
@@ -743,6 +984,18 @@ export function main(argv: readonly string[]): number {
       process.stderr.write(`monitor_check_unknown_argument: ${safeName(argument, 40)}\n${USAGE}\n`);
       return EXIT_FAILED;
     }
+  }
+
+  // ⭐⭐⭐ THE SELF-CHECK: the committed examples are proved and the
+  //   sink of the operator is not needed ⇒ ⇒ ⇒ the mode is its own.
+  if (selfCheck) {
+    const report = selfCheckFixtures();
+    if (asJson) {
+      process.stdout.write(`${JSON.stringify({ tool: 'wasl-monitor-check', self_check: report }, null, 2)}\n`);
+    } else {
+      process.stdout.write(renderSelfCheck(report));
+    }
+    return report.ok ? EXIT_OK : EXIT_FAILED;
   }
 
   if (sink === null || sink === '') {
