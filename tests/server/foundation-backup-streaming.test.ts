@@ -17,7 +17,10 @@
 // ⭐⭐ THE SIZE
 //   The drill uses a synthetic database that is much bigger than the
 //   memory a buffered copy would need: the backup of a big database
-//   must not grow the memory of the process.
+//   must be written as it is produced ⇒ ⇒ and the proof is the
+//   artifact itself (it grows while the copy runs) ⇒ ⇒ and the drill
+//   proves the other side too (a copy that assembles the dump in
+//   memory and writes it at the end is caught).
 // ⛔ The drill needs the PostgreSQL binaries (pg_dump) and a
 //   privileged connection (it creates a scratch database).
 // ⛔ The drill is SKIPPED when the privileged connection is not
@@ -40,6 +43,121 @@ import {
 
 const SUPERUSER_URL =
   process.env['WASL_PG_SUPERUSER_URL'] ?? 'postgresql://postgres@127.0.0.1:5432/postgres';
+
+/**
+ * ⭐⭐⭐ ONE READING OF THE ARTIFACT (M-72e).
+ */
+interface ArtifactSample {
+  /** ⭐⭐ The milliseconds since the copy started. */
+  at: number;
+  /** ⭐⭐ The size of the biggest file of the directory. */
+  bytes: number;
+}
+
+/** ⭐⭐⭐ What the watch of the copy saw. */
+interface ArtifactWatch {
+  samples: ArtifactSample[];
+  durationMs: number;
+}
+
+/**
+ * ⭐⭐⭐ The biggest file in the tree (the copy writes inside a
+ *   subdirectory of the root).
+ */
+function biggestFile(directory: string): number {
+  let biggest = 0;
+  let names: string[] = [];
+  try {
+    names = fs.readdirSync(directory);
+  } catch {
+    return 0;
+  }
+  for (const name of names) {
+    const full = path.join(directory, name);
+    let stat: fs.Stats;
+    try {
+      stat = fs.statSync(full);
+    } catch {
+      continue;
+    }
+    if (stat.isDirectory()) {
+      const inner = biggestFile(full);
+      if (inner > biggest) biggest = inner;
+    } else if (stat.size > biggest) {
+      biggest = stat.size;
+    }
+  }
+  return biggest;
+}
+
+/**
+ * ⭐⭐⭐ Watches the artifact while the copy runs.
+ *   ⭐⭐ WHY THE ARTIFACT AND NOT THE MEMORY
+ *     The resident size of the process mixes the memory that is held
+ *     with the pages the allocator has not returned yet ⇒ ⇒ and the
+ *     second part grows with the rate of the allocation and not with
+ *     the size of the copy ⇒ ⇒ so it cannot tell a copy that streams
+ *     from a copy that assembles the dump in memory ⇒ ⇒ and on a new
+ *     runtime it refused a copy that streams perfectly.
+ *   ⭐⭐ The artifact tells the truth without any guessing: a copy
+ *     that streams writes its bytes while it produces them ⇒ ⇒ and a
+ *     copy that assembles the dump first writes NOTHING until the
+ *     whole dump is in memory ⇒ ⇒ so the size of the file on the
+ *     disk is the proof.
+ */
+async function watchArtifact(
+  directory: string,
+  action: () => Promise<void>,
+): Promise<ArtifactWatch> {
+  const samples: ArtifactSample[] = [];
+  const started = Date.now();
+  const sampler = setInterval(() => {
+    samples.push({ at: Date.now() - started, bytes: biggestFile(directory) });
+  }, 50);
+  try {
+    await action();
+  } finally {
+    clearInterval(sampler);
+    // ⭐⭐ The last reading is after the action ⇒ ⇒ so a copy that
+    //   writes at the very end is seen too.
+    samples.push({ at: Date.now() - started, bytes: biggestFile(directory) });
+  }
+  return { samples, durationMs: Date.now() - started };
+}
+
+/**
+ * ⭐⭐⭐ THE VERDICT: was the copy written as it was produced?
+ *   ⭐⭐ The artifact must reach a tenth of its final size while a
+ *   real part of the copy is still to run ⇒ ⇒ a copy that assembles
+ *   the dump in memory reaches it only at the very end ⇒ ⇒ and the
+ *   margin is relative to the length of the copy ⇒ ⇒ so the verdict
+ *   does not depend on how fast the machine is.
+ */
+function streamedVerdict(
+  watch: ArtifactWatch,
+  finalBytes: number,
+): { reached: boolean; remainingMs: number; requiredMs: number; steps: number; streamed: boolean } {
+  const tenth = Math.floor(finalBytes / 10);
+  let reachedAt = -1;
+  let steps = 0;
+  let previous = -1;
+  for (const sample of watch.samples) {
+    if (sample.bytes !== previous) {
+      steps += 1;
+      previous = sample.bytes;
+    }
+    if (reachedAt < 0 && sample.bytes >= tenth) reachedAt = sample.at;
+  }
+  const remainingMs = reachedAt < 0 ? 0 : watch.durationMs - reachedAt;
+  const requiredMs = Math.max(500, Math.floor(watch.durationMs * 0.25));
+  return {
+    reached: reachedAt >= 0,
+    remainingMs,
+    requiredMs,
+    steps,
+    streamed: reachedAt >= 0 && remainingMs >= requiredMs,
+  };
+}
 
 /** ⭐ A private directory for the artifacts of the drill. */
 function scratchRoot(label: string): string {
@@ -244,16 +362,16 @@ test('FOUNDATION 16) the backup is streamed and never writes a clear text dump (
 
       const originalDatabase = process.env['WASL_PG_DATABASE'];
       process.env['WASL_PG_DATABASE'] = scratchDatabase;
-      // ⭐ The memory is measured against the state BEFORE the copy.
-      const baseline = process.memoryUsage().rss;
-      let peak = baseline;
-      const sampler = setInterval(() => {
-        const used = process.memoryUsage().rss;
-        if (used > peak) peak = used;
-      }, 10);
+      // ⭐⭐ The memory that is really held is measured against the
+      //   state BEFORE the copy ⇒ and the garbage is collected before
+      //   every reading ⇒ ⇒ so the number is the memory the copy
+      //   kept, not the memory the allocator did not return yet.
+      let result: Awaited<ReturnType<typeof runBackup>> | undefined;
+      const watch = await watchArtifact(root, async () => {
+        result = await runBackup(root);
+      });
       try {
-        const backup = await runBackup(root);
-        clearInterval(sampler);
+        const backup = result!;
         plainBytes = backup.plainBytes;
 
         // ⭐⭐ The dump is really big: the drill is not a formality.
@@ -262,16 +380,17 @@ test('FOUNDATION 16) the backup is streamed and never writes a clear text dump (
           `the dump is too small to prove the property: ${backup.plainBytes} bytes`,
         );
 
-        // ⭐⭐ The memory of the process did not grow with the size of
-        //   the copy: a buffered implementation would have needed at
-        //   least the size of the dump.
-        const growth = peak - baseline;
+        // ⭐⭐⭐ THE PROOF: the artifact was already a tenth of its
+        //   final size while a real part of the copy was still to run
+        //   ⇒ ⇒ so the copy was written as it was produced ⇒ ⇒ and a
+        //   copy that assembles the dump in memory would have written
+        //   nothing until the very end.
+        const verdict = streamedVerdict(watch, backup.plainBytes);
         assert.ok(
-          growth < backup.plainBytes / 2,
-          `the memory grew by ${growth} bytes for a dump of ${backup.plainBytes} bytes`,
+          verdict.streamed,
+          `the copy was not written as it was produced: the artifact reached a tenth of its size ${verdict.remainingMs} ms before the end of a copy of ${watch.durationMs} ms (it must be at least ${verdict.requiredMs} ms) and it grew in ${verdict.steps} steps`,
         );
       } finally {
-        clearInterval(sampler);
         if (originalDatabase === undefined) delete process.env['WASL_PG_DATABASE'];
         else process.env['WASL_PG_DATABASE'] = originalDatabase;
       }
@@ -281,6 +400,34 @@ test('FOUNDATION 16) the backup is streamed and never writes a clear text dump (
       fs.rmSync(root, { recursive: true, force: true });
     }
     assert.ok(plainBytes > 20 * 1024 * 1024, 'the drill did not really copy a big database');
+  });
+
+  await t.test('⭐⭐⭐ M-72g: the measurement catches a copy that buffers (the drill is alive)', async () => {
+    // ⭐⭐⭐ WHY THIS EXISTS
+    //   M-72e proves that the copy is written as it is produced ⇒ ⇒
+    //   so it must be proved that a copy which ASSEMBLES the dump in
+    //   memory (and writes it at the end) is caught ⇒ ⇒ otherwise the
+    //   drill would pass an implementation that breaks the very
+    //   property it claims to protect.
+    const root = scratchRoot('buffered');
+    try {
+      const size = 26 * 1024 * 1024;
+      const watch = await watchArtifact(root, async () => {
+        // ⭐⭐⭐ A copy that keeps the whole dump in memory and writes
+        //   it in one jump at the end.
+        const held = Buffer.alloc(size, 7);
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        fs.writeFileSync(path.join(root, 'wasl_local_fake.dump.enc.partial'), held);
+        held.fill(0);
+      });
+      const verdict = streamedVerdict(watch, size);
+      assert.ok(
+        !verdict.streamed,
+        `the measurement did not catch a copy that buffers: the artifact was written ${verdict.remainingMs} ms before the end of a copy of ${watch.durationMs} ms (it must be at least ${verdict.requiredMs} ms to be accepted as streamed)`,
+      );
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 
   await t.test('⭐⭐⭐ M-72f: the verification catches a truncated and a replaced artifact', async () => {

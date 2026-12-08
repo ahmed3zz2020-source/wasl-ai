@@ -85,15 +85,15 @@ export const USERS = Object.freeze({
 /** ⭐ يبني بيانات المعاينة من جديد (كل نسخة新的 من الذاكرة). */
 export function buildStore() {
   const customers = [
-    { id: 'cus_alpha_01', tenant_id: 'tnt_alpha', display_name: 'أحمد السالم', email: 'ahmad@example.invalid', phone: '+201000000001', data_class: 'basic', version: 1, updated_at: '2026-12-07T09:10:00.000Z' },
-    { id: 'cus_alpha_02', tenant_id: 'tnt_alpha', display_name: 'نورة عبد الله', email: 'noura@example.invalid', phone: '+201000000002', data_class: 'basic', version: 1, updated_at: '2026-12-06T16:20:00.000Z' },
-    { id: 'cus_alpha_03', tenant_id: 'tnt_alpha', display_name: 'محل الفجر', email: 'fajr@example.invalid', phone: '+201000000003', data_class: 'basic', version: 1, updated_at: '2026-12-07T08:05:00.000Z' },
-    { id: 'cus_alpha_04', tenant_id: 'tnt_alpha', display_name: 'سلمى حسن', email: 'salma@example.invalid', phone: '+201000000004', data_class: 'basic', version: 1, updated_at: '2026-12-05T13:40:00.000Z' },
-    { id: 'cus_alpha_05', tenant_id: 'tnt_alpha', display_name: 'عميل الجملة', email: 'jumla@example.invalid', phone: '+201000000005', data_class: 'basic', version: 1, updated_at: '2026-12-04T11:00:00.000Z' },
-    { id: 'cus_alpha_06', tenant_id: 'tnt_alpha', display_name: 'هدى مالك', email: 'hoda@example.invalid', phone: '+201000000006', data_class: 'basic', version: 1, updated_at: '2026-12-03T10:15:00.000Z' },
-    { id: 'cus_beta_01', tenant_id: 'tnt_beta', display_name: 'مؤسسة النور', email: 'nour@example.invalid', phone: '+201000000007', data_class: 'basic', version: 1, updated_at: '2026-12-06T12:00:00.000Z' },
-    { id: 'cus_beta_02', tenant_id: 'tnt_beta', display_name: 'وائل شريف', email: 'wael@example.invalid', phone: '+201000000008', data_class: 'basic', version: 1, updated_at: '2026-12-05T15:30:00.000Z' },
-    { id: 'cus_gamma_01', tenant_id: 'tnt_gamma', display_name: 'عهد السالم', email: 'ahd@example.invalid', phone: '+201000000009', data_class: 'basic', version: 1, updated_at: '2026-12-07T07:45:00.000Z' },
+    { id: 'cus_alpha_01', tenant_id: 'tnt_alpha', display_name: 'أحمد السالم', email: 'ahmad@example.invalid', phone: '+20 10 000 0001', data_class: 'basic', version: 1, updated_at: '2026-12-07T09:10:00.000Z' },
+    { id: 'cus_alpha_02', tenant_id: 'tnt_alpha', display_name: 'نورة عبد الله', email: 'noura@example.invalid', phone: '+20 10 000 0002', data_class: 'basic', version: 1, updated_at: '2026-12-06T16:20:00.000Z' },
+    { id: 'cus_alpha_03', tenant_id: 'tnt_alpha', display_name: 'محل الفجر', email: 'fajr@example.invalid', phone: '+20 10 000 0003', data_class: 'basic', version: 1, updated_at: '2026-12-07T08:05:00.000Z' },
+    { id: 'cus_alpha_04', tenant_id: 'tnt_alpha', display_name: 'سلمى حسن', email: 'salma@example.invalid', phone: '+20 10 000 0004', data_class: 'basic', version: 1, updated_at: '2026-12-05T13:40:00.000Z' },
+    { id: 'cus_alpha_05', tenant_id: 'tnt_alpha', display_name: 'عميل الجملة', email: 'jumla@example.invalid', phone: '+20 10 000 0005', data_class: 'basic', version: 1, updated_at: '2026-12-04T11:00:00.000Z' },
+    { id: 'cus_alpha_06', tenant_id: 'tnt_alpha', display_name: 'هدى مالك', email: 'hoda@example.invalid', phone: '+20 10 000 0006', data_class: 'basic', version: 1, updated_at: '2026-12-03T10:15:00.000Z' },
+    { id: 'cus_beta_01', tenant_id: 'tnt_beta', display_name: 'مؤسسة النور', email: 'nour@example.invalid', phone: '+20 10 000 0007', data_class: 'basic', version: 1, updated_at: '2026-12-06T12:00:00.000Z' },
+    { id: 'cus_beta_02', tenant_id: 'tnt_beta', display_name: 'وائل شريف', email: 'wael@example.invalid', phone: '+20 10 000 0008', data_class: 'basic', version: 1, updated_at: '2026-12-05T15:30:00.000Z' },
+    { id: 'cus_gamma_01', tenant_id: 'tnt_gamma', display_name: 'عهد السالم', email: 'ahd@example.invalid', phone: '+20 10 000 0009', data_class: 'basic', version: 1, updated_at: '2026-12-07T07:45:00.000Z' },
   ];
 
   const messages = {

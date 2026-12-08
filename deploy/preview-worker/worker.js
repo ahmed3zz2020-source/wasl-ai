@@ -197,9 +197,17 @@ function tooManyAttempts(ip) {
 }
 
 // ── قراءة ملف من الريبو عند commit معيّن ─────────────────
-async function fetchFromRepo(sha, path) {
-  const url = 'https://raw.githubusercontent.com/' + REPO + '/' + sha + '/' + path;
-  const res = await fetch(url, { headers: { 'user-agent': 'wasl-preview' }, cf: { cacheTtl: 3600 } });
+// ⭐ الملفات المقفولة (SHA) ⇒ الكاش عادي (الملف ما بيتغيّرش).
+// ⭐ الملفات الحيّة (فرع main) ⇒ الكاش بيتكسر ⇒ لأن الملف بيتحدّث
+//   والنسخة القديمة ما تبغاش تتقفل في الكاش لساعتين.
+async function fetchFromRepo(sha, path, live) {
+  const url =
+    'https://raw.githubusercontent.com/' + REPO + '/' + sha + '/' + path +
+    (live ? '?v=' + Date.now() : '');
+  const res = await fetch(url, {
+    headers: { 'user-agent': 'wasl-preview' },
+    cf: { cacheTtl: live ? 0 : 3600 },
+  });
   if (!res.ok) return null;
   return await res.text();
 }
@@ -397,7 +405,7 @@ export default {
         });
       }
       const boardText = env.BOARD_SHA
-        ? await fetchFromRepo(env.BOARD_SHA, 'docs/completion-board.json')
+        ? await fetchFromRepo(env.BOARD_SHA, 'docs/completion-board.json', true)
         : null;
       let board = { items: [], areas: [] };
       if (boardText) {
@@ -408,7 +416,7 @@ export default {
         }
       }
       const openItemsText = env.BOARD_SHA
-        ? await fetchFromRepo(env.BOARD_SHA, OPEN_ITEMS_PATH)
+        ? await fetchFromRepo(env.BOARD_SHA, OPEN_ITEMS_PATH, true)
         : null;
       let openItems = { items: [], totals: {} };
       if (openItemsText) {
